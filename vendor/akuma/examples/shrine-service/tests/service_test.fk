@@ -1,0 +1,58 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::rites::{build_app, switchboard}
+use akuma::{Akuma, Offering, offering_fake, fake_header, ritual_next, finish, offering_release, reply_status_of, reply_body_of, reply_header_of, akuma_release, akuma_problems, akuma_quiet}
+
+task send(app: Akuma, method: word, target: word, payload: word, password: word) -> Offering {
+    pilot o = offering_fake(app, method, target, payload)
+    if payload != "" { fake_header(o, "Content-Type", "application/json") }
+    if password != "" { fake_header(o, "X-HQ-Password", password) }
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    give back o
+}
+
+task main() {
+    pilot app = build_app()
+    test_assert_word("app is well formed", "", akuma_problems(app))
+
+    pilot a = send(app, "POST", "/pilots", "{\"name\":\"Takeru\",\"power\":9001}", "el psy kongroo")
+    test_assert_int("enlist", 201, reply_status_of(a))
+    test_assert_word("enlist location", "/pilots/1", reply_header_of(a, "location"))
+    test_assert_word("enlist body", "{\"id\":1,\"name\":\"Takeru\",\"power\":9001}", reply_body_of(a))
+    offering_release(a)
+
+    pilot b = send(app, "POST", "/pilots", "{\"name\":\"Sumika\",\"power\":3}", "")
+    test_assert_int("write without password", 401, reply_status_of(b))
+    offering_release(b)
+
+    pilot c = send(app, "GET", "/pilots/1", "", "")
+    test_assert_word("show", "{\"id\":1,\"name\":\"Takeru\",\"power\":9001}", reply_body_of(c))
+    offering_release(c)
+
+    pilot d = send(app, "GET", "/pilots", "", "")
+    test_assert_word("roster", "{\"pilots\":[{\"id\":1,\"name\":\"Takeru\",\"power\":9001}],\"count\":1}", reply_body_of(d))
+    offering_release(d)
+
+    pilot e = send(app, "DELETE", "/pilots/1", "", "el psy kongroo")
+    test_assert_int("discharge", 204, reply_status_of(e))
+    offering_release(e)
+
+    pilot f = send(app, "GET", "/pilots/1", "", "")
+    test_assert_int("gone", 404, reply_status_of(f))
+    offering_release(f)
+
+    pilot bad = send(app, "POST", "/pilots", "\{\"name\":\"\",\"power\":-5\}", "el psy kongroo")
+    test_assert_int("bad enlist", 422, reply_status_of(bad))
+    test_assert("bad enlist lists both", reply_body_of(bad).contains("\"field\":\"name\"") and reply_body_of(bad).contains("\"field\":\"power\""))
+    offering_release(bad)
+
+    pilot g = send(app, "GET", "/somewhere", "", "")
+    test_assert_word("fallback", "you wandered into the wrong world line", reply_body_of(g))
+    offering_release(g)
+
+    pilot h = send(app, "GET", "/greet/Meiya%20Mitsurugi", "", "")
+    test_assert_word("greet", "Yo, Meiya Mitsurugi. Get in the TSF.", reply_body_of(h))
+    offering_release(h)
+
+    akuma_release(app)
+}

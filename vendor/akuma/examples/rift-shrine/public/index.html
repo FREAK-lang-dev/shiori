@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rift shrine</title>
+<style>
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; background: #14101c; color: #eee; }
+  h1 { color: #ff6ac1; }
+  pre { background: #221a2e; padding: .75rem; min-height: 3rem; white-space: pre-wrap; }
+  button, input { font: inherit; }
+</style>
+</head>
+<body>
+<h1>Rift shrine</h1>
+<p>One rift, three ways for a reply to keep going. On FREAK 0.15 the rift
+serves one connection at a time, so try them one after another.</p>
+
+<h2>pour: a countdown</h2>
+<button id="count">Start</button>
+<pre id="count-out"></pre>
+
+<h2>whisper: server-sent events</h2>
+<button id="tick">Listen</button>
+<pre id="tick-out"></pre>
+
+<h2>possess: a WebSocket echo</h2>
+<input id="say" value="konbanwa"> <button id="send">Send</button> <button id="bye">Say bye</button>
+<pre id="ws-out"></pre>
+
+<script>
+const $ = (id) => document.getElementById(id);
+
+$("count").onclick = async () => {
+  $("count-out").textContent = "";
+  const reply = await fetch("/countdown");
+  const reader = reply.body.getReader();
+  const words = new TextDecoder();
+  for (;;) {
+    const { value, done } = await reader.read();
+    if (done) break;
+    $("count-out").textContent += words.decode(value, { stream: true });
+  }
+};
+
+$("tick").onclick = () => {
+  $("tick-out").textContent = "";
+  const events = new EventSource("/ticker");
+  let got = 0;
+  events.addEventListener("tick", (e) => {
+    $("tick-out").textContent += `#${e.lastEventId} ${e.data}\n`;
+    if (++got === 5) events.close();
+  });
+};
+
+let socket = null;
+function open() {
+  socket = new WebSocket(`ws://${location.host}/echo`);
+  socket.onmessage = (e) => { $("ws-out").textContent += e.data + "\n"; };
+  socket.onclose = (e) => { $("ws-out").textContent += `(closed ${e.code} ${e.reason})\n`; socket = null; };
+  return new Promise((ok) => { socket.onopen = ok; });
+}
+$("send").onclick = async () => { if (!socket) await open(); socket.send($("say").value); };
+$("bye").onclick = () => { if (socket) socket.send("bye"); };
+</script>
+</body>
+</html>

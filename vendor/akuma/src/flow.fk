@@ -1,0 +1,528 @@
+-- akuma::flow: replies that keep going. Chunked streams (pour), server-sent
+-- events (whisper) and WebSockets (possess). They need a rift
+-- (unleash_rift): the 0.15 http_server sends each reply in one piece.
+--
+-- On a normal lair or a fake offering, pour and whisper still work but
+-- collect everything and send it at finish, so the same rite can be tested
+-- with offering_fake. possess only works on a rift (else 426).
+--
+-- Seals: before seals run as usual. When a rite takes the socket over, the
+-- built-in header seals in scope (secure_headers, request_id, cors, timer)
+-- add their headers right then, because the head goes out first. Your own
+-- after seals still run at finish, but headers they add arrive too late.
+use self::offering::{Offering, OfferingExtra, akuma_extra, akuma_alen, akuma_in_scope, akuma_say_reply, akuma_curse_full, akuma_seal_after, akuma_count_class, header, reply_header}
+use self::wire::{akuma_wire_head, akuma_wire_send, akuma_wire_send_word, akuma_wire_chunk, akuma_wire_chunk_word, akuma_ws_frame, akuma_ws_frame_word, akuma_ws_close_frame, akuma_ws_accept_key, akuma_base64_size, akuma_xor_byte}
+
+-- ── taking the socket over ────────────────────────────────────────────
+
+-- The after steps, in the order ritual_next walks them: the app's seals
+-- from last to first, those in scope whose before step ran.
+task akuma_flow_seal_headers(o: Offering) -> void {
+    pilot app = o.app
+    pilot seals = app.seals
+    pilot mut j = array_len(seals) - 1
+    repeat while j >= 0 {
+        if j < o.befores_ran and akuma_in_scope(o.path, array_get(app.seal_scopes, j)) {
+            pilot name = array_get(seals, j)
+            if name == "secure_headers" or name == "request_id" or name == "cors" or name == "timer" {
+                akuma_seal_after(o, name)
+            }
+        }
+        j -= 1
+    }
+}
+
+task akuma_has_reply_header(o: Offering, lower: word) -> bool {
+    pilot pairs = o.rh_pairs
+    for each k in 0..akuma_alen(pairs) / 2 {
+        if array_get(pairs, k * 2).to_lower() == lower { give back true }
+    }
+    give back false
+}
+
+-- Answer with `status` and start streaming. True when you may keep writing.
+task akuma_flow_open(o: Offering, status: int, ctype: word, extra: word) -> bool {
+    if o.dead or o.finished { give back false }
+    if o.extra.rift_mode >= 2 {
+        say "akuma: this offering is already streaming; open it once"
+        give back false
+    }
+    if o.cursed_flag and not o.in_curse { give back false }
+    akuma_say_reply(o, status, ctype, "")
+    if o.cursed_flag and not o.in_curse { give back false }
+    if o.rift == 0 { give back true }
+    akuma_flow_seal_headers(o)
+    pilot x = akuma_extra(o)
+    pilot mut framing = "Transfer-Encoding: chunked\r\nConnection: close\r\n"
+    pilot mut mode = 2
+    if x.rift_mode == 1 {
+        framing = "Connection: close\r\n"
+        mode = 5
+    }
+    pilot sent = akuma_wire_send_word(o.rift, akuma_wire_head(status, ctype, o.rh_pairs, extra + framing))
+    if not sent {
+        o.app.send_failures = o.app.send_failures + 1
+        x.rift_mode = 6
+        give back false
+    }
+    if o.method == "HEAD" {
+        x.rift_mode = 6
+        give back false
+    }
+    x.rift_mode = mode
+    give back true
+}
+
+-- Buffered mode (normal lair, fakes): add to the reply body.
+task akuma_flow_buffer_word(o: Offering, text: word) -> bool {
+    if not o.replied or (o.cursed_flag and not o.in_curse) { give back false }
+    if o.extra.reply_is_raw {
+        pilot x = akuma_extra(o)
+        pilot mut rr = x.reply_raw
+        rr.write_word(text)
+    } else {
+        o.reply_body = o.reply_body + text
+    }
+    give back true
+}
+
+task akuma_flow_word(o: Offering, text: word) -> bool {
+    if o.rift == 0 { give back akuma_flow_buffer_word(o, text) }
+    pilot mode = o.extra.rift_mode
+    pilot mut fine = false
+    if mode == 2 { fine = akuma_wire_chunk_word(o.rift, text) }
+    else if mode == 5 { fine = akuma_wire_send_word(o.rift, text) }
+    else { give back false }
+    if not fine {
+        pilot x = akuma_extra(o)
+        x.rift_mode = 6
+    }
+    give back fine
+}
+
+task akuma_flow_bytes(o: Offering, bytes: ByteBuffer) -> bool {
+    pilot mut src = bytes
+    if src.status() != 0 { give back false }
+    if o.rift == 0 {
+        if not o.replied or (o.cursed_flag and not o.in_curse) { give back false }
+        pilot x = akuma_extra(o)
+        if not x.reply_is_raw {
+            pilot mut old = x.reply_raw
+            old.release()
+            pilot mut fresh = ByteBuffer::new()
+            fresh.write_word(o.reply_body)
+            x.reply_raw = fresh
+            o.reply_body = ""
+            x.reply_is_raw = true
+        }
+        pilot mut rr = x.reply_raw
+        src.seek(0)
+        for each i in 0..src.length() { rr.write_byte(src.read_byte()) }
+        give back true
+    }
+    pilot mode = o.extra.rift_mode
+    pilot mut fine = false
+    if mode == 2 { fine = akuma_wire_chunk(o.rift, src) }
+    else if mode == 5 { fine = akuma_wire_send(o.rift, src) }
+    else { give back false }
+    if not fine {
+        pilot x = akuma_extra(o)
+        x.rift_mode = 6
+    }
+    give back fine
+}
+
+-- ── pour: a chunked stream ────────────────────────────────────────────
+
+-- Start a streamed reply: `mime` like "text/plain; charset=utf-8" or
+-- "application/x-ndjson". False for HEAD (only the head goes out) or when
+-- the client is gone.
+task pour_open(o: Offering, status: int, mime: word) -> bool {
+    if mime == "" or mime.contains("\r") or mime.contains("\n") {
+        akuma_curse_full(o, 500, "bad_status", "", "pour_open needs a plain MIME type")
+        give back false
+    }
+    give back akuma_flow_open(o, status, mime, "")
+}
+
+-- Send a piece now. False once the client went away: stop pouring.
+task pour(o: Offering, text: word) -> bool {
+    if text == "" { give back pouring(o) }
+    give back akuma_flow_word(o, text)
+}
+
+-- Send raw bytes now. You keep `bytes` and release it.
+task pour_bytes(o: Offering, bytes: ByteBuffer) -> bool {
+    pilot mut b = bytes
+    if b.length() == 0 { give back pouring(o) }
+    give back akuma_flow_bytes(o, bytes)
+}
+
+-- End the stream now (finish does it too).
+task pour_end(o: Offering) -> void {
+    if o.rift == 0 { give back }
+    pilot mode = o.extra.rift_mode
+    if mode == 2 {
+        pilot ended = akuma_wire_send_word(o.rift, "0\r\n\r\n")
+    }
+    if mode == 2 or mode == 5 {
+        pilot x = akuma_extra(o)
+        x.rift_mode = 6
+    }
+}
+
+-- True while a stream is open and the client is still there.
+task pouring(o: Offering) -> bool {
+    if o.rift == 0 { give back o.replied and not o.finished }
+    pilot mode = o.extra.rift_mode
+    give back mode == 2 or mode == 5
+}
+
+-- ── whisper: server-sent events ───────────────────────────────────────
+
+-- Start an event stream (text/event-stream, no caching, no proxy buffering).
+task whisper_open(o: Offering) -> bool {
+    pilot mut extra = "X-Accel-Buffering: no\r\n"
+    if not akuma_has_reply_header(o, "cache-control") { extra = "Cache-Control: no-cache\r\n" + extra }
+    give back akuma_flow_open(o, 200, "text/event-stream; charset=utf-8", extra)
+}
+
+task akuma_sse_line_ok(text: word) -> bool {
+    give back not text.contains("\r") and not text.contains("\n")
+}
+
+-- One event as it goes over the wire. "" when the event name or id has a
+-- line break in it.
+task akuma_sse_event(event: word, data: word, id: word) -> word {
+    if not akuma_sse_line_ok(event) or not akuma_sse_line_ok(id) { give back "" }
+    pilot mut out = ""
+    if id != "" { out = "id: " + id + "\n" }
+    if event != "" { out = out + "event: " + event + "\n" }
+    pilot lines = data.replace("\r\n", "\n").replace("\r", "\n")
+    give back out + "data: " + lines.replace("\n", "\ndata: ") + "\n\n"
+}
+
+-- Send an event. `event` "" means the default "message" event. Multi-line
+-- data is split into data: lines (the browser joins them back with \n).
+task whisper(o: Offering, event: word, data: word) -> bool {
+    give back whisper_as(o, event, data, "")
+}
+
+-- Same, with an id the browser sends back as Last-Event-ID on reconnect.
+task whisper_as(o: Offering, event: word, data: word, id: word) -> bool {
+    pilot text = akuma_sse_event(event, data, id)
+    if text == "" {
+        say "akuma: refused an event whose name or id has a line break"
+        give back false
+    }
+    give back akuma_flow_word(o, text)
+}
+
+-- Tell the browser how long (ms) to wait before reconnecting.
+task whisper_retry(o: Offering, ms: int) -> bool {
+    if ms < 0 { give back false }
+    give back akuma_flow_word(o, "retry: " + word_from_int(ms) + "\n\n")
+}
+
+-- A comment line: keeps proxies from closing a quiet stream. Also the
+-- cheapest way to notice the client left.
+task whisper_ping(o: Offering) -> bool {
+    give back akuma_flow_word(o, ": ping\n\n")
+}
+
+-- The id of the last event this browser saw, when it reconnects. "" if none.
+task last_event_id(o: Offering) -> word { give back header(o, "last-event-id") }
+
+-- ── possess: WebSockets ───────────────────────────────────────────────
+
+task akuma_has_token(list: word, wanted: word) -> bool {
+    pilot items = ("," + list.to_lower() + ",").replace(" ", "").replace("\t", "")
+    give back items.contains("," + wanted + ",")
+}
+
+-- Pick the first protocol the client offered that `ours` (comma list) has.
+task akuma_ws_pick(offered: word, ours: word) -> word {
+    if offered == "" or ours == "" { give back "" }
+    pilot mut start = 0
+    pilot n = offered.length()
+    pilot mut i = 0
+    repeat while i <= n {
+        if i == n or offered.char_at(i) == "," {
+            pilot item = offered.substring(start, i - start).trim()
+            if item != "" and akuma_has_token(ours, item.to_lower()) { give back item }
+            start = i + 1
+        }
+        i += 1
+    }
+    give back ""
+}
+
+-- Turn this request into a WebSocket. True when the client is now
+-- possessed: heed and chant until heed_kind says "closed". False means
+-- akuma already answered (426 off a rift or for the wrong version, 400 for
+-- a broken handshake): just let the rite end.
+task possess(o: Offering) -> bool { give back possess_with(o, "") }
+
+-- Same, agreeing on a subprotocol: `protocols` is a comma list you speak,
+-- like "graphql-transport-ws". possessed_protocol(o) says which one won.
+task possess_with(o: Offering, protocols: word) -> bool {
+    if o.dead or o.finished or o.extra.rift_mode >= 2 { give back false }
+    if o.cursed_flag and not o.in_curse { give back false }
+    if o.rift == 0 {
+        akuma_curse_full(o, 426, "upgrade_required", "", "WebSockets need a rift: serve this rite through unleash_rift")
+        give back false
+    }
+    if o.method != "GET" or o.extra.rift_mode != 0 {
+        akuma_curse_full(o, 400, "bad_request", "", "a WebSocket handshake is a GET over HTTP/1.1")
+        give back false
+    }
+    if not akuma_has_token(header(o, "upgrade"), "websocket") or not akuma_has_token(header(o, "connection"), "upgrade") {
+        akuma_curse_full(o, 426, "upgrade_required", "", "this rite only speaks WebSocket")
+        reply_header(o, "Sec-WebSocket-Version", "13")
+        give back false
+    }
+    if header(o, "sec-websocket-version") != "13" {
+        akuma_curse_full(o, 426, "upgrade_required", "", "only WebSocket version 13")
+        reply_header(o, "Sec-WebSocket-Version", "13")
+        give back false
+    }
+    pilot key = header(o, "sec-websocket-key")
+    if akuma_base64_size(key) != 16 {
+        akuma_curse_full(o, 400, "bad_request", "", "Sec-WebSocket-Key must be 16 bytes of base64")
+        give back false
+    }
+    pilot chosen = akuma_ws_pick(header(o, "sec-websocket-protocol"), protocols)
+    akuma_flow_seal_headers(o)
+    pilot mut extra = "Upgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: " + akuma_ws_accept_key(key) + "\r\n"
+    if chosen != "" { extra = extra + "Sec-WebSocket-Protocol: " + chosen + "\r\n" }
+    pilot x = akuma_extra(o)
+    o.status = 101
+    o.ctype_code = 0
+    -- a WebSocket never sends a reply body, so it keeps the protocol there
+    o.reply_body = chosen
+    x.reply_file = ""
+    x.reply_is_raw = false
+    o.replied = true
+    pilot sent = akuma_wire_send_word(o.rift, akuma_wire_head(101, "", o.rh_pairs, extra))
+    if not sent {
+        o.app.send_failures = o.app.send_failures + 1
+        x.rift_mode = 6
+        x.ws_kind = 3
+        give back false
+    }
+    -- the inbox (o.raw) starts with whatever the client sent past the
+    -- handshake; the message being read (extra reply_raw) starts empty
+    pilot mut inbox = o.raw
+    inbox.release()
+    o.raw = x.reply_raw
+    x.reply_raw = ByteBuffer::new()
+    x.ws_op = 0
+    x.ws_kind = 0
+    tcp::socket_set_timeout(o.rift, 0, 10000)
+    x.rift_mode = 4
+    give back true
+}
+
+-- True while the WebSocket is open.
+task possessed(o: Offering) -> bool { give back o.extra.rift_mode == 4 }
+
+-- The subprotocol possess_with agreed on, or "".
+task possessed_protocol(o: Offering) -> word {
+    if o.status != 101 { give back "" }
+    give back o.reply_body
+}
+
+-- Close the socket if the client stays quiet for `ms` (0 = wait forever,
+-- the default). On FREAK 0.15 a rift serves one client at a time, so an
+-- idle client blocks everyone else: set this.
+task possess_patience(o: Offering, ms: int) -> void {
+    if o.extra.rift_mode == 4 and ms >= 0 { tcp::socket_set_timeout(o.rift, ms, 10000) }
+}
+
+-- What the last heed got: "text", "binary" or "closed" ("" before the first).
+task heed_kind(o: Offering) -> word {
+    pilot kind = o.extra.ws_kind
+    if kind == 1 { give back "text" }
+    if kind == 2 { give back "binary" }
+    if kind == 3 { give back "closed" }
+    give back ""
+}
+
+-- The last binary message (a copy: release it). Empty after a text one.
+task heed_bytes(o: Offering) -> ByteBuffer {
+    pilot x = o.extra
+    pilot mut msg = x.reply_raw
+    if x.ws_kind != 2 { give back ByteBuffer::new() }
+    give back msg.slice(0, msg.length())
+}
+
+-- Make sure the inbox holds at least `need` bytes.
+task akuma_ws_fill(o: Offering, need: int) -> bool {
+    pilot mut inbox = o.raw
+    repeat while inbox.length() < need {
+        pilot n = tcp::socket_receive(o.rift, inbox, 65536)
+        if n <= 0 { give back false }
+    }
+    give back true
+}
+
+task akuma_ws_gone(o: Offering) -> word {
+    pilot x = akuma_extra(o)
+    x.rift_mode = 6
+    x.ws_kind = 3
+    x.ws_op = 0
+    give back ""
+}
+
+task akuma_ws_fail(o: Offering, code: int, why: word) -> word {
+    pilot bye = akuma_ws_close_frame(o.rift, code, why)
+    give back akuma_ws_gone(o)
+}
+
+-- Wait for the next message and give back its text ("" for binary, then
+-- see heed_bytes). Pings are answered and pongs skipped on the way. When
+-- the client closes or breaks the protocol, heed_kind becomes "closed".
+task heed(o: Offering) -> word {
+    pilot x = akuma_extra(o)
+    if x.rift_mode != 4 {
+        x.ws_kind = 3
+        give back ""
+    }
+    pilot mut limit = 1048576
+    if o.app.body_limit > 0 { limit = o.app.body_limit }
+    pilot mut msg = x.reply_raw
+    if x.ws_op == 0 { msg.clear() }
+    repeat while true {
+        if not akuma_ws_fill(o, 2) { give back akuma_ws_gone(o) }
+        pilot mut inbox = o.raw
+        inbox.seek(0)
+        pilot b0 = inbox.read_byte()
+        pilot b1 = inbox.read_byte()
+        pilot fin = b0 >= 128
+        pilot rsv = (b0 % 128) / 16
+        pilot opcode = b0 % 16
+        pilot masked = b1 >= 128
+        pilot mut len = b1 % 128
+        pilot mut at = 2
+        if len == 126 {
+            if not akuma_ws_fill(o, 4) { give back akuma_ws_gone(o) }
+            inbox = o.raw
+            inbox.seek(2)
+            len = inbox.read_byte() * 256 + inbox.read_byte()
+            at = 4
+        } else if len == 127 {
+            if not akuma_ws_fill(o, 10) { give back akuma_ws_gone(o) }
+            inbox = o.raw
+            inbox.seek(2)
+            pilot top = inbox.read_byte()
+            if top >= 128 { give back akuma_ws_fail(o, 1002, "bad length") }
+            len = top
+            for each k in 0..7 { len = len * 256 + inbox.read_byte() }
+            at = 10
+        }
+        if rsv != 0 { give back akuma_ws_fail(o, 1002, "no extensions were agreed") }
+        if not masked { give back akuma_ws_fail(o, 1002, "client frames must be masked") }
+        pilot control = opcode >= 8
+        if control and (not fin or len > 125) { give back akuma_ws_fail(o, 1002, "bad control frame") }
+        if opcode != 0 and opcode != 1 and opcode != 2 and opcode != 8 and opcode != 9 and opcode != 10 {
+            give back akuma_ws_fail(o, 1002, "unknown opcode")
+        }
+        if not control {
+            if opcode == 0 and x.ws_op == 0 { give back akuma_ws_fail(o, 1002, "continuation without a message") }
+            if opcode != 0 and x.ws_op != 0 { give back akuma_ws_fail(o, 1002, "new message before the last one ended") }
+            if msg.length() + len > limit { give back akuma_ws_fail(o, 1009, "message too big") }
+        }
+        if not akuma_ws_fill(o, at + 4 + len) { give back akuma_ws_gone(o) }
+        inbox = o.raw
+        inbox.seek(at)
+        pilot k0 = inbox.read_byte()
+        pilot k1 = inbox.read_byte()
+        pilot k2 = inbox.read_byte()
+        pilot k3 = inbox.read_byte()
+        pilot mut payload = ByteBuffer::new()
+        if control { payload = ByteBuffer::new() }
+        pilot mut i = 0
+        repeat while i < len {
+            pilot j = i % 4
+            pilot mut key = k0
+            if j == 1 { key = k1 }
+            else if j == 2 { key = k2 }
+            else if j == 3 { key = k3 }
+            pilot plain = akuma_xor_byte(inbox.read_byte(), key)
+            if control { payload.write_byte(plain) } else { msg.write_byte(plain) }
+            i += 1
+        }
+        -- drop the frame from the inbox
+        pilot used = at + 4 + len
+        pilot mut rest = inbox.slice(used, inbox.length() - used)
+        inbox.release()
+        o.raw = rest
+        if opcode == 9 {
+            pilot pong = akuma_ws_frame(o.rift, 10, payload)
+            payload.release()
+            if not pong { give back akuma_ws_gone(o) }
+        } else if opcode == 10 {
+            payload.release()
+        } else if opcode == 8 {
+            pilot plen = payload.length()
+            payload.release()
+            if plen == 1 { give back akuma_ws_fail(o, 1002, "bad close frame") }
+            pilot bye = akuma_ws_close_frame(o.rift, 1000, "")
+            give back akuma_ws_gone(o)
+        } else {
+            payload.release()
+            if opcode != 0 { x.ws_op = opcode }
+            if fin {
+                pilot kind = x.ws_op
+                x.ws_op = 0
+                if kind == 2 {
+                    x.ws_kind = 2
+                    give back ""
+                }
+                pilot mut copy_of = msg.slice(0, msg.length())
+                pilot text = copy_of.to_word()
+                pilot bad = copy_of.status() != 0
+                copy_of.release()
+                if bad { give back akuma_ws_fail(o, 1007, "text messages must be UTF-8") }
+                msg.clear()
+                x.ws_kind = 1
+                give back text
+            }
+        }
+    }
+    give back ""
+}
+
+-- Send a text message. False once the socket is gone.
+task chant(o: Offering, text: word) -> bool {
+    if o.extra.rift_mode != 4 { give back false }
+    pilot fine = akuma_ws_frame_word(o.rift, 1, text)
+    if not fine { pilot gone = akuma_ws_gone(o) }
+    give back fine
+}
+
+-- Send a binary message. You keep `bytes` and release it.
+task chant_bytes(o: Offering, bytes: ByteBuffer) -> bool {
+    if o.extra.rift_mode != 4 { give back false }
+    pilot fine = akuma_ws_frame(o.rift, 2, bytes)
+    if not fine { pilot gone = akuma_ws_gone(o) }
+    give back fine
+}
+
+-- Ping the client (at most 125 bytes of payload). heed skips its pong.
+task chant_ping(o: Offering, text: word) -> bool {
+    if o.extra.rift_mode != 4 or text.length() > 125 { give back false }
+    pilot fine = akuma_ws_frame_word(o.rift, 9, text)
+    if not fine { pilot gone = akuma_ws_gone(o) }
+    give back fine
+}
+
+-- Close the WebSocket with a code (1000 = normal, 1008 = policy) and a
+-- short reason. finish closes with 1000 if you don't.
+task dispel(o: Offering, code: int, reason: word) -> void {
+    if o.extra.rift_mode != 4 { give back }
+    pilot mut c = code
+    if c < 1000 or c > 4999 or c == 1005 or c == 1006 or c == 1015 { c = 1000 }
+    pilot bye = akuma_ws_close_frame(o.rift, c, reason)
+    pilot gone = akuma_ws_gone(o)
+}

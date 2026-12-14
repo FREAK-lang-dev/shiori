@@ -1,0 +1,392 @@
+-- akuma::rift: akuma's own listener, for replies that don't fit
+-- std::http_server: chunked streams, server-sent events and WebSockets.
+-- The 0.15 http_server sends each reply in one piece and refuses Upgrade
+-- requests, so a rift opens its own port on raw TCP, reads requests with
+-- its own small HTTP/1.1 parser and routes them through the same app.
+--
+--   pilot rift = unleash_rift(app, "127.0.0.1", 8081)
+--   repeat while rift_awake(rift) {
+--       pilot o = rift_next(rift)
+--       repeat while ritual_next(o) { switchboard(o) }
+--       finish(o)
+--   }
+--   rift_slay(rift)
+--
+-- Without hyakki, a rift serves one connection at a time: a WebSocket or
+-- an event stream holds it until it ends. With hyakki (FREAK 0.16), accept
+-- in one oni and serve each socket in its own oni (rift_accept +
+-- rift_offering): each oni must call finish(o) itself.
+use self::altar::{Akuma, akuma_problems, akuma_rite_count}
+use self::offering::{Offering, OfferingExtra, akuma_extra, akuma_headers, akuma_blank_offering, akuma_take_body, akuma_route}
+use self::wire::{akuma_wire_send_word, akuma_reason_phrase}
+
+shape Rift {
+    app: Akuma
+    listener: int
+    asleep: bool
+    closed: bool
+    error: word
+    handled: int
+    head_limit: int
+    timeout_ms: int
+}
+
+pilot mut akuma_kept_rifts: List<Rift> = []
+
+task akuma_loopback(address: word) -> bool {
+    give back address.starts_with("127.") or address == "::1" or address == "localhost"
+}
+
+task akuma_rift_open(app: Akuma, address: word, port: int, exposed: bool) -> Rift {
+    pilot mut r = Rift { app: app, listener: 0, asleep: true, closed: true, error: "", handled: 0, head_limit: 16384, timeout_ms: 10000 }
+    pilot problems = akuma_problems(app)
+    if problems != "" {
+        r.error = "the summoning circle is drawn wrong:\n" + problems
+        give back r
+    }
+    if port < 0 or port > 65535 {
+        r.error = "port " + word_from_int(port) + " isn't 0 through 65535"
+        give back r
+    }
+    if not exposed and not akuma_loopback(address) {
+        r.error = "couldn't open the rift on " + address + ": non-loopback addresses need unleash_rift_exposed"
+        give back r
+    }
+    pilot listener = tcp::socket_listen(address, port, 128)
+    if tcp::socket_status(listener) != 0 {
+        r.error = "couldn't open the rift on " + address + ":" + word_from_int(port) + " (tcp status " + word_from_int(tcp::socket_status(listener)) + ")"
+        tcp::socket_close(listener)
+        give back r
+    }
+    r.listener = listener
+    r.asleep = false
+    r.closed = false
+    if not app.quiet {
+        pilot mut shown = address
+        if address.contains(":") { shown = "[" + address + "]" }
+        say "akuma: a rift opened at http://" + shown + ":" + word_from_int(tcp::socket_local_port(listener)) + " (streams, events, websockets)"
+    }
+    give back r
+}
+
+-- A rift on a loopback address (127.x, ::1, localhost). Port 0 picks one.
+-- Gives back a sleeping rift when it can't open: check rift_error.
+task unleash_rift(app: Akuma, address: word, port: int) -> Rift { give back akuma_rift_open(app, address, port, false) }
+
+-- Same, but allowed to bind any address, like 0.0.0.0 (every network
+-- interface). Plain HTTP: put a TLS proxy in front.
+task unleash_rift_exposed(app: Akuma, address: word, port: int) -> Rift { give back akuma_rift_open(app, address, port, true) }
+
+-- "" when the rift opened fine.
+task rift_error(r: Rift) -> word { give back r.error }
+
+task rift_awake(r: Rift) -> bool { give back not r.asleep }
+
+task rift_port(r: Rift) -> int {
+    if r.closed { give back 0 }
+    give back tcp::socket_local_port(r.listener)
+}
+
+-- How long (ms) a client may take to send its request (default 10000).
+task rift_patience(r: Rift, ms: int) -> void {
+    if ms > 0 { r.timeout_ms = ms }
+}
+
+-- Stop after the current connection. Safe from a rite.
+task rift_sleep(r: Rift) -> void { r.asleep = true }
+
+task rift_slay(r: Rift) -> void {
+    r.asleep = true
+    if not r.closed {
+        tcp::socket_close(r.listener)
+        r.closed = true
+    }
+}
+
+-- Keep a rift so an oni (which only gets an int) can find it again.
+task rift_keep(r: Rift) -> int {
+    akuma_kept_rifts.push(r)
+    give back akuma_kept_rifts.length() - 1
+}
+
+task rift_kept(i: int) -> Rift { give back akuma_kept_rifts[i] }
+
+-- Wait for the next connection and give back its socket (an int, for
+-- oni::summon). 0 when the rift is asleep or accepting failed.
+task rift_accept(r: Rift) -> int {
+    if r.closed or r.asleep { give back 0 }
+    pilot sock = tcp::socket_accept(r.listener)
+    if tcp::socket_status(sock) != 0 {
+        tcp::socket_close(sock)
+        if tcp::socket_status(r.listener) != 0 {
+            r.error = "the rift's listener broke (tcp status " + word_from_int(tcp::socket_status(r.listener)) + ")"
+            r.asleep = true
+        }
+        give back 0
+    }
+    r.handled = r.handled + 1
+    give back sock
+}
+
+-- Wait for the next request and wrap it as an offering.
+task rift_next(r: Rift) -> Offering {
+    give back rift_offering(r, rift_accept(r))
+}
+
+-- The offering for a socket from rift_accept. Broken requests get their
+-- error reply here and come back with an empty ritual: just finish them.
+task rift_offering(r: Rift, sock: int) -> Offering {
+    if sock == 0 { give back akuma_rift_nothing(r.app) }
+    tcp::socket_set_timeout(sock, r.timeout_ms, r.timeout_ms)
+    give back akuma_rift_read(r, sock)
+}
+
+task akuma_rift_nothing(app: Akuma) -> Offering {
+    pilot o = akuma_blank_offering(app, "GET", "/")
+    o.dead = true
+    o.fake = true
+    give back o
+}
+
+-- Answer a broken request ourselves, close it, and give back a dead offering.
+task akuma_rift_refuse(r: Rift, sock: int, status: int, why: word) -> Offering {
+    pilot body = word_from_int(status) + " " + akuma_reason_phrase(status) + ": " + why + "\n"
+    pilot mut sized = ByteBuffer::new()
+    sized.write_word(body)
+    pilot n = sized.length()
+    sized.release()
+    pilot sent = akuma_wire_send_word(sock, "HTTP/1.1 " + word_from_int(status) + " " + akuma_reason_phrase(status) + "\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Length: " + word_from_int(n) + "\r\nConnection: close\r\n\r\n" + body)
+    tcp::socket_close(sock)
+    r.app.dropped = r.app.dropped + 1
+    give back akuma_rift_nothing(r.app)
+}
+
+-- Index of "\r\n\r\n" in buf at or after `from`, or -1.
+task akuma_find_head_end(buf: ByteBuffer, from: int) -> int {
+    pilot mut b = buf
+    pilot n = b.length()
+    pilot mut i = from
+    if i < 0 { i = 0 }
+    if n < 4 { give back -1 }
+    b.seek(i)
+    pilot mut b0 = -1
+    pilot mut b1 = -1
+    pilot mut b2 = -1
+    repeat while i < n {
+        pilot b3 = b.read_byte()
+        if b0 == 13 and b1 == 10 and b2 == 13 and b3 == 10 { give back i - 3 }
+        b0 = b1
+        b1 = b2
+        b2 = b3
+        i += 1
+    }
+    give back -1
+}
+
+task akuma_is_digits(text: word) -> bool {
+    if text == "" or text.length() > 15 { give back false }
+    for each i in 0..text.length() {
+        if not "0123456789".contains(text.char_at(i)) { give back false }
+    }
+    give back true
+}
+
+task akuma_rift_token(name: word) -> bool {
+    if name == "" or name.length() > 127 { give back false }
+    for each i in 0..name.length() {
+        if not "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~".contains(name.char_at(i)) { give back false }
+    }
+    give back true
+}
+
+task akuma_rift_read(r: Rift, sock: int) -> Offering {
+    pilot mut buf = ByteBuffer::new()
+    pilot mut end = -1
+    pilot mut scanned = 0
+    repeat while end < 0 {
+        pilot n_in = tcp::socket_receive(sock, buf, 4096)
+        if n_in <= 0 {
+            buf.release()
+            if tcp::socket_status(sock) == 10 { give back akuma_rift_refuse(r, sock, 408, "the request took too long to arrive") }
+            tcp::socket_close(sock)
+            r.app.dropped = r.app.dropped + 1
+            give back akuma_rift_nothing(r.app)
+        }
+        end = akuma_find_head_end(buf, scanned - 3)
+        scanned = buf.length()
+        if end < 0 and buf.length() > r.head_limit {
+            buf.release()
+            give back akuma_rift_refuse(r, sock, 431, "the request head is over " + word_from_int(r.head_limit) + " bytes")
+        }
+    }
+    if end > r.head_limit {
+        buf.release()
+        give back akuma_rift_refuse(r, sock, 431, "the request head is over " + word_from_int(r.head_limit) + " bytes")
+    }
+    pilot lines = akuma_rift_lines(buf, end)
+    if lines.length() == 0 {
+        buf.release()
+        give back akuma_rift_refuse(r, sock, 400, "the request head isn't UTF-8")
+    }
+    -- request line: METHOD SP target SP HTTP/1.x
+    pilot first = lines[0]
+    pilot parts = akuma_rift_split_spaces(first)
+    if parts.length() != 3 or not akuma_rift_token(parts[0]) or not parts[1].starts_with("/") {
+        buf.release()
+        give back akuma_rift_refuse(r, sock, 400, "the request line should be METHOD /path HTTP/1.1")
+    }
+    pilot version = parts[2]
+    if version != "HTTP/1.1" and version != "HTTP/1.0" {
+        buf.release()
+        give back akuma_rift_refuse(r, sock, 505, "only HTTP/1.0 and HTTP/1.1")
+    }
+    pilot target = parts[1]
+    for each i in 0..target.length() {
+        pilot ch = target.char_at(i)
+        if ch == "#" or ch == "\t" or ch == "\\" {
+            buf.release()
+            give back akuma_rift_refuse(r, sock, 400, "the target has characters it can't have")
+        }
+    }
+    pilot o = akuma_blank_offering(r.app, parts[0], target)
+    o.fake = false
+    o.request = 0
+    if version == "HTTP/1.0" {
+        pilot x = akuma_extra(o)
+        x.rift_mode = 1
+    }
+    -- the header tables (request 0: nothing to copy in, so they start empty)
+    akuma_headers(o)
+    pilot mut hosts = 0
+    pilot mut length = -1
+    pilot mut why = ""
+    for each i in 1..lines.length() {
+        pilot line = lines[i]
+        if line.starts_with(" ") or line.starts_with("\t") { why = "folded header lines aren't allowed" }
+        pilot colon = akuma_index_of_char(line, ":")
+        if why == "" and colon <= 0 { why = "a header line has no name" }
+        if why == "" {
+            pilot name = line.substring(0, colon)
+            pilot value = line.substring(colon + 1, line.length() - colon - 1).trim()
+            if not akuma_rift_token(name) { why = "a header name isn't a token" }
+            else {
+                pilot lower = name.to_lower()
+                if lower == "host" { hosts += 1 }
+                if lower == "transfer-encoding" { why = "chunked or encoded request bodies aren't supported on the rift" }
+                if lower == "content-length" {
+                    if length >= 0 or not akuma_is_digits(value) { why = "Content-Length must be one decimal number" }
+                    else { length = value.to_int() }
+                }
+                array_push(o.h_pairs, lower)
+                array_push(o.h_pairs, value)
+            }
+        }
+    }
+    if why == "" and array_len(o.h_pairs) > 200 { why = "more than 100 headers" }
+    if why == "" and version == "HTTP/1.1" and hosts != 1 { why = "HTTP/1.1 needs exactly one Host header" }
+    pilot mut limit = 1048576
+    if r.app.body_limit > 0 { limit = r.app.body_limit }
+    if why == "" and length > limit {
+        buf.release()
+        akuma_rift_drop_offering(o)
+        give back akuma_rift_refuse(r, sock, 413, "the body is " + word_from_int(length) + " bytes; the limit is " + word_from_int(limit))
+    }
+    if why != "" {
+        buf.release()
+        akuma_rift_drop_offering(o)
+        pilot mut status = 400
+        if why.contains("aren't supported") { status = 501 }
+        give back akuma_rift_refuse(r, sock, status, why)
+    }
+    -- the body, if any (leftover bytes after it are ignored: one request per
+    -- connection, and WebSocket clients wait for the 101 before sending)
+    pilot start = end + 4
+    if length > 0 {
+        repeat while buf.length() - start < length {
+            pilot n_in = tcp::socket_receive(sock, buf, 65536)
+            if n_in <= 0 {
+                buf.release()
+                akuma_rift_drop_offering(o)
+                give back akuma_rift_refuse(r, sock, 408, "the body stopped before Content-Length")
+            }
+        }
+        pilot mut body = buf.slice(start, length)
+        akuma_take_body(o, body)
+        body.release()
+    }
+    -- bytes past the request (a client that didn't wait for the 101) wait
+    -- in reply_raw until possess moves them to the WebSocket inbox
+    pilot mut used = start
+    if length > 0 { used = start + length }
+    if buf.length() > used {
+        pilot x = akuma_extra(o)
+        pilot mut old = x.reply_raw
+        old.release()
+        x.reply_raw = buf.slice(used, buf.length() - used)
+    }
+    buf.release()
+    o.rift = sock
+    akuma_route(o)
+    give back o
+}
+
+task akuma_rift_drop_offering(o: Offering) -> void {
+    o.fake = true
+    o.dead = true
+}
+
+task akuma_rift_split_spaces(line: word) -> List<word> {
+    pilot mut out: List<word> = []
+    pilot mut start = 0
+    pilot n = line.length()
+    for each i in 0..n {
+        if line.char_at(i) == " " {
+            out.push(line.substring(start, i - start))
+            start = i + 1
+        }
+    }
+    out.push(line.substring(start, n - start))
+    give back out
+}
+
+task akuma_index_of_char(text: word, ch: word) -> int {
+    for each i in 0..text.length() {
+        if text.char_at(i) == ch { give back i }
+    }
+    give back -1
+}
+
+-- Split the request head (bytes 0..end of buf) on LF, dropping a CR
+-- before it. Empty when a line isn't UTF-8.
+task akuma_rift_lines(buf: ByteBuffer, end: int) -> List<word> {
+    pilot mut b = buf
+    pilot mut out: List<word> = []
+    pilot mut start = 0
+    b.seek(0)
+    pilot mut i = 0
+    repeat while i <= end {
+        pilot mut at_end = i == end
+        pilot mut byte = -1
+        if not at_end { byte = b.read_byte() }
+        if at_end or byte == 10 {
+            pilot mut stop = i
+            if stop > start {
+                b.seek(stop - 1)
+                if b.read_byte() == 13 { stop = stop - 1 }
+                b.seek(i + 1)
+            }
+            pilot mut piece = b.slice(start, stop - start)
+            pilot line = piece.to_word()
+            pilot bad = piece.status() != 0
+            piece.release()
+            if bad {
+                pilot nope: List<word> = []
+                give back nope
+            }
+            out.push(line)
+            start = i + 1
+        }
+        i += 1
+    }
+    give back out
+}

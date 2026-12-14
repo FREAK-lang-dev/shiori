@@ -1,0 +1,316 @@
+-- oharai: every way a request can go wrong, and what the client and the log see.
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_get, rite_post, seal, seal_basic_auth, wander, domain, on_curse, curse_style, curse_hide_details, curse_text, rite_static, rite_metrics, akuma_curse_count, akuma_problems, akuma_ready, akuma_release}
+use self::offering::{Offering, offering_fake, fake_header, ritual_next, ritual_name, ritual_phase, finish, offering_release, reply_text, reply_html, reply_header, reply_document, reply_file, reply_omen, curse, curse_because, fail, cursed, curse_status, curse_reason, curse_detail, curse_field, complain, complaint_count, complaint_field, complaint_message, reject_complaints, query_must, query_must_int, header_must, cookie_must, form_must, form_must_int, scroll_word, scroll_int, scroll_bool, reply_status_of, reply_body_of, reply_header_of}
+use self::omen::{omen_file, omen_missing}
+use self::lair::{Lair, try_unleash, lair_error, awake, lair_port, slay}
+
+task big_word() -> word {
+    pilot mut text = "0123456789abcdef"
+    repeat while text.length() < 1100000 { text = text + text }
+    give back text
+}
+
+task switchboard(o: Offering) -> void {
+    if ritual_phase(o) == "curse" {
+        -- only the "pretty" app has an on_curse rite
+        if curse_status(o) == 404 {
+            reply_html(o, 404, "<h1>lost</h1>")
+        } else if curse_status(o) == 409 {
+            reply_text(o, 99, "nope")
+        } else if curse_status(o) == 405 {
+            reply_text(o, 405, "phase=" + ritual_phase(o) + " reason=" + curse_reason(o))
+        }
+        give back
+    }
+    when ritual_name(o) {
+        "ok" -> { reply_text(o, 200, "fine") }
+        "boom" -> { fail(o, "the database ate pilot 7") }
+        "taken" -> { curse_because(o, 409, "pilot 7 is already deployed") }
+        "weird" -> { curse(o, 200) }
+        "bad_status" -> { reply_text(o, 99, "?") }
+        "silent" -> { }
+        "huge" -> { reply_text(o, 200, big_word()) }
+        "headers" -> {
+            pilot a = reply_header(o, "X-Fine", "yes\tok")
+            pilot b = reply_header(o, "X-Bell", "ring\r")
+            pilot c = reply_header(o, "Trailer", "x")
+            pilot d = reply_header(o, "Bad Name", "x")
+            pilot mut out = ""
+            if a { out = out + "a" }
+            if b { out = out + "b" }
+            if c { out = out + "c" }
+            if d { out = out + "d" }
+            reply_text(o, 200, out)
+        }
+        "validate" -> {
+            pilot name = scroll_word(o, "name")
+            pilot power = scroll_int(o, "power")
+            if not cursed(o) and name.length() > 5 { complain(o, "name", "is longer than 5 characters") }
+            if not cursed(o) and power < 0 { complain(o, "power", "can't be negative") }
+            if reject_complaints(o) { give back }
+            reply_text(o, 200, name)
+        }
+        "many" -> {
+            pilot name = scroll_word(o, "name")
+            pilot power = scroll_int(o, "power")
+            pilot alive = scroll_bool(o, "alive")
+            if cursed(o) { give back }
+            reply_text(o, 200, "never")
+        }
+        "musts" -> {
+            pilot page = query_must_int(o, "page")
+            pilot key = header_must(o, "X-Api-Key")
+            if cursed(o) { give back }
+            reply_text(o, 200, word_from_int(page) + "|" + key)
+        }
+        "cookie" -> {
+            pilot sid = cookie_must(o, "session")
+            if cursed(o) { give back }
+            reply_text(o, 200, sid)
+        }
+        "query" -> {
+            pilot q = query_must(o, "q")
+            if cursed(o) { give back }
+            reply_text(o, 200, q)
+        }
+        "form" -> {
+            pilot name = form_must(o, "name")
+            pilot age = form_must_int(o, "age")
+            pilot pin = form_must(o, "pin")
+            if cursed(o) { give back }
+            reply_text(o, 200, name + word_from_int(age))
+        }
+        "file_missing" -> { reply_file(o, "akuma-oharai-fixture/nope.txt") }
+        "file_dir" -> { reply_file(o, "akuma-oharai-fixture") }
+        "file_big" -> { reply_file(o, "akuma-oharai-fixture/big.txt") }
+        "omen" -> { reply_omen(o, 200, omen_file("akuma-oharai-fixture/missing.html")) }
+        "broken_doc" -> { reply_document(o, 200, json_document::parse("\{")) }
+        "inspect" -> {
+            curse_because(o, 418, "short and stout")
+            reply_text(o, 200, "ignored")
+        }
+    }
+}
+
+task run(o: Offering) -> void {
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+}
+
+task said(app: Akuma, method: word, target: word, payload: word, h1: word, v1: word) -> word {
+    pilot o = offering_fake(app, method, target, payload)
+    if h1 != "" { fake_header(o, h1, v1) }
+    run(o)
+    pilot out = word_from_int(reply_status_of(o)) + " " + reply_body_of(o)
+    offering_release(o)
+    give back out
+}
+
+task build(app: Akuma) -> void {
+    rite_get(app, "/ok", "ok")
+    rite_get(app, "/boom", "boom")
+    rite_post(app, "/taken", "taken")
+    rite_get(app, "/weird", "weird")
+    rite_get(app, "/bad_status", "bad_status")
+    rite_get(app, "/silent", "silent")
+    rite_get(app, "/huge", "huge")
+    rite_get(app, "/headers", "headers")
+    rite_post(app, "/validate", "validate")
+    rite_post(app, "/many", "many")
+    rite_get(app, "/musts", "musts")
+    rite_get(app, "/cookie", "cookie")
+    rite_get(app, "/query", "query")
+    rite_post(app, "/form", "form")
+    rite_get(app, "/file/missing", "file_missing")
+    rite_get(app, "/file/dir", "file_dir")
+    rite_get(app, "/file/big", "file_big")
+    rite_get(app, "/omen", "omen")
+    rite_get(app, "/broken_doc", "broken_doc")
+    rite_get(app, "/inspect", "inspect")
+    rite_metrics(app, "/metrics")
+}
+
+task main() {
+    pilot fixture = "akuma-oharai-fixture"
+    if not fs::exists(fixture) { fs::make_dir(fixture) }
+    fs::write(fixture + "/big.txt", big_word())
+    pilot json = "application/json"
+    pilot form = "application/x-www-form-urlencoded"
+    pilot red = "the summoning circle cracked. someone smudged the chalk."
+    pilot bad = "the offering is malformed. the demon is unimpressed."
+    pilot meh = "it's not like I wanted your JSON anyway..."
+
+    pilot app = summon()
+    build(app)
+    test_assert_word("app is fine", "", akuma_problems(app))
+
+    -- 5xx: generic for the client, the real story goes to the log
+    test_assert_word("fail hides detail", "500 " + red, said(app, "GET", "/boom", "", "", ""))
+    pilot boom_json = said(app, "GET", "/boom", "", "Accept", json)
+    test_assert_word("fail json", "500 \{\"type\":\"about:blank\",\"title\":\"" + red + "\",\"status\":500,\"reason\":\"internal\"\}", boom_json)
+    test_assert("fail json keeps secrets", not boom_json.contains("database"))
+    test_assert_word("silent rite", "500 " + red, said(app, "GET", "/silent", "", "", ""))
+    test_assert_word("curse with a 2xx", "500 " + red, said(app, "GET", "/weird", "", "", ""))
+    test_assert_word("reply with status 99", "500 " + red, said(app, "GET", "/bad_status", "", "", ""))
+    test_assert_word("reply over 1 MiB", "500 " + red, said(app, "GET", "/huge", "", "", ""))
+    test_assert_word("broken document", "500 " + red, said(app, "GET", "/broken_doc", "", "", ""))
+    test_assert_word("template missing", "500 " + red, said(app, "GET", "/omen", "", "", ""))
+    test_assert_word("file missing", "404 nothing lives here. not even a demon.", said(app, "GET", "/file/missing", "", "", ""))
+    test_assert_word("file is a dir", "404 nothing lives here. not even a demon.", said(app, "GET", "/file/dir", "", "", ""))
+    test_assert_word("file too big", "500 " + red, said(app, "GET", "/file/big", "", "", ""))
+    test_assert("omen_missing", omen_missing(omen_file(fixture + "/missing.html")))
+
+    -- 4xx with a reason the client can act on
+    test_assert_word("curse_because", "409 two truths collided. only one survives.\npilot 7 is already deployed", said(app, "POST", "/taken", "", "", ""))
+    test_assert_word("query_must", "400 " + bad + "\nq is required in the query", said(app, "GET", "/query", "", "", ""))
+    test_assert_word("query_must ok", "200 hi", said(app, "GET", "/query?q=hi", "", "", ""))
+    test_assert_word("query_must_int missing", "400 " + bad + "\npage is required in the query", said(app, "GET", "/musts", "", "X-Api-Key", "k"))
+    test_assert_word("header_must", "400 " + bad + "\nx-api-key header is required", said(app, "GET", "/musts?page=2", "", "", ""))
+    test_assert_word("musts ok", "200 2|k", said(app, "GET", "/musts?page=2", "", "X-Api-Key", "k"))
+    test_assert_word("cookie_must", "400 " + bad + "\nsession cookie is required", said(app, "GET", "/cookie", "", "", ""))
+    test_assert_word("cookie_must ok", "200 abc", said(app, "GET", "/cookie", "", "Cookie", "session=abc"))
+    test_assert_word("form_must collects", "422 " + meh + "\nname is required\nage should be a whole number\npin is required", said(app, "POST", "/form", "age=old", "Content-Type", form))
+    test_assert_word("form_must ok", "200 rei14", said(app, "POST", "/form", "name=rei&age=14&pin=0", "Content-Type", form))
+    test_assert_word("json empty body", "400 \{\"type\":\"about:blank\",\"title\":\"" + bad + "\",\"status\":400,\"reason\":\"bad_json\",\"detail\":\"the body is empty, but JSON was expected\"\}", said(app, "POST", "/validate", "", "Content-Type", json))
+
+    -- every bad field at once
+    pilot many = said(app, "POST", "/many", "\{\"name\":1,\"alive\":\"yes\"\}", "Content-Type", json)
+    test_assert_word("all field errors", "422 \{\"type\":\"about:blank\",\"title\":\"" + meh + "\",\"status\":422,\"reason\":\"wrong_kind\",\"detail\":\"name should be a string, not a number\",\"errors\":[\{\"field\":\"name\",\"message\":\"should be a string, not a number\"\},\{\"field\":\"power\",\"message\":\"is required\"\},\{\"field\":\"alive\",\"message\":\"should be true or false, not a string\"\}]\}", many)
+    pilot v = said(app, "POST", "/validate", "\{\"name\":\"Takeru\",\"power\":-1\}", "Content-Type", json)
+    test_assert_word("complaints", "422 \{\"type\":\"about:blank\",\"title\":\"" + meh + "\",\"status\":422,\"reason\":\"complaints\",\"detail\":\"name is longer than 5 characters; power can't be negative\",\"errors\":[\{\"field\":\"name\",\"message\":\"is longer than 5 characters\"\},\{\"field\":\"power\",\"message\":\"can't be negative\"\}]\}", v)
+    test_assert_word("no complaints", "200 Rei", said(app, "POST", "/validate", "\{\"name\":\"Rei\",\"power\":3\}", "Content-Type", json))
+
+    -- curse state is readable from the rite, first curse wins
+    pilot ins = offering_fake(app, "GET", "/inspect", "")
+    repeat while ritual_next(ins) { switchboard(ins) }
+    test_assert_int("curse_status", 418, curse_status(ins))
+    test_assert_word("curse_reason", "cursed", curse_reason(ins))
+    test_assert_word("curse_detail", "short and stout", curse_detail(ins))
+    finish(ins)
+    finish(ins)
+    test_assert_int("reply after curse ignored", 418, reply_status_of(ins))
+    test_assert_word("unknown 4xx text", "the demon frowns.\nshort and stout", reply_body_of(ins))
+    offering_release(ins)
+
+    -- complaint accessors
+    pilot c = offering_fake(app, "POST", "/many", "\{\}")
+    fake_header(c, "Content-Type", json)
+    run(c)
+    test_assert_int("complaint_count", 3, complaint_count(c))
+    test_assert_word("complaint_field", "power", complaint_field(c, 1))
+    test_assert_word("complaint_message", "is required", complaint_message(c, 2))
+    test_assert_word("complaint out of range", "", complaint_field(c, 9))
+    test_assert_word("curse_field", "name", curse_field(c))
+    offering_release(c)
+
+    -- header refusals
+    test_assert_word("header refusals", "200 a", said(app, "GET", "/headers", "", "", ""))
+
+    -- metrics count reasons
+    test_assert("counted not_found", akuma_curse_count(app, "missing_query") >= 2)
+    pilot metrics = said(app, "GET", "/metrics", "", "", "")
+    test_assert("metrics reasons", metrics.contains("akuma_curses_total\{reason=\"failed\"\} 2"))
+    test_assert("metrics send failures", metrics.contains("akuma_send_failures_total 0"))
+
+    -- styles
+    pilot plain = summon()
+    build(plain)
+    curse_style(plain, "text")
+    test_assert_word("text style ignores Accept", "400 " + bad + "\nq is required in the query", said(plain, "GET", "/query", "", "Accept", json))
+    curse_style(plain, "json")
+    test_assert_word("json style", "400 \{\"type\":\"about:blank\",\"title\":\"" + bad + "\",\"status\":400,\"reason\":\"missing_query\",\"detail\":\"q is required in the query\"\}", said(plain, "GET", "/query", "", "", ""))
+    curse_hide_details(plain)
+    test_assert_word("hidden details", "400 \{\"type\":\"about:blank\",\"title\":\"" + bad + "\",\"status\":400,\"reason\":\"missing_query\"\}", said(plain, "GET", "/query", "", "", ""))
+    curse_style(plain, "text")
+    test_assert_word("hidden details text", "400 " + bad, said(plain, "GET", "/query", "", "", ""))
+    test_assert_word("auto q=0 json", "400 " + bad, said(plain, "GET", "/query", "", "Accept", "application/json;q=0, text/plain"))
+    akuma_release(plain)
+
+    -- request id lands in problem+json
+    pilot traced = summon()
+    seal(traced, "request_id")
+    build(traced)
+    curse_style(traced, "json")
+    pilot tr = said(traced, "GET", "/nope", "", "", "")
+    test_assert("request id in curse", tr.starts_with("404 \{\"type\":\"about:blank\",\"title\":\"nothing lives here. not even a demon.\",\"status\":404,\"reason\":\"not_found\",\"request_id\":\"akuma-"))
+    akuma_release(traced)
+
+    -- the on_curse rite dresses curses up
+    pilot pretty = summon()
+    build(pretty)
+    seal_basic_auth(pretty, "yuuko", "alt4", "lab")
+    on_curse(pretty, "oops")
+    test_assert_word("on_curse fine", "", akuma_problems(pretty))
+    pilot lost = offering_fake(pretty, "GET", "/nowhere", "")
+    fake_header(lost, "Authorization", "Basic eXV1a286YWx0NA==")
+    pilot mut phases = ""
+    repeat while ritual_next(lost) {
+        phases = phases + ritual_phase(lost) + ":" + ritual_name(lost) + " "
+        switchboard(lost)
+    }
+    finish(lost)
+    test_assert_word("curse phase", "curse:oops ", phases)
+    test_assert_word("custom 404", "<h1>lost</h1>", reply_body_of(lost))
+    test_assert_word("custom 404 type", "text/html; charset=utf-8", reply_header_of(lost, "Content-Type"))
+    offering_release(lost)
+    pilot wrong = offering_fake(pretty, "POST", "/ok", "")
+    fake_header(wrong, "Authorization", "Basic eXV1a286YWx0NA==")
+    run(wrong)
+    test_assert_word("custom 405 keeps Allow", "GET, HEAD", reply_header_of(wrong, "Allow"))
+    test_assert_word("custom 405 body", "phase=curse reason=method_not_allowed", reply_body_of(wrong))
+    offering_release(wrong)
+    pilot locked = offering_fake(pretty, "GET", "/ok", "")
+    run(locked)
+    test_assert_word("unanswered curse rite keeps default", "the seal holds. you shall not pass.", reply_body_of(locked))
+    test_assert("401 keeps challenge", reply_header_of(locked, "WWW-Authenticate").starts_with("Basic realm=\"lab\""))
+    offering_release(locked)
+    pilot clash = offering_fake(pretty, "POST", "/taken", "")
+    fake_header(clash, "Authorization", "Basic eXV1a286YWx0NA==")
+    run(clash)
+    test_assert_word("bad status from curse rite keeps default", "409 two truths collided. only one survives.\npilot 7 is already deployed", word_from_int(reply_status_of(clash)) + " " + reply_body_of(clash))
+    offering_release(clash)
+    akuma_release(pretty)
+
+    -- setup mistakes are problems, not surprises at 3 a.m.
+    pilot broken = summon()
+    seal(broken, "rate_limit")
+    seal(broken, "")
+    wander(broken, "")
+    on_curse(broken, "akuma:mine")
+    curse_style(broken, "yaml")
+    curse_text(broken, 200, "fine")
+    rite_static(broken, "/assets", "akuma-oharai-fixture/no-such-dir")
+    domain(broken, "/api")
+    pilot p = akuma_problems(broken)
+    test_assert("configured seal via seal()", p.contains("call seal_rate_limit instead"))
+    test_assert("empty seal name", p.contains("seal needs a name"))
+    test_assert("empty wander", p.contains("wander rite needs a name"))
+    test_assert("reserved on_curse", p.contains("on_curse rite names starting with 'akuma:' are reserved"))
+    test_assert("bad style", p.contains("not 'yaml'"))
+    test_assert("curse_text status", p.contains("not 200"))
+    test_assert("missing static dir", p.contains("doesn't exist"))
+    test_assert("unclosed domain", p.contains("domain '/api' was never closed"))
+    test_assert("not ready", not akuma_ready(broken))
+
+    -- try_unleash never exits
+    pilot l1 = try_unleash(broken, "127.0.0.1", 0)
+    test_assert("broken app lair asleep", not awake(l1))
+    test_assert("broken app lair error", lair_error(l1).contains("drawn wrong"))
+    test_assert_int("broken lair port", 0, lair_port(l1))
+    slay(l1)
+    pilot fine = summon()
+    rite_get(fine, "/ok", "ok")
+    pilot l2 = try_unleash(fine, "127.0.0.1", 70000)
+    test_assert("bad port", lair_error(l2).contains("isn't 0 through 65535"))
+    slay(l2)
+    pilot again = summon()
+    rite_get(again, "/ok", "ok")
+    pilot l3 = try_unleash(again, "127.0.0.1", 0)
+    test_assert_word("good lair", "", lair_error(l3))
+    test_assert("good lair awake", awake(l3) and lair_port(l3) > 0)
+    slay(l3)
+
+    fs::delete(fixture + "/big.txt")
+    akuma_release(app)
+}

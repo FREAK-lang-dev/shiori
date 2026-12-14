@@ -1,0 +1,46 @@
+/* Irodori: semantic tokens, plus three utilities used directly by Shiori. */
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.55 system-ui, sans-serif; background: #101b1b; }
+.lab {
+  color-scheme: dark;
+  --canvas:#101b1b; --surface:#172727; --text:#edf6ed; --mute:#b5cbc1;
+  --accent:#d9ef9b; --on-accent:#203018; --line:#5d7771; --radius:.7rem;
+  --space:.75rem;
+  min-height:100vh; padding: clamp(1.15rem, 5vw, 4rem); color:var(--text); background:var(--canvas);
+}
+.lab[data-theme=light] {
+  color-scheme: light;
+  --canvas:#f3f5e9; --surface:#fffef6; --text:#172c27; --mute:#35554c;
+  --accent:#365f35; --on-accent:#fff; --line:#849489;
+}
+.mast, .workbench, footer { max-width: 62rem; margin-inline: auto; }
+.mast { margin-bottom: 2rem; }
+.mast p:not(.eyebrow), .tile p:not(.eyebrow) { color:var(--mute); }
+.wordmark { font: 600 clamp(3.2rem, 10vw, 7rem)/.95 Georgia, serif; margin: .25em 0; letter-spacing:-.06em; }
+.eyebrow { font: 700 .72rem/1.5 ui-monospace, monospace; letter-spacing:.14em; color:var(--accent); }
+.workbench { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%, 22rem),1fr)); gap:1rem; }
+.tile { background:var(--surface); border:1px solid var(--line); padding:1.35rem; border-radius:var(--radius); }
+.tile h2 { font: 600 1.8rem Georgia, serif; margin:.5em 0; }
+.preview, .controls, .swatches { display:flex; flex-wrap:wrap; gap:var(--space); align-items:center; }
+.preview { padding:1rem; border:1px dashed var(--line); border-radius:var(--radius); margin:1rem 0; }
+.km-button {
+  font: inherit; font-weight:650; border:1px solid var(--accent);
+  color:var(--on-accent); background:var(--accent); border-radius:.45rem;
+  padding:.42rem .8rem; min-height:2.75rem; cursor:pointer;
+}
+.km-button[data-variant=outline] { background:transparent; color:var(--accent); }
+.km-button:disabled { opacity:.58; cursor:not-allowed; }
+:is(button,a):focus-visible { outline:2px solid var(--accent); outline-offset:3px; }
+.km-dialog {
+  color:var(--text); background:var(--surface); border:1px solid var(--line); border-radius:var(--radius);
+  width:min(28rem, calc(100vw - 2rem)); padding:1.5rem;
+}
+.km-dialog::backdrop { background:#091512ba; }
+.km-dialog h3 { margin-top:0; }
+footer { margin-top:1.4rem; border-top:1px solid var(--line); padding-top:.7rem; }
+.swatches { margin-bottom:1.25rem; }
+.swatch { padding:.28rem .65rem; border-radius:.35rem; border:1px solid var(--line); font-size:.8rem; }
+.paper { background:var(--surface); }
+.tint { color:var(--on-accent); background:var(--accent); }
+.line { background:transparent; }
+a { color:var(--accent); }

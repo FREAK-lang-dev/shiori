@@ -1,0 +1,55 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::pages::{build_app, switchboard}
+use akuma::{Akuma, Offering, offering_fake, ritual_next, finish, offering_release, reply_status_of, reply_body_of, reply_header_of, akuma_problems, akuma_quiet}
+
+task visit(app: Akuma, target: word) -> Offering {
+    pilot o = offering_fake(app, "GET", target, "")
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    give back o
+}
+
+task status(app: Akuma, target: word) -> int {
+    pilot o = visit(app, target)
+    pilot s = reply_status_of(o)
+    offering_release(o)
+    give back s
+}
+
+task body(app: Akuma, target: word) -> word {
+    pilot o = visit(app, target)
+    pilot b = reply_body_of(o)
+    offering_release(o)
+    give back b
+}
+
+task main() {
+    pilot app = build_app()
+    akuma_quiet(app)
+    test_assert_word("well formed", "", akuma_problems(app))
+
+    pilot home = body(app, "/")
+    test_assert("home in layout", home.contains("<h1>Welcome to the shrine</h1>") and home.contains("<footer>served by akuma</footer>"))
+    pilot about = body(app, "/about")
+    test_assert("markdown unrolled", about.contains("<strong>Markdown</strong>"))
+    test_assert("markdown title", about.contains("<title>About · page shrine</title>"))
+    test_assert("nested md", body(app, "/blog/first-night").contains("<h1>The first night</h1>"))
+
+    pilot css = visit(app, "/style.css")
+    test_assert_int("css", 200, reply_status_of(css))
+    test_assert_word("css type", "text/css; charset=utf-8", reply_header_of(css, "content-type"))
+    offering_release(css)
+
+    test_assert_int("missing", 404, status(app, "/nope"))
+    test_assert_int("layout is not public", 404, status(app, "/layout.html"))
+    test_assert_int("manifest is not public", 404, status(app, "/hangar.toml"))
+    test_assert_int("source is not public", 404, status(app, "/src/pages.fk"))
+    test_assert_int("escape refused", 404, status(app, "/%2e%2e/hangar.toml"))
+
+    -- new pages are live without a restart
+    fs::write("site/fresh.md", "# Fresh")
+    test_assert("new page", body(app, "/fresh").contains("<h1>Fresh</h1>"))
+    fs::delete("site/fresh.md")
+    test_assert_int("deleted page", 404, status(app, "/fresh"))
+    say "page shrine: every page found its way"
+}

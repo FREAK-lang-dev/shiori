@@ -1,0 +1,117 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::hyakki::{Kodama, Torii, kodama, crossroads, torii, parade, reunite, detach, nap, bow}
+
+pilot jobs = kodama(4)
+pilot answers = kodama(0)
+pilot words = kodama(1)
+pilot gate = torii(2)
+pilot mut inside = 0
+pilot mut most_inside = 0
+
+task worker(id: int) -> void {
+    repeat until false {
+        pilot n = jobs.hear()
+        if not jobs.echoed() { break }
+        answers.call(n * 10)
+    }
+}
+
+task producer(n: int) -> void {
+    pilot mut i = 1
+    repeat n times {
+        jobs.call(i)
+        i += 1
+    }
+    jobs.hush()
+}
+
+task chatter(x: int) -> void {
+    words.call_word("kon")
+    words.call_word("nichi")
+    words.call_word("wa")
+    words.hush()
+}
+
+task pilgrim(x: int) -> void {
+    gate.enter()
+    inside += 1
+    if inside > most_inside { most_inside = inside }
+    nap(5)
+    inside -= 1
+    gate.leave()
+}
+
+pilot slow = kodama(0)
+pilot fast = kodama(0)
+task slow_caller(ms: int) -> void {
+    nap(ms)
+    slow.call(1)
+}
+task fast_caller(ms: int) -> void {
+    nap(ms)
+    fast.call_word("hayai")
+}
+
+pilot never = kodama(0)
+task listener(x: int) -> int {
+    pilot ks: List<Kodama> = [never]
+    give back crossroads(ks, 30)
+}
+
+task main() {
+    -- a worker pool fed by a bounded kodama
+    detach(oni::summon("producer", 100))
+    repeat 3 times { detach(oni::summon("worker", 0)) }
+    pilot mut total = 0
+    pilot mut count = 0
+    repeat 100 times {
+        total += answers.hear()
+        count += 1
+    }
+    test_assert_int("pool answered all", 100, count)
+    test_assert_int("pool sum", 50500, total)
+    test_assert_int("parade after pool", 0, parade())
+    test_assert("jobs hushed", jobs.hushed())
+    jobs.hear()
+    test_assert("hushed and empty hears silence", not jobs.echoed())
+    test_assert("call into a hushed kodama fails", not jobs.call(1))
+
+    -- words, a capacity-1 kodama, heard from the main stack
+    detach(oni::summon("chatter", 0))
+    pilot mut said = ""
+    repeat until false {
+        pilot w = words.hear_word()
+        if not words.echoed() { break }
+        said = said + w
+    }
+    test_assert_word("words in order", "konnichiwa", said)
+
+    -- torii lets two through at a time
+    repeat 6 times { detach(oni::summon("pilgrim", 0)) }
+    pilot t0 = time::now_ms()
+    parade()
+    test_assert_int("torii cap", 2, most_inside)
+    test_assert_int("torii passes back", 2, gate.passes())
+    test_assert("torii took three rounds", time::now_ms() - t0 >= 14)
+
+    -- crossroads picks whichever answers first
+    detach(oni::summon("slow_caller", 60))
+    detach(oni::summon("fast_caller", 10))
+    pilot ks: List<Kodama> = [slow, fast]
+    pilot first = crossroads(ks, 0 - 1)
+    test_assert_int("fast wins", 1, first)
+    test_assert_word("fast said", "hayai", fast.hear_word())
+    pilot second = crossroads(ks, 0 - 1)
+    test_assert_int("slow next", 0, second)
+    test_assert_int("slow said", 1, slow.hear())
+    test_assert_int("nothing left", 0 - 1, crossroads(ks, 0))
+
+    -- crossroads timeout, inside an oni and on the main stack
+    test_assert_int("crossroads times out in an oni", 0 - 1, reunite(oni::summon("listener", 0)))
+    pilot nk: List<Kodama> = [never]
+    pilot t1 = time::now_ms()
+    test_assert_int("crossroads times out on main", 0 - 1, crossroads(nk, 25))
+    test_assert("waited about 25 ms", time::now_ms() - t1 >= 20)
+    test_assert_int("parade clean", 0, parade())
+    say "hyakki kodama: ok"
+}

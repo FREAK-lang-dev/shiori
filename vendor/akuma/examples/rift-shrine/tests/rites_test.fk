@@ -1,0 +1,30 @@
+-- The stream rites work on fakes too: pour and whisper collect their pieces.
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::rites::{build_app, switchboard}
+use akuma::{Offering, akuma_quiet, offering_fake, fake_header, ritual_next, finish, offering_release, reply_status_of, reply_body_of}
+
+task run_fake(target: word, last_id: word) -> Offering {
+    pilot app = build_app()
+    akuma_quiet(app)
+    pilot o = offering_fake(app, "GET", target, "")
+    if last_id != "" { fake_header(o, "Last-Event-ID", last_id) }
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    give back o
+}
+
+task main() {
+    pilot c = run_fake("/countdown", "")
+    test_assert_word("countdown", "5...\n4...\n3...\n2...\n1...\nlaunch!\n", reply_body_of(c))
+    offering_release(c)
+
+    pilot t = run_fake("/ticker", "6")
+    test_assert("ticker resumes after the last id", reply_body_of(t).starts_with("id: 7\nevent: tick\ndata: tick 7\n\n"))
+    test_assert("ticker sends five", reply_body_of(t).ends_with("id: 11\nevent: tick\ndata: tick 11\n\n"))
+    offering_release(t)
+
+    pilot w = run_fake("/echo", "")
+    test_assert_int("echo needs a rift", 426, reply_status_of(w))
+    offering_release(w)
+    say "rift-shrine: all good"
+}

@@ -1,0 +1,13 @@
+use self::rites::{build_app, switchboard}
+use akuma::{unleash_env, awake, next_offering, ritual_next, finish, slay}
+
+-- FREAK_HTTP_PORT=8080 freak run
+task main() {
+    pilot lair = unleash_env(build_app())
+    repeat while awake(lair) {
+        pilot o = next_offering(lair)
+        repeat while ritual_next(o) { switchboard(o) }
+        finish(o)
+    }
+    slay(lair)
+}

@@ -1,0 +1,182 @@
+-- akuma::kenzoku: plugins. A kenzoku (a demon's familiars) is a Hangar
+-- package that claims a name prefix and adds rites and seals to an app
+-- through the normal API. akuma itself stays one package.
+--
+-- In the plugin:
+--   task omikuji_bind(app: Akuma, mount: word) -> void {
+--       kenzoku(app, "omikuji", "0.1.0", "0.10")
+--       rite_get(app, mount, "omikuji:draw")
+--   }
+--   task omikuji_answer(o: Offering) -> void {
+--       when ritual_name(o) { "omikuji:draw" -> draw(o) }
+--   }
+--
+-- In the app's switchboard (V3.5 has no task values, so one arm per plugin):
+--   when ritual_kin(o) {
+--       "omikuji" -> omikuji_answer(o)
+--       _ -> my_rites(o)
+--   }
+use self::altar::{Akuma, akuma_problem, akuma_kin_bound}
+use self::offering::{Offering, ritual_name}
+use self::codec::{akuma_has_char, akuma_split_on}
+use self::path::{akuma_find_char}
+
+task akuma_version() -> word { give back "0.10.0" }
+
+task akuma_kin_name_ok(name: word) -> bool {
+    if name == "" { give back false }
+    for each i in 0..name.length() {
+        pilot ch = name.char_at(i)
+        pilot lower = ch >= "a" and ch <= "z"
+        pilot digit = ch >= "0" and ch <= "9"
+        if not (lower or digit or ch == "_" or ch == "-") { give back false }
+    }
+    give back true
+}
+
+-- One piece of a dotted version as an int; -1 when it isn't digits.
+task akuma_version_part(parts: List<word>, at: int) -> int {
+    if at >= parts.length() { give back 0 }
+    pilot piece = parts[at]
+    if piece == "" { give back -1 }
+    for each i in 0..piece.length() {
+        pilot ch = piece.char_at(i)
+        if ch < "0" or ch > "9" { give back -1 }
+    }
+    give back piece.to_int()
+}
+
+-- -1 / 0 / 1 like a compare; -2 when either side isn't "N", "N.N" or "N.N.N".
+task akuma_version_compare(a: word, b: word) -> int {
+    pilot pa = akuma_split_on(a, ".")
+    pilot pb = akuma_split_on(b, ".")
+    if pa.length() > 3 or pb.length() > 3 { give back -2 }
+    for each i in 0..3 {
+        if akuma_version_part(pa, i) < 0 or akuma_version_part(pb, i) < 0 { give back -2 }
+    }
+    for each i in 0..3 {
+        pilot x = akuma_version_part(pa, i)
+        pilot y = akuma_version_part(pb, i)
+        if x < y { give back -1 }
+        if x > y { give back 1 }
+    }
+    give back 0
+}
+
+-- Does the app already use `name:` for its own rites or seals?
+task akuma_kin_squatted(app: Akuma, name: word) -> word {
+    pilot want = name + ":"
+    for each i in 0..array_len(app.r_names) {
+        if array_get(app.r_names, i).starts_with(want) { give back "rite '" + array_get(app.r_names, i) + "'" }
+    }
+    for each i in 0..array_len(app.seals) {
+        if array_get(app.seals, i).starts_with(want) { give back "seal '" + array_get(app.seals, i) + "'" }
+    }
+    give back ""
+}
+
+-- Claim the `name:` prefix for a plugin. Call it first in the plugin's bind
+-- task. `version` is the plugin's own version (shown by --routes and
+-- akuma_kenzoku); `needs` is the oldest akuma it works with ("0.10").
+-- Mistakes become setup problems, like every other akuma setup call.
+task kenzoku(app: Akuma, name: word, version: word, needs: word) -> void {
+    if not akuma_kin_name_ok(name) {
+        akuma_problem(app, "kenzoku name '" + name + "' should be lowercase letters, digits, - or _ (it becomes the '" + name + ":' prefix)")
+        give back
+    }
+    if name == "akuma" {
+        akuma_problem(app, "kenzoku can't be called 'akuma': that prefix is akuma's own")
+        give back
+    }
+    if akuma_kin_bound(app, name) {
+        akuma_problem(app, "kenzoku '" + name + "' is bound twice. One familiar per name.")
+        give back
+    }
+    pilot squat = akuma_kin_squatted(app, name)
+    if squat != "" {
+        akuma_problem(app, "kenzoku '" + name + "' can't claim '" + name + ":': the app's own " + squat + " already uses it")
+        give back
+    }
+    if version == "" or akuma_has_char(version, " ") {
+        akuma_problem(app, "kenzoku '" + name + "' needs a version without spaces, like 0.1.0")
+        give back
+    }
+    pilot cmp = akuma_version_compare(akuma_version(), needs)
+    if cmp == -2 {
+        akuma_problem(app, "kenzoku '" + name + "' needs akuma '" + needs + "', which isn't a version akuma can read (want N.N or N.N.N)")
+        give back
+    }
+    if cmp < 0 {
+        akuma_problem(app, "kenzoku '" + name + "' " + version + " needs akuma " + needs + " or newer; this is akuma " + akuma_version())
+        give back
+    }
+    array_push(app.kin, name + " " + version)
+}
+
+-- Bound plugins, one "name version" per line, in bind order.
+task akuma_kenzoku(app: Akuma) -> word {
+    pilot mut out = ""
+    for each i in 0..array_len(app.kin) {
+        if i > 0 { out = out + "\n" }
+        out = out + array_get(app.kin, i)
+    }
+    give back out
+}
+
+-- True when a plugin called `name` is bound (for plugins that work with each other).
+task kenzoku_bound(app: Akuma, name: word) -> bool { give back akuma_kin_bound(app, name) }
+
+-- Which plugin owns the current seal or rite: the part of its name before
+-- ':' ("" for the app's own names). Switch on it in your switchboard.
+task ritual_kin(o: Offering) -> word {
+    if array_len(o.app.kin) == 0 { give back "" }
+    pilot name = ritual_name(o)
+    if not name.contains(":") { give back "" }
+    give back name.substring(0, akuma_find_char(name, ":", 0))
+}
+
+-- ── charms: per-request values ───────────────────────────────────────
+-- A seal can hand a value to the rite and to later seals (a session's user,
+-- a CSRF token, a tab id). Plugins name theirs "<kenzoku>:key"; the app's
+-- own keys have no prefix. They live until finish.
+
+task akuma_charm_index(o: Offering, key: word) -> int {
+    pilot h = o.charms
+    if h < 0 { give back -1 }
+    pilot mut i = 0
+    pilot n = array_len(h)
+    repeat while i < n {
+        if array_get(h, i) == key { give back i }
+        i += 2
+    }
+    give back -1
+}
+
+task charm_set(o: Offering, key: word, value: word) -> void {
+    if o.charms < 0 { o.charms = array_new() }
+    pilot at = akuma_charm_index(o, key)
+    if at >= 0 {
+        array_set(o.charms, at + 1, value)
+        give back
+    }
+    array_push(o.charms, key)
+    array_push(o.charms, value)
+}
+
+task charm_set_int(o: Offering, key: word, value: int) -> void { charm_set(o, key, word_from_int(value)) }
+
+-- "" when unset.
+task charm_get(o: Offering, key: word) -> word {
+    pilot at = akuma_charm_index(o, key)
+    if at < 0 { give back "" }
+    give back array_get(o.charms, at + 1)
+}
+
+-- 0 when unset or not a number.
+task charm_get_int(o: Offering, key: word) -> int {
+    pilot v = charm_get(o, key)
+    if v == "" { give back 0 }
+    give back v.to_int()
+}
+
+task charm_has(o: Offering, key: word) -> bool { give back akuma_charm_index(o, key) >= 0 }

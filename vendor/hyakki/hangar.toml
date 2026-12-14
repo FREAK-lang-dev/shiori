@@ -1,0 +1,37 @@
+[project]
+name = "hyakki"
+version = "0.1.0"
+kind = "lib"
+description = "Tokio, but freaky: a night parade of green tasks (oni) on one thread. reunite (join), detach, exorcise (cancel), nap, bow, curfew (timeouts), kodama (channels), crossroads (select) and torii (semaphores), over the oni std hook. Sockets and sleeps park instead of blocking."
+readme = "README.md"
+license_file = "LICENSE"
+
+[modules]
+hyakki = "src/hyakki.fk"
+
+[exports]
+Kodama = "hyakki::Kodama"
+Torii = "hyakki::Torii"
+parade = "hyakki::parade"
+parade_step = "hyakki::parade_step"
+reunite = "hyakki::reunite"
+detach = "hyakki::detach"
+exorcise = "hyakki::exorcise"
+exorcised = "hyakki::exorcised"
+nap = "hyakki::nap"
+bow = "hyakki::bow"
+curfew = "hyakki::curfew"
+curfew_lift = "hyakki::curfew_lift"
+missed_curfew = "hyakki::missed_curfew"
+whoami = "hyakki::whoami"
+wandering = "hyakki::wandering"
+kodama = "hyakki::kodama"
+crossroads = "hyakki::crossroads"
+torii = "hyakki::torii"
+
+[tests]
+parade = "tests/parade_test.fk"
+kodama = "tests/kodama_test.fk"
+sockets = "tests/sockets_test.fk"
+
+[dependencies]

@@ -1,0 +1,286 @@
+-- akuma::path: route patterns, path segments and percent decoding.
+-- Pure helpers, no sockets. Patterns look like "/pilots/:id" and "/files/*rest".
+-- (Not {id}: braces in a FREAK word are string interpolation.)
+
+task akuma_split(path: word) -> List<word> {
+    pilot mut out: List<word> = []
+    if path == "" or path == "/" { give back out }
+    pilot mut start = 0
+    if path.starts_with("/") { start = 1 }
+    pilot n = path.length()
+    pilot mut i = start
+    -- one substring per segment (not one concatenation per character)
+    repeat while i < n {
+        if path.char_at(i) == "/" {
+            out.push(path.substring(start, i - start))
+            start = i + 1
+        }
+        i += 1
+    }
+    out.push(path.substring(start, n - start))
+    give back out
+}
+
+-- Index of the first `ch` (one ASCII character) in `text` at or after
+-- `from`, or -1. Words index by byte and an ASCII byte never occurs inside
+-- a multi-byte character, so substring cuts exactly there. (FREAK 0.15.2
+-- has no word index_of or split, so akuma scans once itself.)
+task akuma_find_char(text: word, ch: word, from: int) -> int {
+    pilot n = text.length()
+    pilot mut i = from
+    if i < 0 { i = 0 }
+    repeat while i < n {
+        if text.char_at(i) == ch { give back i }
+        i += 1
+    }
+    give back -1
+}
+
+-- Split on a one-character separator, keeping empty pieces. One scan, and
+-- one substring per piece (not one concatenation per character).
+task akuma_split_char(text: word, sep: word) -> List<word> {
+    pilot mut out: List<word> = []
+    if not text.contains(sep) {
+        out.push(text)
+        give back out
+    }
+    pilot n = text.length()
+    pilot mut start = 0
+    pilot mut i = 0
+    repeat while i < n {
+        if text.char_at(i) == sep {
+            out.push(text.substring(start, i - start))
+            start = i + 1
+        }
+        i += 1
+    }
+    out.push(text.substring(start, n - start))
+    give back out
+}
+
+task akuma_join_path(prefix: word, path: word) -> word {
+    if prefix == "" or prefix == "/" { give back path }
+    if path == "/" or path == "" { give back prefix }
+    give back prefix + path
+}
+
+-- 0 = static, 1 = :param, 2 = *catch_all
+task akuma_segment_kind(seg: word) -> int {
+    if seg.starts_with("*") { give back 2 }
+    if seg.starts_with(":") { give back 1 }
+    give back 0
+}
+
+task akuma_segment_name(seg: word) -> word {
+    pilot kind = akuma_segment_kind(seg)
+    if kind == 2 or kind == 1 { give back seg.substring(1, seg.length() - 1) }
+    give back seg
+}
+
+task akuma_is_name_char(ch: word) -> bool {
+    give back "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_".contains(ch)
+}
+
+-- "" when the pattern is fine, otherwise why it isn't.
+task akuma_pattern_problem(pattern: word) -> word {
+    if not pattern.starts_with("/") { give back "route '" + pattern + "' must start with /" }
+    pilot segs = akuma_split(pattern)
+    pilot mut names: List<word> = []
+    pilot n = segs.length()
+    for each i in 0..n {
+        pilot seg = segs[i]
+        pilot kind = akuma_segment_kind(seg)
+        if kind != 0 {
+            pilot name = akuma_segment_name(seg)
+            if name == "" { give back "route '" + pattern + "' has a capture with no name" }
+            for each j in 0..name.length() {
+                if not akuma_is_name_char(name.char_at(j)) { give back "capture '" + name + "' in '" + pattern + "' must be letters, digits or _" }
+            }
+            for each k in 0..names.length() {
+                if names[k] == name { give back "route '" + pattern + "' captures '" + name + "' twice" }
+            }
+            names.push(name)
+            if kind == 2 and i != n - 1 { give back "catch-all '*" + name + "' must be the last segment of '" + pattern + "'" }
+        }
+    }
+    give back ""
+}
+
+-- Two patterns collide when they'd match exactly the same paths.
+task akuma_pattern_shape(pattern: word) -> word {
+    pilot segs = akuma_split(pattern)
+    pilot mut out = ""
+    for each i in 0..segs.length() {
+        pilot kind = akuma_segment_kind(segs[i])
+        if kind == 0 { out = out + "/=" + segs[i] }
+        else if kind == 1 { out = out + "/:" }
+        else { out = out + "/*" }
+    }
+    if out == "" { give back "/" }
+    give back out
+}
+
+-- Match a pattern against a request path. Returns a score word ("" = no match)
+-- and appends captured names/values (still percent-encoded) to the handles.
+-- Scores compare as words: static (3) beats :param (2) beats *rest (1),
+-- segment by segment, no matter which order the rites were declared in.
+task akuma_match(pattern: word, path: word, names: int, values: int) -> word {
+    give back akuma_match_segs(pattern, akuma_split(path), names, values)
+}
+
+-- akuma_match against a path that's already split.
+task akuma_match_segs(pattern: word, xs: List<word>, names: int, values: int) -> word {
+    pilot ps = akuma_split(pattern)
+    pilot mut score = ""
+    pilot pn = ps.length()
+    pilot xn = xs.length()
+    pilot mut i = 0
+    repeat while i < pn {
+        pilot seg = ps[i]
+        pilot kind = akuma_segment_kind(seg)
+        if kind == 2 {
+            if i >= xn { give back "" }
+            pilot mut rest = xs[i]
+            pilot mut j = i + 1
+            repeat while j < xn {
+                rest = rest + "/" + xs[j]
+                j += 1
+            }
+            if rest == "" { give back "" }
+            array_push(names, akuma_segment_name(seg))
+            array_push(values, rest)
+            give back score + "1"
+        }
+        if i >= xn { give back "" }
+        if kind == 1 {
+            if xs[i] == "" { give back "" }
+            array_push(names, akuma_segment_name(seg))
+            array_push(values, xs[i])
+            score = score + "2"
+        } else {
+            if xs[i] != seg { give back "" }
+            score = score + "3"
+        }
+        i += 1
+    }
+    if pn != xn { give back "" }
+    give back score + "0"
+}
+
+-- A pattern with no :captures and no *rest matches only its own text.
+task akuma_pattern_static(pattern: word) -> bool {
+    give back not (pattern.contains(":") or pattern.contains("*"))
+}
+
+-- "=" + the first segment of a path, like the r_first index of each rite.
+task akuma_first_key(path: word) -> word {
+    if path == "" or path == "/" { give back "=" }
+    pilot mut start = 0
+    if path.starts_with("/") { start = 1 }
+    pilot n = path.length()
+    pilot mut i = start
+    repeat while i < n {
+        if path.char_at(i) == "/" { give back "=" + path.substring(start, i - start) }
+        i += 1
+    }
+    give back "=" + path.substring(start, n - start)
+}
+
+task akuma_hex_value(ch: word) -> int {
+    pilot digits = "0123456789abcdef"
+    pilot lower = ch.to_lower()
+    for each i in 0..16 {
+        if digits.char_at(i) == lower { give back i }
+    }
+    give back -1
+}
+
+-- Did the last akuma_unescape work? (1 yes, 0 no.) No oni can run between
+-- the call and the check: nothing in between waits.
+pilot mut akuma_unescape_flag: List<int> = [1]
+
+task akuma_unescape_ok() -> bool { give back akuma_unescape_flag[0] == 1 }
+
+-- Percent-decode. plus_is_space for query strings. Gives back "" and makes
+-- akuma_unescape_ok false when the bytes aren't valid UTF-8 or a %xx is
+-- broken or encodes a NUL/control byte.
+-- Works a run at a time (between % signs), not a character at a time.
+task akuma_unescape(text: word, plus_is_space: bool) -> word {
+    akuma_unescape_flag[0] = 1
+    if text == "" { give back "" }
+    pilot mut buf = ByteBuffer::new()
+    pilot mut fine = true
+    if not text.contains("%") {
+        if plus_is_space and text.contains("+") { buf.write_word(text.replace("+", " ")) } else { buf.write_word(text) }
+    } else {
+        -- runs between % signs go in whole; each %xx becomes one byte
+        pilot n = text.length()
+        pilot mut start = 0
+        pilot mut at = akuma_find_char(text, "%", 0)
+        repeat while fine and at >= 0 {
+            if at > start { akuma_unescape_run(buf, text.substring(start, at - start), plus_is_space) }
+            if at + 2 >= n {
+                fine = false
+            } else {
+                pilot hi = akuma_hex_value(text.char_at(at + 1))
+                pilot lo = akuma_hex_value(text.char_at(at + 2))
+                if hi < 0 or lo < 0 {
+                    fine = false
+                } else {
+                    pilot byte = hi * 16 + lo
+                    if byte < 32 or byte == 127 { fine = false }
+                    buf.write_byte(byte)
+                    start = at + 3
+                    at = akuma_find_char(text, "%", start)
+                }
+            }
+        }
+        if fine and start < n { akuma_unescape_run(buf, text.substring(start, n - start), plus_is_space) }
+    }
+    pilot out = buf.to_word()
+    if buf.status() != 0 { fine = false }
+    buf.release()
+    if not fine {
+        akuma_unescape_flag[0] = 0
+        give back ""
+    }
+    give back out
+}
+
+task akuma_unescape_run(buf: ByteBuffer, run: word, plus_is_space: bool) -> void {
+    pilot mut b = buf
+    if plus_is_space and run.contains("+") { b.write_word(run.replace("+", " ")) } else { b.write_word(run) }
+}
+
+-- The same with an okay handle: array_set(okay, 0, "0") when it didn't work.
+task akuma_decode_into(text: word, plus_is_space: bool, okay: int) -> word {
+    pilot out = akuma_unescape(text, plus_is_space)
+    if not akuma_unescape_ok() {
+        array_set(okay, 0, "0")
+        give back ""
+    }
+    give back out
+}
+
+task akuma_decode(text: word, plus_is_space: bool) -> word {
+    give back akuma_unescape(text, plus_is_space)
+}
+
+-- Same, but tells you whether it worked.
+task akuma_decode_ok(text: word, plus_is_space: bool) -> bool {
+    pilot out = akuma_unescape(text, plus_is_space)
+    give back akuma_unescape_ok()
+}
+
+-- Strict decimal int: optional leading -, digits only, fits in 18 digits.
+task akuma_is_int(text: word) -> bool {
+    pilot n = text.length()
+    if n == 0 { give back false }
+    pilot mut start = 0
+    if text.char_at(0) == "-" { start = 1 }
+    if n - start == 0 or n - start > 18 { give back false }
+    for each i in start..n {
+        if not "0123456789".contains(text.char_at(i)) { give back false }
+    }
+    give back true
+}

@@ -1,0 +1,674 @@
+-- akuma::altar: the app. Rites (routes), domains (prefixes), seals (middleware),
+-- curses (rejection text), the shrine (shared state) and the fallback.
+use self::path::{akuma_pattern_problem, akuma_pattern_shape, akuma_join_path, akuma_split, akuma_segment_kind, akuma_pattern_static}
+use self::codec::{akuma_pad_right}
+
+-- V3.5 shapes can't own Lists, so everything lives in word-array handles.
+-- Release with akuma_release (or slay, which does it for you).
+shape Akuma {
+    r_methods: int
+    r_patterns: int
+    r_names: int
+    r_shapes: int
+    prefixes: int
+    seals: int
+    curse_codes: int
+    curse_texts: int
+    shrine_keys: int
+    shrine_vals: int
+    cors_origins: int
+    problems: int
+    fallback: word
+    polite: bool
+    quiet: bool
+    body_limit: int
+    served: int
+    r_first: int
+    r_scores: int
+    seal_scopes: int
+    static_dirs: int
+    static_spa: int
+    list_keys: int
+    list_handles: int
+    rl_keys: int
+    rl_counts: int
+    rl_starts: int
+    rl_limit: int
+    rl_window_ms: int
+    rl_header: word
+    auth_pair: word
+    auth_realm: word
+    total: int
+    c2: int
+    c3: int
+    c4: int
+    c5: int
+    started_ms: int
+    curse_rite: word
+    curse_style_v: word
+    hide_details: bool
+    reason_keys: int
+    reason_counts: int
+    send_failures: int
+    dropped: int
+    warned: bool
+    static_cache_on: bool
+    static_gzip_on: bool
+    static_clean_on: bool
+    etag_paths: int
+    etag_tags: int
+    r_dynamic: int
+    r_builtin: int
+    -- kenzoku (plugins): one "name version" entry per bound plugin
+    kin: int
+}
+
+task summon() -> Akuma {
+    give back Akuma { r_methods: array_new(), r_patterns: array_new(), r_names: array_new(), r_shapes: array_new(), prefixes: array_new(), seals: array_new(), curse_codes: array_new(), curse_texts: array_new(), shrine_keys: array_new(), shrine_vals: array_new(), cors_origins: array_new(), problems: array_new(), fallback: "", polite: false, quiet: false, body_limit: -1, served: 0, r_first: array_new(), r_scores: array_new(), seal_scopes: array_new(), static_dirs: array_new(), static_spa: array_new(), list_keys: array_new(), list_handles: array_new(), rl_keys: array_new(), rl_counts: array_new(), rl_starts: array_new(), rl_limit: 0, rl_window_ms: 0, rl_header: "", auth_pair: "", auth_realm: "", total: 0, c2: 0, c3: 0, c4: 0, c5: 0, started_ms: time::now_ms(), curse_rite: "", curse_style_v: "auto", hide_details: false, reason_keys: array_new(), reason_counts: array_new(), send_failures: 0, dropped: 0, warned: false, static_cache_on: false, static_gzip_on: false, static_clean_on: false, etag_paths: array_new(), etag_tags: array_new(), r_dynamic: 0, r_builtin: 0, kin: array_new() }
+}
+
+task akuma_release(app: Akuma) -> void {
+    array_release(app.etag_paths)
+    array_release(app.etag_tags)
+    array_release(app.kin)
+    array_release(app.r_methods)
+    array_release(app.r_patterns)
+    array_release(app.r_names)
+    array_release(app.r_shapes)
+    array_release(app.prefixes)
+    array_release(app.seals)
+    array_release(app.curse_codes)
+    array_release(app.curse_texts)
+    array_release(app.shrine_keys)
+    array_release(app.shrine_vals)
+    array_release(app.cors_origins)
+    array_release(app.problems)
+    array_release(app.r_first)
+    array_release(app.r_scores)
+    array_release(app.seal_scopes)
+    array_release(app.static_dirs)
+    array_release(app.static_spa)
+    for each i in 0..array_len(app.list_handles) { array_release(array_get(app.list_handles, i).to_int()) }
+    array_release(app.list_keys)
+    array_release(app.list_handles)
+    array_release(app.rl_keys)
+    array_release(app.rl_counts)
+    array_release(app.rl_starts)
+    array_release(app.reason_keys)
+    array_release(app.reason_counts)
+}
+
+task akuma_problem(app: Akuma, text: word) -> void {
+    array_push(app.problems, text)
+}
+
+-- Everything wrong with the app so far, one per line. "" = ready to unleash.
+task akuma_problems(app: Akuma) -> word {
+    pilot mut out = ""
+    for each i in 0..array_len(app.problems) {
+        if i > 0 { out = out + "\n" }
+        out = out + array_get(app.problems, i)
+    }
+    if array_len(app.prefixes) > 0 {
+        if out != "" { out = out + "\n" }
+        out = out + "domain '" + akuma_current_prefix(app) + "' was never closed. Every domain needs its domain_end."
+    }
+    give back out
+}
+
+-- True when the app has no setup problems. Otherwise says them and gives back false.
+task akuma_ready(app: Akuma) -> bool {
+    pilot problems = akuma_problems(app)
+    if problems == "" { give back true }
+    say "akuma: the summoning circle is drawn wrong:"
+    say problems
+    give back false
+}
+
+-- A name your switchboard will see: not empty, not reserved.
+task akuma_name_problem(name: word, what: word) -> word {
+    if name == "" { give back what + " needs a name" }
+    if name.starts_with("akuma:") { give back what + " names starting with 'akuma:' are reserved (" + name + ")" }
+    give back ""
+}
+
+task akuma_valid_method(method: word) -> bool {
+    give back method == "GET" or method == "POST" or method == "PUT" or method == "PATCH" or method == "DELETE" or method == "HEAD" or method == "OPTIONS" or method == "ANY"
+}
+
+task akuma_current_prefix(app: Akuma) -> word {
+    pilot mut out = ""
+    for each i in 0..array_len(app.prefixes) { out = akuma_join_path(out, array_get(app.prefixes, i)) }
+    give back out
+}
+
+-- Bind `method pattern` to the rite called `name`. "ANY" matches every method.
+-- Patterns: "/static", "/pilots/:id", "/files/*rest".
+task rite(app: Akuma, method: word, pattern: word, name: word) -> void {
+    pilot m = method.to_upper()
+    if name.starts_with("akuma:") {
+        akuma_problem(app, "rite names starting with 'akuma:' are reserved (" + name + ")")
+        give back
+    }
+    if not akuma_valid_method(m) {
+        akuma_problem(app, "'" + method + "' isn't a ritual akuma knows (rite " + name + ")")
+        give back
+    }
+    if name == "" {
+        akuma_problem(app, "rite for " + pattern + " needs a name")
+        give back
+    }
+    akuma_rite_raw(app, m, pattern, name)
+}
+
+-- akuma's own rites (static files, health, metrics) are named "akuma:..."
+task akuma_rite_raw(app: Akuma, m: word, pattern: word, name: word) -> void {
+    pilot full = akuma_join_path(akuma_current_prefix(app), pattern)
+    pilot problem = akuma_pattern_problem(full)
+    if problem != "" {
+        akuma_problem(app, problem)
+        give back
+    }
+    pilot shape_key = akuma_pattern_shape(full)
+    for each i in 0..array_len(app.r_shapes) {
+        if array_get(app.r_shapes, i) == shape_key {
+            pilot other = array_get(app.r_methods, i)
+            if other == m or other == "ANY" or m == "ANY" {
+                akuma_problem(app, "two rites fight over " + m + " " + full + ": '" + array_get(app.r_names, i) + "' and '" + name + "'")
+                give back
+            }
+        }
+    }
+    array_push(app.r_methods, m)
+    array_push(app.r_patterns, full)
+    array_push(app.r_names, name)
+    array_push(app.r_shapes, shape_key)
+    pilot segs = akuma_split(full)
+    pilot mut first = ""
+    if segs.length() > 0 and akuma_segment_kind(segs[0]) == 0 { first = "=" + segs[0] }
+    if segs.length() == 0 { first = "=" }
+    array_push(app.r_first, first)
+    -- a static rite only matches its own path, so its score is known now:
+    -- "3" per segment, then "0", the same as the segment matcher gives
+    pilot mut static_score = ""
+    if akuma_pattern_static(full) { static_score = "3".repeated(segs.length()) + "0" }
+    else { app.r_dynamic = app.r_dynamic + 1 }
+    array_push(app.r_scores, static_score)
+    if name.starts_with("akuma:") { app.r_builtin = app.r_builtin + 1 }
+}
+
+task rite_get(app: Akuma, pattern: word, name: word) -> void { rite(app, "GET", pattern, name) }
+task rite_post(app: Akuma, pattern: word, name: word) -> void { rite(app, "POST", pattern, name) }
+task rite_put(app: Akuma, pattern: word, name: word) -> void { rite(app, "PUT", pattern, name) }
+task rite_patch(app: Akuma, pattern: word, name: word) -> void { rite(app, "PATCH", pattern, name) }
+task rite_delete(app: Akuma, pattern: word, name: word) -> void { rite(app, "DELETE", pattern, name) }
+task rite_any(app: Akuma, pattern: word, name: word) -> void { rite(app, "ANY", pattern, name) }
+
+-- Every rite declared until domain_end lives under `prefix`. Domains nest.
+task domain(app: Akuma, prefix: word) -> void {
+    if not prefix.starts_with("/") or (prefix.length() > 1 and prefix.ends_with("/")) {
+        akuma_problem(app, "domain '" + prefix + "' must start with / and not end with one")
+        give back
+    }
+    array_push(app.prefixes, prefix)
+}
+
+task domain_end(app: Akuma) -> void {
+    pilot n = array_len(app.prefixes)
+    if n == 0 {
+        akuma_problem(app, "domain_end without a domain. Who are you even closing?")
+        give back
+    }
+    pilot keep = array_new()
+    for each i in 0..n - 1 { array_push(keep, array_get(app.prefixes, i)) }
+    array_release(app.prefixes)
+    app.prefixes = keep
+}
+
+-- The rite to run when nothing matches (instead of the 404 curse).
+task wander(app: Akuma, name: word) -> void {
+    pilot bad = akuma_name_problem(name, "wander rite")
+    if bad != "" {
+        akuma_problem(app, bad)
+        give back
+    }
+    app.fallback = name
+}
+
+-- ── curses: how failures look ─────────────────────────────────────────
+
+-- Run rite `name` whenever an offering gets cursed (404, 405, 422, 500, ...).
+-- It comes to your switchboard with ritual_phase "curse"; read curse_status,
+-- curse_reason, curse_detail and complaint_count, then reply however you
+-- like. If it doesn't reply, the default curse body is sent.
+task on_curse(app: Akuma, name: word) -> void {
+    pilot bad = akuma_name_problem(name, "on_curse rite")
+    if bad != "" {
+        akuma_problem(app, bad)
+        give back
+    }
+    app.curse_rite = name
+}
+
+-- "auto" (default): problem+json for clients that send or ask for JSON,
+-- plain text otherwise. "json": always problem+json. "text": always text.
+task curse_style(app: Akuma, style: word) -> void {
+    if style != "auto" and style != "json" and style != "text" {
+        akuma_problem(app, "curse_style is 'auto', 'json' or 'text', not '" + style + "'")
+        give back
+    }
+    app.curse_style_v = style
+}
+
+-- Don't tell clients why a 4xx happened (field names, expected kinds).
+-- 5xx details are never sent to clients; they go to the log.
+task curse_hide_details(app: Akuma) -> void { app.hide_details = true }
+
+task akuma_count_reason(app: Akuma, reason: word) -> void {
+    for each i in 0..array_len(app.reason_keys) {
+        if array_get(app.reason_keys, i) == reason {
+            array_set(app.reason_counts, i, word_from_int(array_get(app.reason_counts, i).to_int() + 1))
+            give back
+        }
+    }
+    array_push(app.reason_keys, reason)
+    array_push(app.reason_counts, "1")
+}
+
+-- How many offerings were cursed for `reason` (see the README's reason table).
+task akuma_curse_count(app: Akuma, reason: word) -> int {
+    for each i in 0..array_len(app.reason_keys) {
+        if array_get(app.reason_keys, i) == reason { give back array_get(app.reason_counts, i).to_int() }
+    }
+    give back 0
+}
+
+-- Wrap every rite in a seal. First sealed = outermost.
+-- Built-ins: "log", "log_json", "request_id", "timer", "secure_headers",
+-- plus the configured ones (seal_cors, seal_body_limit, seal_rate_limit,
+-- seal_basic_auth).
+-- Any other name is yours: it comes back to your switchboard with
+-- ritual_phase "before" and later "after".
+task seal(app: Akuma, name: word) -> void {
+    pilot bad = akuma_name_problem(name, "seal")
+    if bad != "" {
+        akuma_problem(app, bad)
+        give back
+    }
+    if name == "cors" or name == "body_limit" or name == "rate_limit" or name == "basic_auth" {
+        akuma_problem(app, "seal '" + name + "' needs settings: call seal_" + name + " instead of seal")
+        give back
+    }
+    for each i in 0..array_len(app.seals) {
+        if array_get(app.seals, i) == name {
+            akuma_problem(app, "seal '" + name + "' is already on. Double-sealing doesn't make it stronger.")
+            give back
+        }
+    }
+    array_push(app.seals, name)
+    array_push(app.seal_scopes, "")
+}
+
+-- CORS seal with an explicit origin allowlist (no wildcard, on purpose).
+-- It is always the outermost seal, whenever you add it.
+task seal_cors(app: Akuma, origin: word) -> void {
+    if origin == "*" or origin == "" or origin.contains(",") {
+        akuma_problem(app, "seal_cors wants one exact origin per call, like https://example.com")
+        give back
+    }
+    array_push(app.cors_origins, origin)
+    pilot mut present = false
+    for each i in 0..array_len(app.seals) {
+        if array_get(app.seals, i) == "cors" { present = true }
+    }
+    if not present {
+        -- CORS always wraps everything else, so preflights never meet your bouncer.
+        pilot keep = array_new()
+        pilot scopes = array_new()
+        array_push(keep, "cors")
+        array_push(scopes, "")
+        for each i in 0..array_len(app.seals) {
+            array_push(keep, array_get(app.seals, i))
+            array_push(scopes, array_get(app.seal_scopes, i))
+        }
+        array_release(app.seals)
+        array_release(app.seal_scopes)
+        app.seals = keep
+        app.seal_scopes = scopes
+    }
+}
+
+-- Reject bodies over `bytes` with a 413 curse before any rite runs.
+task seal_body_limit(app: Akuma, bytes: int) -> void {
+    if bytes < 0 {
+        akuma_problem(app, "seal_body_limit needs a non-negative size")
+        give back
+    }
+    app.body_limit = bytes
+    akuma_seal_once(app, "body_limit")
+}
+
+task akuma_seal_once(app: Akuma, name: word) -> void {
+    for each i in 0..array_len(app.seals) {
+        if array_get(app.seals, i) == name { give back }
+    }
+    array_push(app.seals, name)
+    array_push(app.seal_scopes, "")
+}
+
+-- Only run seal `name` for paths under `prefix` (segment-aware: "/admin"
+-- covers /admin and /admin/x, not /administrator). Seal it first.
+task seal_only(app: Akuma, name: word, prefix: word) -> void {
+    if not prefix.starts_with("/") or (prefix.length() > 1 and prefix.ends_with("/")) {
+        akuma_problem(app, "seal_only prefix '" + prefix + "' must start with / and not end with one")
+        give back
+    }
+    for each i in 0..array_len(app.seals) {
+        if array_get(app.seals, i) == name {
+            array_set(app.seal_scopes, i, prefix)
+            give back
+        }
+    }
+    akuma_problem(app, "seal_only: '" + name + "' isn't sealed yet. Call seal first.")
+}
+
+-- At most `limit` requests per `window_ms`, counted per value of header
+-- `key_header` ("" = one shared bucket). Over the limit -> 429 + Retry-After.
+-- The V3.5 server can't see client IPs, so per-client limits need a header
+-- your proxy sets (and strips from clients), like X-Real-IP.
+task seal_rate_limit(app: Akuma, limit: int, window_ms: int, key_header: word) -> void {
+    if limit < 1 or window_ms < 1 {
+        akuma_problem(app, "seal_rate_limit needs a positive limit and window")
+        give back
+    }
+    app.rl_limit = limit
+    app.rl_window_ms = window_ms
+    app.rl_header = key_header.to_lower()
+    akuma_seal_once(app, "rate_limit")
+}
+
+-- HTTP Basic auth for everything inside the seal. Use it behind TLS.
+task seal_basic_auth(app: Akuma, user: word, password: word, realm: word) -> void {
+    if user == "" or user.contains(":") or password == "" or realm.contains("\"") {
+        akuma_problem(app, "seal_basic_auth needs a user without ':', a password and a realm without quotes")
+        give back
+    }
+    app.auth_pair = user + ":" + password
+    app.auth_realm = realm
+    akuma_seal_once(app, "basic_auth")
+}
+
+-- Replace the default text of a curse (e.g. 404, 422).
+task curse_text(app: Akuma, status: int, text: word) -> void {
+    if status < 400 or status > 599 {
+        akuma_problem(app, "curse_text is for 4xx and 5xx statuses, not " + word_from_int(status))
+        give back
+    }
+    pilot code = word_from_int(status)
+    for each i in 0..array_len(app.curse_codes) {
+        if array_get(app.curse_codes, i) == code {
+            array_set(app.curse_texts, i, text)
+            give back
+        }
+    }
+    array_push(app.curse_codes, code)
+    array_push(app.curse_texts, text)
+}
+
+-- Boring, professional curse bodies. For when the client is your boss.
+task curse_politely(app: Akuma) -> void { app.polite = true }
+
+-- Don't print the "summoned at" banner.
+task akuma_quiet(app: Akuma) -> void { app.quiet = true }
+
+task akuma_default_curse(status: int, polite: bool) -> word {
+    if polite {
+        if status == 400 { give back "bad request" }
+        if status == 401 { give back "unauthorized" }
+        if status == 403 { give back "forbidden" }
+        if status == 404 { give back "not found" }
+        if status == 405 { give back "method not allowed" }
+        if status == 406 { give back "not acceptable" }
+        if status == 408 { give back "request timeout" }
+        if status == 409 { give back "conflict" }
+        if status == 410 { give back "gone" }
+        if status == 413 { give back "payload too large" }
+        if status == 415 { give back "unsupported media type" }
+        if status == 422 { give back "unprocessable entity" }
+        if status == 429 { give back "too many requests" }
+        if status == 500 { give back "internal server error" }
+        if status == 501 { give back "not implemented" }
+        if status == 502 { give back "bad gateway" }
+        if status == 503 { give back "service unavailable" }
+        if status == 504 { give back "gateway timeout" }
+        if status < 500 { give back "client error" }
+        give back "server error"
+    }
+    if status == 400 { give back "the offering is malformed. the demon is unimpressed." }
+    if status == 401 { give back "the seal holds. you shall not pass." }
+    if status == 403 { give back "you know the words, but the demon doesn't like you." }
+    if status == 404 { give back "nothing lives here. not even a demon." }
+    if status == 405 { give back "wrong ritual for this altar." }
+    if status == 413 { give back "that offering is way too heavy. the demon has a bad back." }
+    if status == 429 { give back "slow down. even demons need a breather." }
+    if status == 415 { give back "that's not even JSON-flavored." }
+    if status == 422 { give back "it's not like I wanted your JSON anyway..." }
+    if status == 406 { give back "the demon has nothing in a flavor you'd eat." }
+    if status == 408 { give back "you took too long. the candles burned out." }
+    if status == 409 { give back "two truths collided. only one survives." }
+    if status == 410 { give back "it was here once. the demon ate it." }
+    if status == 500 { give back "the summoning circle cracked. someone smudged the chalk." }
+    if status == 501 { give back "that ritual hasn't been written yet." }
+    if status == 502 { give back "the demon upstream is speaking in tongues." }
+    if status == 503 { give back "the demon is out. come back later." }
+    if status == 504 { give back "the demon upstream never answered." }
+    if status < 500 { give back "the demon frowns." }
+    give back "something broke on the other side of the veil."
+}
+
+task akuma_curse_for(app: Akuma, status: int) -> word {
+    pilot code = word_from_int(status)
+    for each i in 0..array_len(app.curse_codes) {
+        if array_get(app.curse_codes, i) == code { give back array_get(app.curse_texts, i) }
+    }
+    give back akuma_default_curse(status, app.polite)
+}
+
+-- The shrine: app-wide state every offering can read and change.
+task akuma_shrine_index(app: Akuma, key: word) -> int {
+    for each i in 0..array_len(app.shrine_keys) {
+        if array_get(app.shrine_keys, i) == key { give back i }
+    }
+    give back -1
+}
+
+task shrine_set(app: Akuma, key: word, value: word) -> void {
+    pilot i = akuma_shrine_index(app, key)
+    if i >= 0 {
+        array_set(app.shrine_vals, i, value)
+        give back
+    }
+    array_push(app.shrine_keys, key)
+    array_push(app.shrine_vals, value)
+}
+
+task shrine_set_int(app: Akuma, key: word, value: int) -> void { shrine_set(app, key, word_from_int(value)) }
+
+task shrine_get(app: Akuma, key: word) -> word {
+    pilot i = akuma_shrine_index(app, key)
+    if i < 0 { give back "" }
+    give back array_get(app.shrine_vals, i)
+}
+
+task shrine_get_int(app: Akuma, key: word) -> int {
+    pilot v = shrine_get(app, key)
+    if v == "" { give back 0 }
+    give back v.to_int()
+}
+
+task shrine_has(app: Akuma, key: word) -> bool { give back akuma_shrine_index(app, key) >= 0 }
+
+-- Add `delta` to an int slot and give back the new value.
+task shrine_add(app: Akuma, key: word, delta: int) -> int {
+    pilot next = shrine_get_int(app, key) + delta
+    shrine_set_int(app, key, next)
+    give back next
+}
+
+task akuma_rite_count(app: Akuma) -> int { give back array_len(app.r_names) }
+
+-- ── shrine lists ──────────────────────────────────────────────────────
+
+task akuma_list_handle(app: Akuma, key: word, create: bool) -> int {
+    for each i in 0..array_len(app.list_keys) {
+        if array_get(app.list_keys, i) == key { give back array_get(app.list_handles, i).to_int() }
+    }
+    if not create { give back -1 }
+    pilot h = array_new()
+    array_push(app.list_keys, key)
+    array_push(app.list_handles, word_from_int(h))
+    give back h
+}
+
+task shrine_list_push(app: Akuma, key: word, value: word) -> int {
+    pilot h = akuma_list_handle(app, key, true)
+    array_push(h, value)
+    give back array_len(h)
+}
+
+task shrine_list_len(app: Akuma, key: word) -> int {
+    pilot h = akuma_list_handle(app, key, false)
+    if h < 0 { give back 0 }
+    give back array_len(h)
+}
+
+-- "" when out of range.
+task shrine_list_get(app: Akuma, key: word, index: int) -> word {
+    pilot h = akuma_list_handle(app, key, false)
+    if h < 0 or index < 0 or index >= array_len(h) { give back "" }
+    give back array_get(h, index)
+}
+
+task shrine_list_set(app: Akuma, key: word, index: int, value: word) -> bool {
+    pilot h = akuma_list_handle(app, key, false)
+    if h < 0 or index < 0 or index >= array_len(h) { give back false }
+    array_set(h, index, value)
+    give back true
+}
+
+task shrine_list_remove(app: Akuma, key: word, index: int) -> bool {
+    pilot h = akuma_list_handle(app, key, false)
+    if h < 0 or index < 0 or index >= array_len(h) { give back false }
+    pilot keep = array_new()
+    for each i in 0..array_len(h) {
+        if i != index { array_push(keep, array_get(h, i)) }
+    }
+    for each i in 0..array_len(app.list_keys) {
+        if array_get(app.list_keys, i) == key { array_set(app.list_handles, i, word_from_int(keep)) }
+    }
+    array_release(h)
+    give back true
+}
+
+task shrine_list_clear(app: Akuma, key: word) -> void {
+    pilot h = akuma_list_handle(app, key, false)
+    if h < 0 { give back }
+    pilot fresh = array_new()
+    for each i in 0..array_len(app.list_keys) {
+        if array_get(app.list_keys, i) == key { array_set(app.list_handles, i, word_from_int(fresh)) }
+    }
+    array_release(h)
+}
+
+-- ── built-in rites ────────────────────────────────────────────────────
+
+task akuma_static(app: Akuma, prefix: word, dir: word, spa: bool) -> void {
+    if not prefix.starts_with("/") or (prefix.length() > 1 and prefix.ends_with("/")) {
+        akuma_problem(app, "static prefix '" + prefix + "' must start with / and not end with one")
+        give back
+    }
+    if dir == "" {
+        akuma_problem(app, "static rite for " + prefix + " needs a directory")
+        give back
+    }
+    if not fs::exists(dir) {
+        akuma_problem(app, "static directory '" + dir + "' for " + prefix + " doesn't exist (paths are relative to where the server runs)")
+        give back
+    }
+    if dir == "." or dir == "./" or fs::exists(dir + "/hangar.toml") {
+        akuma_problem(app, "static directory '" + dir + "' for " + prefix + " is a project root: it would serve your source, config and secrets. Put public files in their own folder (like 'public')")
+        give back
+    }
+    pilot idx = array_len(app.static_dirs)
+    pilot mut clean = dir
+    if clean.length() > 1 and clean.ends_with("/") { clean = clean.substring(0, clean.length() - 1) }
+    array_push(app.static_dirs, clean)
+    if spa { array_push(app.static_spa, "1") } else { array_push(app.static_spa, "0") }
+    pilot name = "akuma:static:" + word_from_int(idx)
+    akuma_rite_raw(app, "GET", prefix, name)
+    if prefix == "/" { akuma_rite_raw(app, "GET", "/*akuma_file", name) }
+    else {
+        akuma_rite_raw(app, "GET", prefix + "/", name)
+        akuma_rite_raw(app, "GET", prefix + "/*akuma_file", name)
+    }
+}
+
+-- Serve files under `dir` at `prefix` (GET/HEAD). Dotfiles, ".." and
+-- backslashes are refused; directories serve their index.html; ETag + 304.
+-- Don't put symlinks to secrets inside `dir`: they're followed.
+task rite_static(app: Akuma, prefix: word, dir: word) -> void { akuma_static(app, prefix, dir, false) }
+
+-- Same, but unknown paths fall back to dir/index.html (single-page apps).
+task rite_spa(app: Akuma, prefix: word, dir: word) -> void { akuma_static(app, prefix, dir, true) }
+
+-- Remember each static file's ETag (and whether it exists) for the life of
+-- the process, instead of reading and hashing it on every request. For
+-- directories whose files don't change while the server runs (a built site).
+-- Covers rite_static, rite_spa, divine_file and reply_file.
+task static_cache(app: Akuma) -> void { app.static_cache_on = true }
+
+-- Serve `foo.js.gz` in place of `foo.js` when it exists and the client
+-- accepts gzip (q-values honored): Content-Encoding: gzip, the original's
+-- Content-Type, Vary: Accept-Encoding and its own ETag. Make the .gz files at
+-- build time (gzip -9 -k). Covers rite_static, rite_spa and reply_file.
+task static_gzip(app: Akuma) -> void { app.static_gzip_on = true }
+
+-- Clean URLs for rite_static and rite_spa: /about serves about.html when
+-- there's no file called "about" (and /docs/ still serves docs/index.html).
+task static_clean_urls(app: Akuma) -> void { app.static_clean_on = true }
+
+-- {"status":"awake","uptime_ms":...,"requests":...}
+task rite_health(app: Akuma, pattern: word) -> void { akuma_rite_raw(app, "GET", pattern, "akuma:health") }
+
+-- Plain-text counters in the Prometheus exposition format.
+task rite_metrics(app: Akuma, pattern: word) -> void { akuma_rite_raw(app, "GET", pattern, "akuma:metrics") }
+
+-- One line per rite: method, pattern, name. Seals listed after.
+task akuma_routes(app: Akuma) -> word {
+    pilot mut out = ""
+    for each i in 0..array_len(app.r_names) {
+        out = out + akuma_pad_right(array_get(app.r_methods, i), 8) + akuma_pad_right(array_get(app.r_patterns, i), 32) + " " + array_get(app.r_names, i) + "\n"
+    }
+    if app.fallback != "" { out = out + akuma_pad_right("*", 8) + akuma_pad_right("(fallback)", 32) + " " + app.fallback + "\n" }
+    for each i in 0..array_len(app.seals) {
+        pilot scope = array_get(app.seal_scopes, i)
+        pilot mut shown = "seal " + array_get(app.seals, i)
+        if scope != "" { shown = shown + " (only " + scope + ")" }
+        out = out + shown + "\n"
+    }
+    for each i in 0..array_len(app.kin) { out = out + "kenzoku " + array_get(app.kin, i) + "\n" }
+    give back out
+}
+
+-- Request counters (also what rite_metrics serves).
+task akuma_requests_total(app: Akuma) -> int { give back app.total }
+task akuma_uptime_ms(app: Akuma) -> int { give back time::now_ms() - app.started_ms }
+
+-- Is `prefix` a bound kenzoku? (prefix = the part of a name before ':')
+task akuma_kin_bound(app: Akuma, prefix: word) -> bool {
+    pilot want = prefix + " "
+    for each i in 0..array_len(app.kin) {
+        if array_get(app.kin, i).starts_with(want) { give back true }
+    }
+    give back false
+}

@@ -1,0 +1,311 @@
+-- akuma::lair: the live server. Your main loop owns dispatch because V3.5
+-- has no task values:
+--
+--   pilot lair = unleash(app, "127.0.0.1", 8080)
+--   repeat while awake(lair) {
+--       pilot o = next_offering(lair)
+--       repeat while ritual_next(o) { switchboard(o) }
+--       finish(o)
+--   }
+--   slay(lair)
+use self::altar::{Akuma, akuma_problems, akuma_release, akuma_rite_count, akuma_routes}
+use self::offering::{Offering, akuma_offering_from_request, akuma_dead_offering, finish, method_of, path_of}
+
+-- Startup failures: unleash/unleash_exposed/unleash_env print what's wrong
+-- and exit (1 for a bad app or a port that won't open, 2 for bad settings).
+-- try_unleash and try_unleash_exposed never exit: check lair_error instead.
+
+shape Lair {
+    app: Akuma
+    server: int
+    once: bool
+    asleep: bool
+    handled: int
+    error: word
+    closed: bool
+    last: Offering
+    nagged: bool
+}
+
+task akuma_refuse_problems(app: Akuma) -> void {
+    pilot problems = akuma_problems(app)
+    if problems != "" {
+        say "akuma: the summoning circle is drawn wrong:"
+        say problems
+        process::exit(1)
+    }
+}
+
+-- A finished stand-in, so a lair always has a "last offering".
+task akuma_placeholder(app: Akuma) -> Offering {
+    pilot o = akuma_dead_offering(app, 0)
+    o.fake = true
+    finish(o)
+    give back o
+}
+
+-- finish(o) is the one call that answers and frees an offering. If the
+-- loop forgot it, the client would hang and the request would leak, so the
+-- lair finishes it for you (and says so once).
+task akuma_finish_forgotten(lair: Lair) -> void {
+    pilot o = lair.last
+    if o.finished { give back }
+    if not o.dead and not lair.nagged {
+        lair.nagged = true
+        say "akuma: " + method_of(o) + " " + path_of(o) + " was never finished; finishing it for you. Call finish(o) after ritual_next in your loop."
+    }
+    finish(o)
+}
+
+task akuma_broken_lair(app: Akuma, error: word) -> Lair {
+    give back Lair { app: app, server: 0, once: false, asleep: true, handled: 0, error: error, closed: true, last: akuma_placeholder(app), nagged: false }
+}
+
+-- strict: say what's wrong and exit. Otherwise give back a sleeping lair
+-- whose lair_error says it.
+task akuma_open(app: Akuma, address: word, port: int, exposed: int, strict: bool) -> Lair {
+    pilot problems = akuma_problems(app)
+    if problems != "" {
+        if strict { akuma_refuse_problems(app) }
+        give back akuma_broken_lair(app, "the summoning circle is drawn wrong:\n" + problems)
+    }
+    if port < 0 or port > 65535 {
+        pilot bad_port = "port " + word_from_int(port) + " isn't 0 through 65535"
+        if strict {
+            say "akuma: " + bad_port
+            process::exit(2)
+        }
+        give back akuma_broken_lair(app, bad_port)
+    }
+    pilot server = http_server::bind(address, port, exposed)
+    if http_server::status(server) != 0 {
+        pilot why = "couldn't open the lair on " + address + ":" + word_from_int(port) + ": " + http_server::error(server)
+        http_server::close(server)
+        if strict {
+            say "akuma: " + why
+            if not address.starts_with("127.") and address != "::1" and address != "localhost" and exposed == 0 {
+                say "akuma: (non-loopback addresses need unleash_exposed or FREAK_HTTP_ALLOW_NON_LOOPBACK=1)"
+            }
+            process::exit(1)
+        }
+        give back akuma_broken_lair(app, why)
+    }
+    -- The server reads at most 1 MiB of body by default; a bigger
+    -- seal_body_limit has to raise the server's own limit (up to its 64 MiB cap).
+    if app.body_limit > 1048576 {
+        pilot mut cap = app.body_limit
+        if cap > 67108864 { cap = 67108864 }
+        http_server::set_limits(server, 8192, 32768, 100, cap)
+    }
+    if not app.quiet {
+        pilot mut shown = address
+        if address.contains(":") { shown = "[" + address + "]" }
+        pilot rites = akuma_rite_count(app)
+        pilot seals = array_len(app.seals)
+        pilot mut rite_word = " rites, "
+        if rites == 1 { rite_word = " rite, " }
+        pilot mut seal_word = " seals)"
+        if seals == 1 { seal_word = " seal)" }
+        say "akuma summoned at http://" + shown + ":" + word_from_int(http_server::local_port(server)) + " (" + word_from_int(rites) + rite_word + word_from_int(seals) + seal_word
+    }
+    give back Lair { app: app, server: server, once: false, asleep: false, handled: 0, error: "", closed: false, last: akuma_placeholder(app), nagged: false }
+}
+
+-- Listen on a loopback address (127.0.0.1 or ::1). Port 0 picks a free one.
+task unleash(app: Akuma, address: word, port: int) -> Lair {
+    give back akuma_open(app, address, port, 0, true)
+}
+
+-- Like unleash, but never exits: if the app has problems or the port won't
+-- open, the lair is asleep and lair_error says why.
+task try_unleash(app: Akuma, address: word, port: int) -> Lair {
+    give back akuma_open(app, address, port, 0, false)
+}
+
+task try_unleash_exposed(app: Akuma, address: word, port: int) -> Lair {
+    give back akuma_open(app, address, port, 1, false)
+}
+
+-- "" when the lair opened fine.
+task lair_error(lair: Lair) -> word { give back lair.error }
+
+-- Same, but allowed to bind a non-loopback address. Put a TLS proxy in front.
+task unleash_exposed(app: Akuma, address: word, port: int) -> Lair {
+    give back akuma_open(app, address, port, 1, true)
+}
+
+task akuma_env_port(value: word) -> int {
+    if value == "" { give back 8080 }
+    if value.length() > 5 { give back -1 }
+    for each i in 0..value.length() {
+        if not "0123456789".contains(value.char_at(i)) { give back -1 }
+    }
+    pilot port = value.to_int()
+    if port > 65535 { give back -1 }
+    give back port
+}
+
+-- The template contract: FREAK_HTTP_BIND (127.0.0.1), FREAK_HTTP_PORT (8080),
+-- FREAK_HTTP_ALLOW_NON_LOOPBACK=1 to expose, and a lone --once argument to
+-- serve one request and exit (handy for smoke tests). --routes prints the
+-- route table and exits. --check verifies the setup (exit 0 or 1) without
+-- opening a port, for CI.
+task unleash_env(app: Akuma) -> Lair {
+    pilot mut address = process::env("FREAK_HTTP_BIND")
+    if address == "" { address = "127.0.0.1" }
+    pilot port = akuma_env_port(process::env("FREAK_HTTP_PORT"))
+    if port < 0 {
+        say "FREAK_HTTP_PORT must be a decimal port from 0 through 65535"
+        process::exit(2)
+    }
+    pilot exposure = process::env("FREAK_HTTP_ALLOW_NON_LOOPBACK")
+    if exposure != "" and exposure != "0" and exposure != "1" {
+        say "FREAK_HTTP_ALLOW_NON_LOOPBACK must be 0 or 1"
+        process::exit(2)
+    }
+    pilot mut exposed = 0
+    if exposure == "1" { exposed = 1 }
+    pilot mut once = false
+    if process::args_count() > 1 {
+        if process::args_count() == 2 and process::arg(1) == "--routes" {
+            akuma_refuse_problems(app)
+            say akuma_routes(app)
+            process::exit(0)
+        }
+        if process::args_count() == 2 and process::arg(1) == "--check" {
+            akuma_refuse_problems(app)
+            say "akuma: the circle holds (" + word_from_int(akuma_rite_count(app)) + " rites, " + word_from_int(array_len(app.seals)) + " seals)"
+            process::exit(0)
+        }
+        if process::arg(1) != "--once" or process::args_count() != 2 {
+            say "usage: " + process::arg(0) + " [--once | --routes | --check]"
+            process::exit(2)
+        }
+        once = true
+    }
+    pilot lair = akuma_open(app, address, port, exposed, true)
+    lair.once = once
+    give back lair
+}
+
+task lair_port(lair: Lair) -> int {
+    if lair.closed { give back 0 }
+    give back http_server::local_port(lair.server)
+}
+
+task awake(lair: Lair) -> bool { give back not lair.asleep }
+
+-- Block until the next request arrives and wrap it as an offering.
+-- Broken requests were already answered by the server; they come back as
+-- offerings whose ritual is empty. Just finish them.
+task next_offering(lair: Lair) -> Offering {
+    if lair.closed {
+        say "akuma: next_offering on a lair that isn't open: " + lair.error
+        pilot nothing = akuma_dead_offering(lair.app, 0)
+        nothing.fake = true
+        give back nothing
+    }
+    akuma_finish_forgotten(lair)
+    if lair.asleep {
+        -- asleep: don't wait for another request (the loop should have ended)
+        lair.last = akuma_placeholder(lair.app)
+        pilot nothing = akuma_dead_offering(lair.app, 0)
+        nothing.fake = true
+        give back nothing
+    }
+    pilot request = http_server::next_request(lair.server)
+    pilot status = http_server::request_status(request)
+    lair.handled = lair.handled + 1
+    if lair.once { lair.asleep = true }
+    if status != 0 {
+        if status == 503 { lair.asleep = true }
+        lair.last = akuma_dead_offering(lair.app, request)
+        give back lair.last
+    }
+    lair.last = akuma_offering_from_request(lair.app, request)
+    give back lair.last
+}
+
+-- Ask the lair to stop after the current request (safe from a rite): the
+-- current reply still goes out, awake turns false, slay closes the port.
+-- (It used to stop the server right away, which cut off that reply.)
+task lair_sleep(lair: Lair) -> void {
+    lair.asleep = true
+}
+
+-- Close the server and release the app.
+task slay(lair: Lair) -> void {
+    akuma_finish_forgotten(lair)
+    if not lair.closed {
+        http_server::stop(lair.server)
+        http_server::close(lair.server)
+        lair.closed = true
+    }
+    akuma_release(lair.app)
+}
+
+-- ── hyakki mode: many requests in flight on one thread ─────────────
+--
+-- With the hyakki async runtime, each request runs in its own oni, so a
+-- rite that waits on Postgres (zou) or a socket parks and the next request
+-- runs. Keep the lair, accept in one oni, summon one per request:
+--
+--   task serve(request: int) -> void {
+--       pilot o = offering_for(lair_kept(0), request)
+--       repeat while ritual_next(o) { switchboard(o) }
+--       finish(o)
+--   }
+--   task gate(n: int) -> void {
+--       pilot lair = lair_kept(0)
+--       repeat while awake(lair) { detach(oni::summon("serve", next_request(lair))) }
+--   }
+--   task main() {
+--       lair_keep(unleash_env(build_app()))
+--       oni::summon("gate", 0)
+--       parade()
+--   }
+--
+-- Inside an oni, next_request parks instead of blocking the thread, and
+-- requests may be answered in any order (needs the std hook from the FREAK
+-- release with oni and the event-loop http_server).
+
+pilot mut akuma_kept_lairs: List<Lair> = []
+
+-- Keep a lair so an oni (which only gets an int) can find it again.
+task lair_keep(lair: Lair) -> int {
+    akuma_kept_lairs.push(lair)
+    give back akuma_kept_lairs.length() - 1
+}
+
+task lair_kept(i: int) -> Lair { give back akuma_kept_lairs[i] }
+
+-- Wait for the next request and give back its raw ticket (an int, so it
+-- can be handed to oni::summon). Turn it into an offering with offering_for.
+task next_request(lair: Lair) -> int {
+    if lair.closed {
+        say "akuma: next_request on a lair that isn't open: " + lair.error
+        lair.asleep = true
+        give back 0
+    }
+    if lair.asleep { give back 0 }
+    pilot request = http_server::next_request(lair.server)
+    lair.handled = lair.handled + 1
+    if lair.once { lair.asleep = true }
+    if http_server::request_status(request) == 503 { lair.asleep = true }
+    give back request
+}
+
+-- The offering for a ticket from next_request. Broken requests (already
+-- answered by the server) come back with an empty ritual: just finish them.
+-- These offerings don't go in lair.last: many are in flight at once, so the
+-- forgotten-offering rescue in next_offering/slay would finish a reply that
+-- another oni is still writing. Each serve oni must call finish(o) itself.
+task offering_for(lair: Lair, request: int) -> Offering {
+    if request == 0 {
+        pilot nothing = akuma_dead_offering(lair.app, 0)
+        nothing.fake = true
+        give back nothing
+    }
+    if http_server::request_status(request) != 0 { give back akuma_dead_offering(lair.app, request) }
+    give back akuma_offering_from_request(lair.app, request)
+}

@@ -1,0 +1,159 @@
+-- 0.7 kagura: static_cache, static_gzip, header set/remove, request header listing.
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_get, rite_static, rite_spa, static_cache, static_gzip, akuma_problems, akuma_release}
+use self::offering::{Offering, offering_fake, fake_header, ritual_next, ritual_name, finish, offering_release, reply_status_of, reply_body_of, reply_header_of, reply_text, reply_header, reply_header_set, reply_header_remove, reply_file, reply_file_of, header_count, header_name_at, header_value_at}
+
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "headers" -> {
+            reply_text(o, 200, "ok")
+            reply_header(o, "X-Shrine", "1")
+            reply_header(o, "x-shrine", "2")
+            reply_header(o, "X-Keep", "yes")
+            reply_header_set(o, "X-Shrine", "3")
+            reply_header(o, "X-Gone", "a")
+            reply_header(o, "X-GONE", "b")
+            pilot gone = reply_header_remove(o, "x-gone")
+            reply_header(o, "X-Gone-Count", word_from_int(gone))
+            pilot kept = reply_header_remove(o, "content-type")
+            reply_header(o, "X-Type-Kept", word_from_int(kept))
+        }
+        "echo" -> {
+            pilot mut out = word_from_int(header_count(o))
+            for each i in 0..header_count(o) {
+                out = out + "|" + header_name_at(o, i) + "=" + header_value_at(o, i)
+            }
+            out = out + "|" + header_name_at(o, 99) + header_value_at(o, -1)
+            reply_text(o, 200, out)
+        }
+        "file" -> {
+            reply_file(o, "akuma-kagura-fixture/site/app.js")
+            reply_header(o, "X-File", reply_file_of(o))
+        }
+    }
+}
+
+task run(app: Akuma, target: word, hname: word, hvalue: word) -> Offering {
+    pilot o = offering_fake(app, "GET", target, "")
+    if hname != "" { fake_header(o, hname, hvalue) }
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    give back o
+}
+
+-- body / content-encoding / vary for one request
+task seen(app: Akuma, target: word, accept: word) -> word {
+    pilot o = run(app, target, "Accept-Encoding", accept)
+    if accept == "" {
+        offering_release(o)
+        o = run(app, target, "", "")
+    }
+    pilot out = word_from_int(reply_status_of(o)) + " " + reply_body_of(o) + " enc=" + reply_header_of(o, "content-encoding") + " vary=" + reply_header_of(o, "vary")
+    offering_release(o)
+    give back out
+}
+
+task main() {
+    pilot root = "akuma-kagura-fixture"
+    fs::make_dir(root)
+    fs::make_dir(root + "/site")
+    fs::write(root + "/site/index.html", "<p>home</p>")
+    fs::write(root + "/site/app.js", "go()")
+    fs::write(root + "/site/app.js.gz", "GZ")
+    fs::write(root + "/site/plain.css", "a{}")
+
+    -- ── static_gzip ──
+    pilot app = summon()
+    static_gzip(app)
+    rite_static(app, "/s", root + "/site")
+    rite_get(app, "/file", "file")
+    rite_get(app, "/headers", "headers")
+    rite_get(app, "/echo", "echo")
+    test_assert_word("no problems", "", akuma_problems(app))
+
+    test_assert_word("gzip taken", "200 GZ enc=gzip vary=Accept-Encoding", seen(app, "/s/app.js", "gzip, deflate, br"))
+    test_assert_word("gzip q=0 refused", "200 go() enc= vary=Accept-Encoding", seen(app, "/s/app.js", "identity, gzip;q=0"))
+    test_assert_word("gzip q=0.000 refused", "200 go() enc= vary=Accept-Encoding", seen(app, "/s/app.js", "gzip;q=0.000"))
+    test_assert_word("gzip q=0.5 taken", "200 GZ enc=gzip vary=Accept-Encoding", seen(app, "/s/app.js", "gzip;q=0.5"))
+    test_assert_word("star taken", "200 GZ enc=gzip vary=Accept-Encoding", seen(app, "/s/app.js", "*"))
+    test_assert_word("explicit beats star", "200 go() enc= vary=Accept-Encoding", seen(app, "/s/app.js", "*, gzip;q=0"))
+    test_assert_word("star q=0", "200 go() enc= vary=Accept-Encoding", seen(app, "/s/app.js", "*;q=0"))
+    test_assert_word("case-insensitive", "200 GZ enc=gzip vary=Accept-Encoding", seen(app, "/s/app.js", "GZIP;Q=1"))
+    test_assert_word("br only", "200 go() enc= vary=Accept-Encoding", seen(app, "/s/app.js", "br"))
+    test_assert_word("no header", "200 go() enc= vary=Accept-Encoding", seen(app, "/s/app.js", ""))
+    test_assert_word("no sibling, no vary", "200 a{} enc= vary=", seen(app, "/s/plain.css", "gzip"))
+
+    pilot packed = run(app, "/s/app.js", "Accept-Encoding", "gzip")
+    test_assert_word("original mime", "text/javascript; charset=utf-8", reply_header_of(packed, "content-type"))
+    pilot gz_tag = reply_header_of(packed, "etag")
+    test_assert("gz etag", gz_tag.ends_with("-gz\""))
+    offering_release(packed)
+    pilot plain = run(app, "/s/app.js", "", "")
+    pilot plain_tag = reply_header_of(plain, "etag")
+    test_assert("tags differ", plain_tag != gz_tag and plain_tag.length() == 34)
+    offering_release(plain)
+    pilot cond = offering_fake(app, "GET", "/s/app.js", "")
+    fake_header(cond, "Accept-Encoding", "gzip")
+    fake_header(cond, "If-None-Match", gz_tag)
+    repeat while ritual_next(cond) { switchboard(cond) }
+    finish(cond)
+    test_assert_int("gz 304", 304, reply_status_of(cond))
+    offering_release(cond)
+
+    pilot by_hand = run(app, "/file", "Accept-Encoding", "gzip")
+    test_assert_word("reply_file gz", "GZ", reply_body_of(by_hand))
+    test_assert_word("reply_file_of", root + "/site/app.js.gz", reply_header_of(by_hand, "x-file"))
+    offering_release(by_hand)
+
+    -- ── headers ──
+    pilot h = run(app, "/headers", "", "")
+    test_assert_word("set replaces all", "3", reply_header_of(h, "x-shrine"))
+    test_assert_word("others kept", "yes", reply_header_of(h, "x-keep"))
+    test_assert_word("removed", "", reply_header_of(h, "x-gone"))
+    test_assert_word("removed count", "2", reply_header_of(h, "x-gone-count"))
+    test_assert_word("content-type stays", "0", reply_header_of(h, "x-type-kept"))
+    test_assert_word("content-type", "text/plain; charset=utf-8", reply_header_of(h, "content-type"))
+    offering_release(h)
+
+    pilot e = offering_fake(app, "GET", "/echo", "")
+    fake_header(e, "X-One", "1")
+    fake_header(e, "X-Two", "two")
+    repeat while ritual_next(e) { switchboard(e) }
+    finish(e)
+    test_assert_word("header listing", "2|x-one=1|x-two=two|", reply_body_of(e))
+    offering_release(e)
+
+    -- ── static_cache ──
+    pilot cached = summon()
+    static_cache(cached)
+    rite_spa(cached, "/", root + "/site")
+    pilot first = run(cached, "/plain.css", "", "")
+    pilot tag1 = reply_header_of(first, "etag")
+    offering_release(first)
+    fs::write(root + "/site/plain.css", "b{color:red}")
+    pilot second = run(cached, "/plain.css", "", "")
+    test_assert_word("cached etag kept", tag1, reply_header_of(second, "etag"))
+    offering_release(second)
+    test_assert_word("spa fallback still works", "<p>home</p>", reply_body_of_target(cached, "/pilots/7"))
+
+    pilot fresh = summon()
+    rite_spa(fresh, "/", root + "/site")
+    pilot third = run(fresh, "/plain.css", "", "")
+    test_assert("uncached etag follows the file", reply_header_of(third, "etag") != tag1)
+    offering_release(third)
+
+    fs::delete(root + "/site/index.html")
+    fs::delete(root + "/site/app.js")
+    fs::delete(root + "/site/app.js.gz")
+    fs::delete(root + "/site/plain.css")
+    akuma_release(app)
+    akuma_release(cached)
+    akuma_release(fresh)
+}
+
+task reply_body_of_target(app: Akuma, target: word) -> word {
+    pilot o = run(app, target, "", "")
+    pilot out = reply_body_of(o)
+    offering_release(o)
+    give back out
+}

@@ -1,0 +1,14 @@
+[project]
+name = "shrine-service"
+version = "0.1.0"
+kind = "app"
+entry = "src/main.fk"
+
+[modules]
+rites = "src/rites.fk"
+
+[tests]
+service = "tests/service_test.fk"
+
+[dependencies]
+akuma = { path = "../.." }

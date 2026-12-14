@@ -1,0 +1,125 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_get, rite_post, seal, seal_cors, seal_body_limit, shrine_get, shrine_set, akuma_problems, akuma_release}
+use self::offering::{Offering, offering_fake, fake_header, ritual_next, ritual_name, ritual_phase, finish, offering_release, reply_text, reply_header, banish, header, reply_status_of, reply_body_of, reply_header_of, request_id_of, altar}
+
+-- every user seal/rite appends to a trail in the shrine so we can check order
+task trail(o: Offering, step: word) -> void {
+    pilot app = altar(o)
+    pilot old = shrine_get(app, "trail")
+    if old == "" { shrine_set(app, "trail", step) }
+    else { shrine_set(app, "trail", old + "," + step) }
+}
+
+task switchboard(o: Offering) -> void {
+    pilot name = ritual_name(o)
+    pilot phase = ritual_phase(o)
+    trail(o, name + ":" + phase)
+    when name {
+        "bouncer" -> {
+            if phase == "before" and header(o, "x-password") != "el psy kongroo" {
+                banish(o, 401, "the seal holds. you shall not pass.")
+            }
+        }
+        "stamp" -> {
+            if phase == "after" { pilot h = reply_header(o, "X-Stamp", "approved") }
+        }
+        "hello" -> { reply_text(o, 200, "hello") }
+        "upload" -> { reply_text(o, 200, "got it") }
+    }
+}
+
+task run(o: Offering) -> Offering {
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    give back o
+}
+
+task main() {
+    pilot app = summon()
+    seal(app, "stamp")
+    seal(app, "request_id")
+    seal(app, "timer")
+    seal(app, "bouncer")
+    seal_cors(app, "https://alt4.example")
+    seal_body_limit(app, 8)
+    rite_get(app, "/hello", "hello")
+    rite_post(app, "/upload", "upload")
+    test_assert_word("seals fine", "", akuma_problems(app))
+
+    pilot good = offering_fake(app, "GET", "/hello", "")
+    fake_header(good, "X-Password", "el psy kongroo")
+    pilot r = run(good)
+    test_assert_word("onion order", "stamp:before,bouncer:before,hello:rite,bouncer:after,stamp:after", shrine_get(app, "trail"))
+    test_assert_word("rite answered", "hello", reply_body_of(r))
+    test_assert_word("after seal edits reply", "approved", reply_header_of(r, "x-stamp"))
+    test_assert("request id set", request_id_of(r).starts_with("akuma-"))
+    test_assert_word("request id header", request_id_of(r), reply_header_of(r, "x-request-id"))
+    test_assert("timer header", reply_header_of(r, "x-akuma-ms") != "")
+    offering_release(r)
+
+    shrine_set(app, "trail", "")
+    pilot denied = run(offering_fake(app, "GET", "/hello", ""))
+    test_assert_int("banished status", 401, reply_status_of(denied))
+    test_assert_word("rite skipped, seals unwind", "stamp:before,bouncer:before,bouncer:after,stamp:after", shrine_get(app, "trail"))
+    test_assert_word("outer seals still stamp", "approved", reply_header_of(denied, "x-stamp"))
+    offering_release(denied)
+
+    shrine_set(app, "trail", "")
+    pilot heavy = offering_fake(app, "POST", "/upload", "123456789")
+    fake_header(heavy, "X-Password", "el psy kongroo")
+    pilot h = run(heavy)
+    test_assert_int("body limit", 413, reply_status_of(h))
+    test_assert_word("limit is the innermost seal", "stamp:before,bouncer:before,bouncer:after,stamp:after", shrine_get(app, "trail"))
+    offering_release(h)
+
+    pilot light = offering_fake(app, "POST", "/upload", "12345678")
+    fake_header(light, "X-Password", "el psy kongroo")
+    pilot l = run(light)
+    test_assert_int("at the limit is fine", 200, reply_status_of(l))
+    offering_release(l)
+
+    pilot cors = offering_fake(app, "GET", "/hello", "")
+    fake_header(cors, "Origin", "https://alt4.example")
+    fake_header(cors, "X-Password", "el psy kongroo")
+    pilot c = run(cors)
+    test_assert_word("cors origin echoed", "https://alt4.example", reply_header_of(c, "access-control-allow-origin"))
+    test_assert_word("cors vary", "Origin", reply_header_of(c, "vary"))
+    offering_release(c)
+
+    pilot stranger = offering_fake(app, "GET", "/hello", "")
+    fake_header(stranger, "Origin", "https://evil.example")
+    fake_header(stranger, "X-Password", "el psy kongroo")
+    pilot s = run(stranger)
+    test_assert_word("unknown origin gets nothing", "", reply_header_of(s, "access-control-allow-origin"))
+    offering_release(s)
+
+    shrine_set(app, "trail", "")
+    pilot pre = offering_fake(app, "OPTIONS", "/upload", "")
+    fake_header(pre, "Origin", "https://alt4.example")
+    fake_header(pre, "Access-Control-Request-Method", "POST")
+    fake_header(pre, "Access-Control-Request-Headers", "content-type")
+    pilot p = run(pre)
+    test_assert_int("preflight 204", 204, reply_status_of(p))
+    test_assert_word("preflight methods", "POST", reply_header_of(p, "access-control-allow-methods"))
+    test_assert_word("preflight headers", "content-type", reply_header_of(p, "access-control-allow-headers"))
+    test_assert_word("preflight origin", "https://alt4.example", reply_header_of(p, "access-control-allow-origin"))
+    test_assert_word("preflight answered before any other seal", "", shrine_get(app, "trail"))
+    offering_release(p)
+
+    pilot evil_pre = offering_fake(app, "OPTIONS", "/upload", "")
+    fake_header(evil_pre, "Origin", "https://evil.example")
+    fake_header(evil_pre, "Access-Control-Request-Method", "POST")
+    pilot e = run(evil_pre)
+    test_assert_int("bad preflight 403", 403, reply_status_of(e))
+    offering_release(e)
+
+    pilot twice = summon()
+    seal(twice, "log")
+    seal(twice, "log")
+    seal_cors(twice, "*")
+    test_assert("double seal refused", akuma_problems(twice).contains("already on"))
+    test_assert("wildcard cors refused", akuma_problems(twice).contains("one exact origin"))
+    akuma_release(twice)
+
+    akuma_release(app)
+}

@@ -1,0 +1,2682 @@
+-- akuma::offering: one request on its way through the ritual.
+-- Extractors (path/query/header/scroll), replies, curses, banishing and the
+-- step engine that walks seals -> rite -> seals.
+use self::altar::{Akuma, akuma_curse_for, akuma_count_reason, akuma_problems, akuma_kin_bound}
+use self::path::{akuma_split, akuma_match, akuma_match_segs, akuma_pattern_static, akuma_first_key, akuma_decode, akuma_decode_ok, akuma_is_int, akuma_unescape, akuma_unescape_ok, akuma_find_char}
+use self::codec::{akuma_urlencoded_all, akuma_media_base, akuma_cookie_in, akuma_is_cookie_value, akuma_base64_decode, akuma_same_secret, akuma_mime_for, akuma_split_on, akuma_before, akuma_after, akuma_has_char}
+use self::sigil::{sigil, sigil_root, sigil_word, sigil_int, sigil_text, sigil_array, sigil_push_object}
+use self::omen::{Omen, omen_render, omen_release}
+use self::hako::{akuma_multipart_parse, akuma_header_param, akuma_safe_filename}
+use self::wire::{akuma_wire_head, akuma_wire_send, akuma_wire_send_word, akuma_ws_close_frame}
+
+-- The per-request state every offering needs. Kept small: each field costs a
+-- checked runtime call to set up and tear down, on every request.
+-- Request headers, path captures and response headers live in word arrays
+-- of name, value, name, value... made on first use (-1 until then).
+shape Offering {
+    app: Akuma
+    request: int
+    fake: bool
+    dead: bool
+    method: word
+    path: word
+    query: word
+    h_pairs: int
+    body_len: int
+    body_state: int
+    raw: ByteBuffer
+    p_pairs: int
+    route_status: int
+    rite_name: word
+    step: int
+    befores_ran: int
+    phase: int
+    halted: bool
+    cursed_flag: bool
+    replied: bool
+    status: int
+    ctype_code: int
+    rh_pairs: int
+    reply_body: word
+    started_ns: int
+    request_id: word
+    in_curse: bool
+    finished: bool
+    extra: OfferingExtra
+    extra_own: bool
+    -- rift offerings (akuma's own socket listener): the socket, 0 otherwise.
+    -- The rest of the rift state (stream mode, WebSocket opcode) is in extra.
+    rift: int
+    -- kenzoku charms: flat key/value pairs, -1 until the first charm_set. On
+    -- Offering, not OfferingExtra: a plugin seal may write one on every request.
+    charms: int
+}
+
+-- Everything most requests never touch: curses, complaints, the Allow list,
+-- file and byte replies, a custom Content-Type, the JSON body and uploads.
+-- Until an offering needs one of its own (akuma_extra), `extra` is a shared
+-- blank that nobody writes to, so reads see the defaults.
+shape OfferingExtra {
+    body: word
+    allow: word
+    ctype: word
+    curse_status_v: int
+    curse_reason_v: word
+    curse_detail_v: word
+    curse_field_v: word
+    c_fields: int
+    c_msgs: int
+    curse_yielded: bool
+    curse_answered: bool
+    reply_file: word
+    reply_raw: ByteBuffer
+    reply_is_raw: bool
+    json_doc: int
+    rune_nodes: int
+    rune_paths: int
+    mp_state: int
+    mp_names: int
+    mp_kinds: int
+    mp_files: int
+    mp_types: int
+    mp_starts: int
+    mp_lens: int
+    -- rift offerings only (see Offering.rift). rift_mode: 0 = HTTP/1.1,
+    -- 1 = HTTP/1.0; once a rite takes the socket over: 2 = chunked stream
+    -- (pour, whisper), 4 = WebSocket, 5 = close-delimited stream (HTTP/1.0),
+    -- 6 = over (client gone, HEAD, or the stream was ended), 9 = socket
+    -- closed. ws_op: the opcode of the WebSocket message being read (0 =
+    -- none); ws_kind: what heed got (1 text, 2 binary, 3 closed). On a
+    -- WebSocket, raw is the inbox and reply_raw the message being read.
+    rift_mode: int
+    ws_kind: int
+    ws_op: int
+}
+
+-- body_state: 0 = text view not made yet, 1 = text ready, 2 = binary.
+-- phase: 0 none, 1 before, 2 rite, 3 after, 4 curse. The seal of a before or
+-- after phase is the one at step - 1 (see ritual_next).
+-- route_status: 0 your rite, 1 a built-in "akuma:" rite, 404, 405.
+-- ctype_code: 0 none, 1 text, 2 html, 3 json, 4 problem+json, 5 extra.ctype.
+
+task akuma_new_extra() -> OfferingExtra {
+    give back OfferingExtra { body: "", allow: "", ctype: "", curse_status_v: 0, curse_reason_v: "", curse_detail_v: "", curse_field_v: "", c_fields: array_new(), c_msgs: array_new(), curse_yielded: false, curse_answered: false, reply_file: "", reply_raw: ByteBuffer::new(), reply_is_raw: false, json_doc: -1, rune_nodes: array_new(), rune_paths: array_new(), mp_state: 0, mp_names: -1, mp_kinds: -1, mp_files: -1, mp_types: -1, mp_starts: -1, mp_lens: -1, rift_mode: 0, ws_kind: 0, ws_op: 0 }
+}
+
+pilot mut akuma_extra_blanks: List<OfferingExtra> = []
+
+-- The shared read-only blank (made once).
+task akuma_blank_extra() -> OfferingExtra {
+    if akuma_extra_blanks.length() == 0 { akuma_extra_blanks.push(akuma_new_extra()) }
+    give back akuma_extra_blanks[0]
+}
+
+-- This offering's own extra state, made on first write. Every write to an
+-- extra field goes through here, never through o.extra directly.
+task akuma_extra(o: Offering) -> OfferingExtra {
+    if not o.extra_own {
+        o.extra = akuma_new_extra()
+        o.extra_own = true
+    }
+    give back o.extra
+}
+
+-- Length of a lazily made word array (-1 = none yet = empty).
+task akuma_alen(h: int) -> int {
+    if h < 0 { give back 0 }
+    give back array_len(h)
+}
+
+task akuma_blank_offering(app: Akuma, method: word, target: word) -> Offering {
+    pilot mut path = target
+    pilot mut query = ""
+    if target.contains("?") {
+        pilot n = target.length()
+        pilot mut i = 0
+        repeat while i < n {
+            if target.char_at(i) == "?" {
+                path = target.substring(0, i)
+                query = target.substring(i + 1, n - i - 1)
+                i = n
+            }
+            i += 1
+        }
+    }
+    give back akuma_blank_offering_pq(app, method, path, query)
+}
+
+task akuma_blank_offering_pq(app: Akuma, method: word, path: word, query: word) -> Offering {
+    give back akuma_offering_raw(app, -1, true, method.to_upper(), path, query, ByteBuffer::new(), 0)
+}
+
+-- The one constructor. `raw` becomes the offering's (it releases it).
+task akuma_offering_raw(app: Akuma, request: int, fake: bool, method: word, path: word, query: word, raw: ByteBuffer, body_len: int) -> Offering {
+    pilot mut body_state = 0
+    if body_len == 0 { body_state = 1 }
+    give back Offering { app: app, request: request, fake: fake, dead: false, method: method, path: path, query: query, h_pairs: -1, body_len: body_len, body_state: body_state, raw: raw, p_pairs: -1, route_status: 0, rite_name: "", step: 0, befores_ran: 0, phase: 0, halted: false, cursed_flag: false, replied: false, status: 200, ctype_code: 0, rh_pairs: -1, reply_body: "", started_ns: time::monotonic_ns(), request_id: "", in_curse: false, finished: false, extra: akuma_blank_extra(), extra_own: false, rift: 0, charms: -1 }
+}
+
+-- The Content-Type the reply goes out with ("" = none).
+task akuma_ctype(o: Offering) -> word {
+    pilot code = o.ctype_code
+    if code == 1 { give back "text/plain; charset=utf-8" }
+    if code == 2 { give back "text/html; charset=utf-8" }
+    if code == 3 { give back "application/json" }
+    if code == 4 { give back "application/problem+json" }
+    if code == 5 { give back o.extra.ctype }
+    give back ""
+}
+
+-- Set a Content-Type by name ("" = none).
+task akuma_set_ctype(o: Offering, ctype: word) -> void {
+    if ctype == "" {
+        o.ctype_code = 0
+        give back
+    }
+    pilot x = akuma_extra(o)
+    x.ctype = ctype
+    o.ctype_code = 5
+}
+
+task akuma_allow_add(allow: word, method: word) -> word {
+    if allow == "" { give back method }
+    pilot parts = akuma_split("/" + allow.replace(", ", "/"))
+    for each i in 0..parts.length() {
+        if parts[i] == method { give back allow }
+    }
+    give back allow + ", " + method
+}
+
+task akuma_method_fits(route_method: word, method: word) -> int {
+    -- 3 exact, 2 HEAD served by GET, 1 ANY, 0 no
+    if route_method == method { give back 3 }
+    if method == "HEAD" and route_method == "GET" { give back 2 }
+    if route_method == "ANY" { give back 1 }
+    give back 0
+}
+
+task akuma_in_scope(path: word, scope: word) -> bool {
+    if scope == "" or scope == "/" { give back true }
+    give back path == scope or path.starts_with(scope + "/")
+}
+
+-- Every method some rite answers on this path ("GET, HEAD, POST").
+task akuma_allow_for(o: Offering) -> word {
+    pilot app = o.app
+    pilot mut allow = ""
+    pilot xs = akuma_split(o.path)
+    for each i in 0..array_len(app.r_patterns) {
+        pilot tn = array_new()
+        pilot tv = array_new()
+        if akuma_match_segs(array_get(app.r_patterns, i), xs, tn, tv) != "" {
+            pilot rm = array_get(app.r_methods, i)
+            allow = akuma_allow_add(allow, rm)
+            if rm == "GET" { allow = akuma_allow_add(allow, "HEAD") }
+        }
+        array_release(tn)
+        array_release(tv)
+    }
+    give back allow
+}
+
+-- Pick the rite for this offering. The seal/rite/seal steps aren't laid out
+-- per request: ritual_next walks the app's seals in place.
+--
+-- Static rites go first. An exact static match beats every rite with
+-- captures (their scores have a 2 or 1 where the static one has a 3), and
+-- static rites on the same path share a score, so among them only the
+-- method fit decides (the first one wins a tie, as before).
+task akuma_route(o: Offering) -> void {
+    pilot app = o.app
+    -- the tables are int handles: bind them once instead of per rite
+    pilot pats = app.r_patterns
+    pilot scores = app.r_scores
+    pilot methods = app.r_methods
+    pilot dynamic = app.r_dynamic
+    pilot mut best = -1
+    pilot mut best_fit = 0
+    pilot mut path_seen = false
+    for each i in 0..array_len(pats) {
+        -- entries are compared in place: binding one would copy it for every rite
+        if dynamic == 0 or array_get(scores, i) != "" {
+            if array_get(pats, i) == o.path {
+                path_seen = true
+                -- akuma_method_fits, compared in place
+                pilot mut fit = 0
+                if array_get(methods, i) == o.method { fit = 3 }
+                else if o.method == "HEAD" and array_get(methods, i) == "GET" { fit = 2 }
+                else if array_get(methods, i) == "ANY" { fit = 1 }
+                if fit > best_fit {
+                    best = i
+                    best_fit = fit
+                }
+            }
+        }
+    }
+    if best < 0 and dynamic > 0 {
+        pilot found = akuma_route_captures(o, app)
+        if found >= 0 { best = found }
+        if found != -1 { path_seen = true }
+    }
+    -- the Allow list is only read by a 405 and by CORS preflights
+    if (best < 0 and path_seen) or o.method == "OPTIONS" {
+        pilot allow = akuma_allow_for(o)
+        pilot x = akuma_extra(o)
+        x.allow = allow
+    }
+    if best >= 0 {
+        o.rite_name = array_get(app.r_names, best)
+        if app.r_builtin > 0 {
+            if array_get(app.r_names, best).starts_with("akuma:") { o.route_status = 1 }
+        }
+    } else if path_seen {
+        o.route_status = 405
+    } else {
+        o.route_status = 404
+    }
+}
+
+-- The rites with captures. Gives back the best one's index (its captures
+-- land in o.p_pairs), -2 when some matched the path but none the method,
+-- -1 when none matched.
+task akuma_route_captures(o: Offering, app: Akuma) -> int {
+    pilot pats = app.r_patterns
+    pilot scores = app.r_scores
+    pilot methods = app.r_methods
+    pilot mut best = -1
+    pilot mut best_score = ""
+    pilot mut best_fit = 0
+    pilot mut path_seen = false
+    -- the first-segment key and the split are made once, on first need
+    pilot mut first = ""
+    pilot mut first_done = false
+    pilot mut path_segs: List<word> = []
+    pilot mut split_done = false
+    for each i in 0..array_len(pats) {
+        if array_get(scores, i) == "" {
+            if not first_done {
+                first = akuma_first_key(o.path)
+                first_done = true
+            }
+            if array_get(app.r_first, i) == "" or array_get(app.r_first, i) == first {
+                if not split_done {
+                    path_segs = akuma_split(o.path)
+                    split_done = true
+                }
+                pilot tn = array_new()
+                pilot tv = array_new()
+                pilot score = akuma_match_segs(array_get(pats, i), path_segs, tn, tv)
+                if score != "" {
+                    path_seen = true
+                    pilot mut fit = 0
+                    if array_get(methods, i) == o.method { fit = 3 }
+                    else if o.method == "HEAD" and array_get(methods, i) == "GET" { fit = 2 }
+                    else if array_get(methods, i) == "ANY" { fit = 1 }
+                    if fit > 0 {
+                        if best < 0 or score > best_score or (score == best_score and fit > best_fit) {
+                            best = i
+                            best_score = score
+                            best_fit = fit
+                            if o.p_pairs >= 0 {
+                                array_release(o.p_pairs)
+                                o.p_pairs = -1
+                            }
+                            if array_len(tn) > 0 {
+                                pilot pairs = array_new()
+                                o.p_pairs = pairs
+                                for each k in 0..array_len(tn) {
+                                    array_push(pairs, array_get(tn, k))
+                                    array_push(pairs, array_get(tv, k))
+                                }
+                            }
+                        }
+                    }
+                }
+                array_release(tn)
+                array_release(tv)
+            }
+        }
+    }
+    if best >= 0 { give back best }
+    if path_seen { give back -2 }
+    give back -1
+}
+
+-- A request that never touched a socket. Perfect for tests.
+-- Add headers with fake_header before the first ritual_next.
+-- Fake offerings stay readable after finish; free them with offering_release.
+task offering_fake(app: Akuma, method: word, target: word, payload: word) -> Offering {
+    if not app.warned {
+        pilot problems = akuma_problems(app)
+        if problems != "" {
+            app.warned = true
+            say "akuma: warning: faking a request against an app with setup problems (unleash would refuse it):"
+            say problems
+        }
+    }
+    pilot o = akuma_blank_offering(app, method, target)
+    pilot x = akuma_extra(o)
+    x.body = payload
+    pilot mut raw = o.raw
+    raw.write_word(payload)
+    o.body_len = raw.length()
+    o.body_state = 1
+    akuma_route(o)
+    give back o
+}
+
+-- A fake request with a binary body (uploads, images). akuma copies the
+-- bytes; you keep `payload` and release it.
+task offering_fake_bytes(app: Akuma, method: word, target: word, payload: ByteBuffer) -> Offering {
+    pilot o = offering_fake(app, method, target, "")
+    akuma_take_body(o, payload)
+    give back o
+}
+
+-- Keep a copy of the body bytes, and the text view when they're UTF-8.
+task akuma_take_body(o: Offering, bytes: ByteBuffer) -> void {
+    pilot mut src = bytes
+    akuma_own_body(o, src.slice(0, src.length()))
+}
+
+-- Adopt `bytes` as the body (no copy; the offering releases it). The UTF-8
+-- text view is made on first use, so binary uploads never pay for it.
+task akuma_own_body(o: Offering, bytes: ByteBuffer) -> void {
+    pilot mut src = bytes
+    pilot mut old = o.raw
+    old.release()
+    o.raw = src
+    o.body_len = src.length()
+    if o.extra_own {
+        pilot x = o.extra
+        x.body = ""
+    }
+    if o.body_len == 0 { o.body_state = 1 } else { o.body_state = 0 }
+}
+
+-- Make the text view of the body (once).
+task akuma_body_ready(o: Offering) -> void {
+    if o.body_state != 0 { give back }
+    o.body_state = 1
+    pilot mut raw = o.raw
+    pilot mut probe = raw.slice(0, raw.length())
+    pilot x = akuma_extra(o)
+    x.body = probe.to_word()
+    if probe.status() != 0 {
+        x.body = ""
+        o.body_state = 2
+    }
+    probe.release()
+}
+
+task fake_header(o: Offering, name: word, value: word) -> void {
+    akuma_headers(o)
+    array_push(o.h_pairs, name.to_lower())
+    array_push(o.h_pairs, value)
+}
+
+-- Copy the request's headers in, once (the tables exist from then on).
+task akuma_headers(o: Offering) -> void {
+    if o.h_pairs >= 0 { give back }
+    pilot pairs = array_new()
+    o.h_pairs = pairs
+    -- live tickets are negative ints (the runtime tags its handles), so
+    -- test for "no request", not for a positive one
+    if o.fake or o.request == 0 or o.dead { give back }
+    pilot hc = http_server::request_header_count(o.request)
+    for each i in 0..hc {
+        array_push(pairs, http_server::request_header_name(o.request, i))
+        array_push(pairs, http_server::request_header_value(o.request, i))
+    }
+}
+
+-- Lair side: wrap a live http_server request ticket.
+-- The server's parser only takes upper-case methods, so no to_upper here.
+task akuma_offering_from_request(app: Akuma, request: int) -> Offering {
+    pilot mut bytes: ByteBuffer = http_server::request_body(request)
+    pilot o = akuma_offering_raw(app, request, false, http_server::request_method(request), http_server::request_path(request), http_server::request_query(request), bytes, bytes.length())
+    akuma_route(o)
+    give back o
+}
+
+task akuma_dead_offering(app: Akuma, request: int) -> Offering {
+    pilot o = akuma_blank_offering(app, "GET", "/")
+    o.fake = false
+    o.dead = true
+    o.request = request
+    give back o
+}
+
+-- ── replies ────────────────────────────────────────────────────────────
+
+task akuma_is_token_char(ch: word) -> bool {
+    give back "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789!#$%&'*+-.^_`|~".contains(ch)
+}
+
+task akuma_is_token(name: word) -> bool {
+    if name == "" or name.length() > 127 { give back false }
+    for each i in 0..name.length() {
+        if not akuma_is_token_char(name.char_at(i)) { give back false }
+    }
+    give back true
+}
+
+-- Header values: no control bytes except tab (the server refuses them).
+task akuma_header_value_ok(value: word) -> bool {
+    pilot mut buf = ByteBuffer::new()
+    buf.write_word(value)
+    buf.seek(0)
+    pilot mut fine = buf.length() <= 8192
+    for each i in 0..buf.length() {
+        pilot b = buf.read_byte()
+        if (b < 32 and b != 9) or b == 127 { fine = false }
+    }
+    buf.release()
+    give back fine
+}
+
+task akuma_header_ok(name: word, value: word) -> bool {
+    if not akuma_is_token(name) { give back false }
+    if not akuma_header_value_ok(value) { give back false }
+    pilot lower = name.to_lower()
+    if lower == "content-length" or lower == "connection" or lower == "transfer-encoding" { give back false }
+    if lower == "trailer" or lower == "upgrade" or lower == "keep-alive" or lower == "proxy-connection" { give back false }
+    give back true
+}
+
+-- ── curses: the one place failures are recorded ───────────────────────
+
+task akuma_reason_for(status: int) -> word {
+    if status == 400 { give back "bad_request" }
+    if status == 401 { give back "unauthorized" }
+    if status == 403 { give back "forbidden" }
+    if status == 404 { give back "not_found" }
+    if status == 405 { give back "method_not_allowed" }
+    if status == 409 { give back "conflict" }
+    if status == 413 { give back "body_too_large" }
+    if status == 415 { give back "unsupported_media_type" }
+    if status == 422 { give back "unprocessable" }
+    if status == 429 { give back "rate_limited" }
+    if status >= 500 { give back "internal" }
+    give back "cursed"
+}
+
+task akuma_clip(text: word, most: int) -> word {
+    if text.length() <= most { give back text }
+    give back text.substring(0, most) + "..."
+}
+
+-- One line on stdout for every 5xx (and other things only the operator
+-- should see). Never sent to the client.
+task akuma_log_failure(o: Offering, status: int, reason: word, detail: word) -> void {
+    pilot mut line = "akuma: " + word_from_int(status) + " " + reason + " on " + o.method + " " + akuma_clip(o.path, 200)
+    if o.rite_name != "" { line = line + " (rite '" + o.rite_name + "')" }
+    if o.request_id != "" { line = line + " [" + o.request_id + "]" }
+    if detail != "" { line = line + ": " + detail }
+    say line
+}
+
+task akuma_join_detail(field: word, message: word) -> word {
+    if field == "" { give back message }
+    if message == "" { give back field }
+    give back field + " " + message
+}
+
+-- Every curse goes through here. The first curse wins; later 422s about
+-- other fields are still collected as complaints so the client sees them all.
+task akuma_curse_full(o: Offering, status: int, reason: word, field: word, message: word) -> void {
+    pilot mut st = status
+    pilot mut why = reason
+    pilot mut what = message
+    pilot mut where = field
+    if st < 400 or st > 599 {
+        what = "curse status " + word_from_int(st) + " isn't a 4xx or 5xx"
+        where = ""
+        st = 500
+        why = "bad_status"
+    }
+    pilot x = akuma_extra(o)
+    if st == 422 and where != "" and (not o.cursed_flag or x.curse_status_v == 422) {
+        array_push(x.c_fields, where)
+        array_push(x.c_msgs, what)
+    }
+    if o.cursed_flag { give back }
+    o.cursed_flag = true
+    x.curse_status_v = st
+    x.curse_reason_v = why
+    x.curse_field_v = where
+    x.curse_detail_v = akuma_join_detail(where, what)
+    x.reply_file = ""
+    x.reply_is_raw = false
+    o.status = st
+    o.ctype_code = 1
+    o.reply_body = akuma_curse_for(o.app, st)
+    o.replied = true
+    o.halted = true
+    akuma_count_reason(o.app, why)
+    if st >= 500 { akuma_log_failure(o, st, why, x.curse_detail_v) }
+}
+
+-- Replace whatever answer there was with a 500 (used when a reply can't be sent).
+task akuma_overrule(o: Offering, reason: word, detail: word) -> void {
+    o.cursed_flag = false
+    pilot x = akuma_extra(o)
+    x.curse_answered = false
+    o.in_curse = false
+    akuma_curse_full(o, 500, reason, "", detail)
+}
+
+-- Once cursed, the curse is the answer: later replies are ignored, so a rite
+-- that forgets to check cursed(o) can't paper over a failed extractor.
+-- The on_curse rite is the exception: it's there to dress the curse up.
+-- `code` is a ctype_code (see Offering). Gives back whether the reply took.
+task akuma_say_reply_code(o: Offering, status: int, code: int, body: word) -> bool {
+    pilot in_curse = o.in_curse
+    if o.cursed_flag and not in_curse { give back false }
+    if status < 200 or status > 599 {
+        if in_curse {
+            akuma_log_failure(o, status, "bad_status", "the on_curse rite replied with status " + word_from_int(status) + "; keeping the default curse")
+            give back false
+        }
+        akuma_curse_full(o, 500, "bad_status", "", "reply status " + word_from_int(status) + " must be 200 through 599")
+        give back false
+    }
+    if in_curse or o.extra_own {
+        pilot x = akuma_extra(o)
+        if in_curse { x.curse_answered = true }
+        x.reply_file = ""
+        x.reply_is_raw = false
+    }
+    -- a get is cheaper than a set, and most replies keep the default 200
+    if o.status != status { o.status = status }
+    o.ctype_code = code
+    o.reply_body = body
+    o.replied = true
+    give back true
+}
+
+task akuma_say_reply(o: Offering, status: int, ctype: word, body: word) -> void {
+    if ctype == "" {
+        pilot took = akuma_say_reply_code(o, status, 0, body)
+        give back
+    }
+    if akuma_say_reply_code(o, status, 5, body) {
+        pilot x = akuma_extra(o)
+        x.ctype = ctype
+    }
+}
+
+task reply_text(o: Offering, status: int, text: word) -> void {
+    pilot took = akuma_say_reply_code(o, status, 1, text)
+}
+
+task reply_html(o: Offering, status: int, html: word) -> void {
+    pilot took = akuma_say_reply_code(o, status, 2, html)
+}
+
+-- `json` is already-serialized JSON text.
+task reply_json(o: Offering, status: int, json: word) -> void {
+    pilot took = akuma_say_reply_code(o, status, 3, json)
+}
+
+-- Serialize a json_document (e.g. a sigil), release it and reply with it.
+-- A broken document -> 500 (logged with the parser's complaint).
+task reply_document(o: Offering, status: int, doc: int) -> void {
+    if json_document::ok(doc) == 0 {
+        pilot why = json_document::error(doc)
+        json_document::release(doc)
+        akuma_curse_full(o, 500, "bad_document", "", "reply_document got a broken json_document: " + why)
+        give back
+    }
+    pilot text = json_document::serialize_word(doc)
+    json_document::release(doc)
+    reply_json(o, status, text)
+}
+
+-- Status with an empty body (204, 202, ...).
+task reply_status(o: Offering, status: int) -> void {
+    akuma_say_reply(o, status, "", "")
+}
+
+-- Reply with binary bytes (an image you just made, a zip, ...). akuma copies
+-- them; you keep `bytes` and release it. Over 1 MiB -> 500 at finish.
+task reply_bytes(o: Offering, status: int, mime: word, bytes: ByteBuffer) -> void {
+    pilot mut src = bytes
+    if src.status() != 0 {
+        akuma_curse_full(o, 500, "bad_bytes", "", "reply_bytes got a ByteBuffer with a pending error")
+        give back
+    }
+    if not akuma_header_value_ok(mime) or mime == "" {
+        akuma_curse_full(o, 500, "bad_status", "", "reply_bytes needs a plain MIME type")
+        give back
+    }
+    akuma_say_reply(o, status, mime, "")
+    if o.cursed_flag and not o.in_curse { give back }
+    pilot x = akuma_extra(o)
+    pilot mut old = x.reply_raw
+    old.release()
+    x.reply_raw = src.slice(0, src.length())
+    x.reply_is_raw = true
+}
+
+-- See Other, the Axum Redirect::to default.
+task redirect(o: Offering, location: word) -> void {
+    reply_status(o, 303)
+    reply_header(o, "Location", location)
+}
+
+-- Add a response header. Gives back false (and logs the header's name) for
+-- names that aren't tokens, values with control characters, and framing
+-- headers, which belong to the server.
+task reply_header(o: Offering, name: word, value: word) -> bool {
+    if not akuma_header_ok(name, value) {
+        if akuma_is_token(name) { say "akuma: refused response header '" + name + "' (server-owned, or its value has control characters)" }
+        else { say "akuma: refused a response header whose name isn't a valid token" }
+        give back false
+    }
+    if name.to_lower() == "content-type" {
+        akuma_set_ctype(o, value)
+        give back true
+    }
+    if o.rh_pairs < 0 { o.rh_pairs = array_new() }
+    pilot pairs = o.rh_pairs
+    array_push(pairs, name)
+    array_push(pairs, value)
+    give back true
+}
+
+-- Answer right now and skip whatever was left before the rite (seals still
+-- unwind). Use it from a seal to bounce a request with your own text.
+-- Not a curse: on_curse doesn't see it.
+task banish(o: Offering, status: int, text: word) -> void {
+    reply_text(o, status, text)
+    o.halted = true
+}
+
+-- Answer with the app's curse for `status` and mark the offering cursed.
+task curse(o: Offering, status: int) -> void {
+    akuma_curse_full(o, status, akuma_reason_for(status), "", "")
+}
+
+-- Same, with a sentence for the client ("pilot 7 is already deployed").
+-- 5xx details are logged instead of sent.
+task curse_because(o: Offering, status: int, detail: word) -> void {
+    akuma_curse_full(o, status, akuma_reason_for(status), "", detail)
+}
+
+-- Something broke on your side: 500 for the client, `detail` in the log
+-- (with the method, path, rite and request id). Axum's "return Err(e)".
+task fail(o: Offering, detail: word) -> void {
+    akuma_curse_full(o, 500, "failed", "", detail)
+}
+
+-- True after an extractor (or you) cursed this offering. Bail out of the rite.
+task cursed(o: Offering) -> bool { give back o.cursed_flag }
+
+-- The curse's status (0 when not cursed), stable reason code, the sentence
+-- for the client and the field it's about ("" when none).
+task curse_status(o: Offering) -> int {
+    if not o.cursed_flag { give back 0 }
+    give back o.extra.curse_status_v
+}
+task curse_reason(o: Offering) -> word { give back o.extra.curse_reason_v }
+task curse_detail(o: Offering) -> word { give back o.extra.curse_detail_v }
+task curse_field(o: Offering) -> word { give back o.extra.curse_field_v }
+
+-- ── complaints: validation errors, all at once ────────────────────────
+
+-- Note a problem with one field ("name", "is too long") without stopping.
+-- Extractor 422s land here too. Call reject_complaints when you're done.
+task complain(o: Offering, field: word, message: word) -> void {
+    pilot x = akuma_extra(o)
+    array_push(x.c_fields, field)
+    array_push(x.c_msgs, message)
+}
+
+task complaint_count(o: Offering) -> int { give back array_len(o.extra.c_fields) }
+
+task complaint_field(o: Offering, index: int) -> word {
+    pilot x = o.extra
+    if index < 0 or index >= array_len(x.c_fields) { give back "" }
+    give back array_get(x.c_fields, index)
+}
+
+task complaint_message(o: Offering, index: int) -> word {
+    pilot x = o.extra
+    if index < 0 or index >= array_len(x.c_msgs) { give back "" }
+    give back array_get(x.c_msgs, index)
+}
+
+-- 422 listing every complaint, if there are any. True means "stop, it's cursed".
+task reject_complaints(o: Offering) -> bool {
+    pilot x = o.extra
+    pilot n = array_len(x.c_fields)
+    if n > 0 and not o.cursed_flag {
+        pilot mut text = ""
+        for each i in 0..n {
+            if i > 0 { text = text + "; " }
+            text = text + akuma_join_detail(array_get(x.c_fields, i), array_get(x.c_msgs, i))
+        }
+        akuma_curse_full(o, 422, "complaints", "", text)
+    }
+    give back o.cursed_flag
+}
+
+-- ── extractors ─────────────────────────────────────────────────────────
+
+task method_of(o: Offering) -> word { give back o.method }
+task path_of(o: Offering) -> word { give back o.path }
+task query_of(o: Offering) -> word { give back o.query }
+task request_id_of(o: Offering) -> word { give back o.request_id }
+task altar(o: Offering) -> Akuma { give back o.app }
+
+task akuma_param_raw(o: Offering, name: word) -> word {
+    pilot pairs = o.p_pairs
+    for each k in 0..akuma_alen(pairs) / 2 {
+        if array_get(pairs, k * 2) == name { give back array_get(pairs, k * 2 + 1) }
+    }
+    give back ""
+}
+
+task path_has(o: Offering, name: word) -> bool {
+    pilot pairs = o.p_pairs
+    for each k in 0..akuma_alen(pairs) / 2 {
+        if array_get(pairs, k * 2) == name { give back true }
+    }
+    give back false
+}
+
+-- A :name capture, percent-decoded. Bad encoding -> 400 curse.
+task path_word(o: Offering, name: word) -> word {
+    if not path_has(o, name) {
+        akuma_curse_full(o, 500, "missing_capture", "", "the rite asked for path capture '" + name + "', but its route has no :" + name)
+        give back ""
+    }
+    pilot raw = akuma_param_raw(o, name)
+    if not akuma_decode_ok(raw, false) {
+        akuma_curse_full(o, 400, "bad_path_encoding", name, "in the path isn't valid percent-encoded UTF-8")
+        give back ""
+    }
+    give back akuma_decode(raw, false)
+}
+
+-- A :name capture as an int. Not an int -> 400 curse.
+task path_int(o: Offering, name: word) -> int {
+    pilot text = path_word(o, name)
+    if cursed(o) { give back 0 }
+    if not akuma_is_int(text) {
+        akuma_curse_full(o, 400, "bad_path_int", name, "in the path should be a whole number")
+        give back 0
+    }
+    give back text.to_int()
+}
+
+-- What the last akuma_query_lookup found: 0 nothing, 1 the value, 2 a value
+-- that won't decode. Read right after the call (nothing in between waits).
+pilot mut akuma_query_found: List<int> = [0]
+
+-- The first ?name=value whose decoded name matches, decoded.
+task akuma_query_lookup(o: Offering, name: word) -> word {
+    akuma_query_found[0] = 0
+    pilot q = o.query
+    if q == "" { give back "" }
+    -- a name with none of = % + & can only be spelled one way by a part
+    -- that has no % or + either, so those parts are compared raw
+    pilot plain = not (name.contains("=") or name.contains("%") or name.contains("+") or name.contains("&"))
+    -- and when no part has a % or +, a name the query doesn't even contain
+    -- isn't there
+    if plain and not q.contains(name) {
+        if not (q.contains("%") or q.contains("+")) { give back "" }
+    }
+    pilot prefix = name + "="
+    if not q.contains("&") { give back akuma_query_part(q, name, plain, prefix) }
+    -- walk the & parts in place: one scan, one substring per part
+    pilot n = q.length()
+    pilot mut start = 0
+    repeat while start <= n {
+        pilot mut stop = akuma_find_char(q, "&", start)
+        if stop < 0 { stop = n }
+        pilot v = akuma_query_part(q.substring(start, stop - start), name, plain, prefix)
+        if akuma_query_found[0] != 0 { give back v }
+        start = stop + 1
+    }
+    give back ""
+}
+
+-- One name=value part: sets akuma_query_found when its name matches.
+task akuma_query_part(part: word, name: word, plain: bool, prefix: word) -> word {
+    if plain and not (part.contains("%") or part.contains("+")) {
+        if part == name {
+            akuma_query_found[0] = 1
+            give back ""
+        }
+        if not part.starts_with(prefix) { give back "" }
+        pilot cut = prefix.length()
+        pilot dv = akuma_unescape(part.substring(cut, part.length() - cut), true)
+        if not akuma_unescape_ok() {
+            akuma_query_found[0] = 2
+            give back ""
+        }
+        akuma_query_found[0] = 1
+        give back dv
+    }
+    pilot mut key = part
+    pilot mut value = ""
+    pilot eq = akuma_find_char(part, "=", 0)
+    if eq >= 0 {
+        key = part.substring(0, eq)
+        value = part.substring(eq + 1, part.length() - eq - 1)
+    }
+    pilot dk = akuma_unescape(key, true)
+    if akuma_unescape_ok() and dk == name {
+        pilot dv = akuma_unescape(value, true)
+        if not akuma_unescape_ok() {
+            akuma_query_found[0] = 2
+            give back ""
+        }
+        akuma_query_found[0] = 1
+        give back dv
+    }
+    give back ""
+}
+
+task query_has(o: Offering, name: word) -> bool {
+    pilot v = akuma_query_lookup(o, name)
+    give back akuma_query_found[0] != 0
+}
+
+-- First ?name=value, decoded ('+' is a space). Missing -> fallback.
+task query_word(o: Offering, name: word, fallback: word) -> word {
+    pilot v = akuma_query_lookup(o, name)
+    pilot state = akuma_query_found[0]
+    if state == 2 {
+        akuma_curse_full(o, 400, "bad_query_encoding", name, "in the query isn't valid percent-encoded UTF-8")
+        give back fallback
+    }
+    if state == 0 { give back fallback }
+    give back v
+}
+
+-- ?name=<int>. Missing -> fallback, present but not an int -> 400 curse.
+task query_int(o: Offering, name: word, fallback: int) -> int {
+    if not query_has(o, name) { give back fallback }
+    pilot text = query_word(o, name, "")
+    if cursed(o) { give back fallback }
+    if not akuma_is_int(text) {
+        akuma_curse_full(o, 400, "bad_query_int", name, "in the query should be a whole number")
+        give back fallback
+    }
+    give back text.to_int()
+}
+
+-- First header with this name (case-insensitive), "" if absent.
+-- A live request whose headers weren't copied in asks the server for the
+-- one header instead (a seal reading Origin doesn't copy them all).
+task akuma_header_index(o: Offering, name: word) -> int {
+    give back http_server::request_header_find(o.request, name, 0)
+}
+
+task akuma_header_direct(o: Offering, name: word) -> bool {
+    give back o.h_pairs < 0 and not o.fake and o.request != 0 and not o.dead and name.length() <= 256
+}
+
+task header(o: Offering, name: word) -> word {
+    if akuma_header_direct(o, name) {
+        pilot i = akuma_header_index(o, name)
+        if i < 0 { give back "" }
+        give back http_server::request_header_value(o.request, i)
+    }
+    akuma_headers(o)
+    pilot lower = name.to_lower()
+    pilot pairs = o.h_pairs
+    for each k in 0..array_len(pairs) / 2 {
+        if array_get(pairs, k * 2) == lower { give back array_get(pairs, k * 2 + 1) }
+    }
+    give back ""
+}
+
+task header_has(o: Offering, name: word) -> bool {
+    if akuma_header_direct(o, name) { give back akuma_header_index(o, name) >= 0 }
+    akuma_headers(o)
+    pilot lower = name.to_lower()
+    pilot pairs = o.h_pairs
+    for each k in 0..array_len(pairs) / 2 {
+        if array_get(pairs, k * 2) == lower { give back true }
+    }
+    give back false
+}
+
+-- The body as UTF-8 text. Binary bodies -> 400 curse.
+task body_text(o: Offering) -> word {
+    akuma_body_ready(o)
+    if o.body_state == 2 {
+        akuma_curse_full(o, 400, "binary_body", "", "the body isn't UTF-8 text")
+        give back ""
+    }
+    give back o.extra.body
+}
+
+task body_length(o: Offering) -> int { give back o.body_len }
+
+task akuma_is_json_type(ctype: word) -> bool {
+    pilot lower = ctype.to_lower()
+    pilot mut base = lower
+    for each i in 0..lower.length() {
+        if base == lower and lower.char_at(i) == ";" { base = lower.substring(0, i) }
+    }
+    base = base.trim()
+    if base == "application/json" { give back true }
+    give back base.starts_with("application/") and base.ends_with("+json")
+}
+
+-- The JSON body as a json_document ticket (akuma owns it; don't release it).
+-- Wrong content-type -> 415, broken JSON -> 400. Gives back -1 when cursed.
+task scroll(o: Offering) -> int {
+    if o.extra.json_doc >= 0 { give back o.extra.json_doc }
+    pilot ctype = header(o, "content-type")
+    if not akuma_is_json_type(ctype) {
+        akuma_curse_full(o, 415, "wrong_content_type", "", "expected a JSON body (Content-Type: application/json), " + akuma_got_type(ctype))
+        give back -1
+    }
+    pilot text = body_text(o)
+    if cursed(o) { give back -1 }
+    if text.trim() == "" {
+        akuma_curse_full(o, 400, "bad_json", "", "the body is empty, but JSON was expected")
+        give back -1
+    }
+    pilot doc = json_document::parse(text)
+    if json_document::ok(doc) == 0 {
+        pilot why = json_document::error(doc)
+        pilot at = json_document::error_position(doc)
+        json_document::release(doc)
+        akuma_curse_full(o, 400, "bad_json", "", "the body isn't valid JSON (" + why + " at byte " + word_from_int(at) + ")")
+        give back -1
+    }
+    pilot x = akuma_extra(o)
+    x.json_doc = doc
+    give back doc
+}
+
+task akuma_got_type(ctype: word) -> word {
+    if ctype.trim() == "" { give back "but there was no Content-Type" }
+    give back "not '" + akuma_clip(ctype, 80) + "'"
+}
+
+task akuma_kind_name(kind: int) -> word {
+    if kind == 1 { give back "null" }
+    if kind == 2 { give back "true or false" }
+    if kind == 3 { give back "number" }
+    if kind == 4 { give back "string" }
+    if kind == 5 { give back "list" }
+    if kind == 6 { give back "object" }
+    give back "nothing"
+}
+
+task akuma_a_kind(kind: int) -> word {
+    if kind == 2 or kind == 1 { give back akuma_kind_name(kind) }
+    if kind == 6 { give back "an object" }
+    give back "a " + akuma_kind_name(kind)
+}
+
+-- "is required" / "should be a string, not a number"
+task akuma_kind_complaint(want: int, actual: int) -> word {
+    if actual == 0 { give back "is required" }
+    give back "should be " + akuma_a_kind(want) + ", not " + akuma_a_kind(actual)
+}
+
+-- The node for a top-level key, or -1 (with a 422 curse) when the body isn't
+-- an object or the key is missing / of the wrong kind. Every bad key is
+-- collected, so the client hears about all of them at once.
+task akuma_scroll_node(o: Offering, key: word, kind: int) -> int {
+    pilot doc = scroll(o)
+    if doc < 0 { give back -1 }
+    pilot root = json_document::root(doc)
+    pilot root_kind = json_document::kind(doc, root)
+    if root_kind != 6 {
+        akuma_curse_full(o, 422, "not_object", "", "the JSON body should be an object, not " + akuma_a_kind(root_kind))
+        give back -1
+    }
+    pilot node = json_document::object_get(doc, root, key)
+    pilot actual = json_document::kind(doc, node)
+    if actual != kind {
+        pilot mut why = "wrong_kind"
+        if actual == 0 { why = "missing_field" }
+        akuma_curse_full(o, 422, why, key, akuma_kind_complaint(kind, actual))
+        give back -1
+    }
+    give back node
+}
+
+task scroll_has(o: Offering, key: word) -> bool {
+    pilot doc = scroll(o)
+    if doc < 0 { give back false }
+    pilot root = json_document::root(doc)
+    if json_document::kind(doc, root) != 6 { give back false }
+    pilot node = json_document::object_get(doc, root, key)
+    give back json_document::kind(doc, node) != 0
+}
+
+-- {"key": "text"} -> "text". Strings with NUL bytes are refused (422).
+task scroll_word(o: Offering, key: word) -> word {
+    pilot node = akuma_scroll_node(o, key, 4)
+    if node < 0 { give back "" }
+    pilot mut bytes: ByteBuffer = json_document::string_bytes(o.extra.json_doc, node)
+    pilot n = bytes.length()
+    pilot mut has_nul = false
+    bytes.seek(0)
+    for each i in 0..n {
+        if bytes.read_byte() == 0 { has_nul = true }
+    }
+    pilot mut out = ""
+    if not has_nul { out = bytes.to_word() }
+    bytes.release()
+    if has_nul {
+        akuma_curse_full(o, 422, "nul_in_string", key, "can't contain NUL characters")
+        give back ""
+    }
+    give back out
+}
+
+-- {"key": 42} -> 42. Fractions, exponents and huge numbers -> 422.
+task scroll_int(o: Offering, key: word) -> int {
+    pilot node = akuma_scroll_node(o, key, 3)
+    if node < 0 { give back 0 }
+    pilot text = json_document::number_text(o.extra.json_doc, node)
+    if not akuma_is_int(text) {
+        akuma_curse_full(o, 422, "not_integer", key, "should be a whole number")
+        give back 0
+    }
+    give back text.to_int()
+}
+
+task scroll_bool(o: Offering, key: word) -> bool {
+    pilot node = akuma_scroll_node(o, key, 2)
+    if node < 0 { give back false }
+    give back json_document::bool_value(o.extra.json_doc, node) == 1
+}
+
+-- ── the ritual ─────────────────────────────────────────────────────────
+
+task akuma_builtin_seal(name: word) -> bool {
+    give back name == "log" or name == "log_json" or name == "request_id" or name == "timer" or name == "cors" or name == "body_limit" or name == "rate_limit" or name == "basic_auth" or name == "secure_headers"
+}
+
+task akuma_origin_allowed(o: Offering, origin: word) -> bool {
+    if origin == "" { give back false }
+    pilot origins = o.app.cors_origins
+    for each i in 0..array_len(origins) {
+        if array_get(origins, i) == origin { give back true }
+    }
+    give back false
+}
+
+task akuma_seal_before(o: Offering, name: word) -> void {
+    if name == "request_id" {
+        o.app.served = o.app.served + 1
+        o.request_id = "akuma-" + word_from_int(time::now_ms()) + "-" + word_from_int(o.app.served)
+    } else if name == "body_limit" {
+        if o.body_len > o.app.body_limit {
+            akuma_curse_full(o, 413, "body_too_large", "", "the body is " + word_from_int(o.body_len) + " bytes; the limit is " + word_from_int(o.app.body_limit))
+        }
+    } else if name == "rate_limit" {
+        akuma_rate_limit(o)
+    } else if name == "basic_auth" {
+        if not akuma_basic_ok(o) {
+            akuma_curse_full(o, 401, "unauthorized", "", "")
+            reply_header(o, "WWW-Authenticate", "Basic realm=\"" + o.app.auth_realm + "\", charset=\"UTF-8\"")
+        }
+    } else if name == "cors" {
+        pilot origin = header(o, "origin")
+        if o.method == "OPTIONS" and header_has(o, "access-control-request-method") {
+            if not akuma_origin_allowed(o, origin) {
+                akuma_curse_full(o, 403, "cors_forbidden", "", "this origin isn't allowed to call here")
+                give back
+            }
+            reply_status(o, 204)
+            o.halted = true
+            pilot mut methods = o.extra.allow
+            if methods == "" { methods = "GET, HEAD" }
+            reply_header(o, "Access-Control-Allow-Methods", methods)
+            pilot asked = header(o, "access-control-request-headers")
+            if asked != "" { reply_header(o, "Access-Control-Allow-Headers", asked) }
+            reply_header(o, "Access-Control-Max-Age", "600")
+        }
+    }
+}
+
+task akuma_seal_after(o: Offering, name: word) -> void {
+    if name == "log" {
+        pilot ms = (time::monotonic_ns() - o.started_ns) / 1000000
+        say o.method + " " + o.path + " -> " + word_from_int(o.status) + " (" + word_from_int(ms) + "ms)"
+    } else if name == "log_json" {
+        pilot ms = (time::monotonic_ns() - o.started_ns) / 1000000
+        pilot doc = sigil()
+        pilot root = sigil_root(doc)
+        sigil_word(doc, root, "method", o.method)
+        sigil_word(doc, root, "path", o.path)
+        sigil_int(doc, root, "status", o.status)
+        sigil_int(doc, root, "ms", ms)
+        if o.request_id != "" { sigil_word(doc, root, "request_id", o.request_id) }
+        say sigil_text(doc)
+        json_document::release(doc)
+    } else if name == "secure_headers" {
+        reply_header(o, "X-Content-Type-Options", "nosniff")
+        reply_header(o, "X-Frame-Options", "DENY")
+        reply_header(o, "Referrer-Policy", "no-referrer")
+        reply_header(o, "Cross-Origin-Opener-Policy", "same-origin")
+    } else if name == "request_id" {
+        if o.request_id != "" { reply_header(o, "X-Request-Id", o.request_id) }
+    } else if name == "timer" {
+        pilot ms = (time::monotonic_ns() - o.started_ns) / 1000000
+        reply_header(o, "X-Akuma-Ms", word_from_int(ms))
+    } else if name == "cors" {
+        pilot origin = header(o, "origin")
+        if akuma_origin_allowed(o, origin) {
+            reply_header(o, "Access-Control-Allow-Origin", origin)
+            reply_header(o, "Vary", "Origin")
+        }
+    }
+}
+
+-- Advance to the next step that needs YOUR code. Built-in seals and curses
+-- run inside. False when the ritual is over (then call finish).
+task ritual_next(o: Offering) -> bool {
+    if o.dead { give back false }
+    pilot ph = o.phase
+    -- in_curse is only ever set along with phase 4
+    if ph == 4 {
+        if o.in_curse { o.in_curse = false }
+    }
+    -- the rite just ran (phase 2 until this call moves on): did it answer?
+    if ph == 2 and not o.replied {
+        akuma_curse_full(o, 500, "no_answer", "", akuma_no_answer_text(o))
+    }
+    -- steps: seal 0..ns-1 before, the rite at ns, then seal ns-1..0 after;
+    -- seals outside their seal_only scope are skipped
+    pilot app = o.app
+    pilot seals = app.seals
+    pilot ns = array_len(seals)
+    pilot total = ns + ns + 1
+    pilot first_step = o.step
+    pilot mut step = first_step
+    repeat while step < total {
+        if o.cursed_flag {
+            if akuma_curse_turn(o) {
+                o.step = step
+                give back true
+            }
+        }
+        pilot s = step
+        step += 1
+        if s == ns {
+            -- anything that answered before the rite stops the way in
+            if o.replied { o.halted = true }
+            if not o.halted {
+                pilot rs = o.route_status
+                if rs == 0 {
+                    o.phase = 2
+                    o.step = step
+                    give back true
+                } else if rs == 1 {
+                    akuma_builtin_rite(o)
+                } else if rs == 404 and app.fallback != "" {
+                    o.rite_name = app.fallback
+                    o.phase = 2
+                    o.step = step
+                    give back true
+                } else if rs == 405 {
+                    pilot allow = o.extra.allow
+                    akuma_curse_full(o, 405, "method_not_allowed", "", o.method + " isn't one of: " + allow)
+                    reply_header(o, "Allow", allow)
+                } else {
+                    curse(o, rs)
+                }
+            }
+        } else {
+            pilot mut idx = s
+            if s > ns { idx = total - 1 - s }
+            if akuma_in_scope(o.path, array_get(app.seal_scopes, idx)) {
+                if s < ns {
+                    if o.replied { o.halted = true }
+                    if not o.halted {
+                        o.befores_ran = idx + 1
+                        if akuma_builtin_seal(array_get(seals, idx)) {
+                            akuma_seal_before(o, array_get(seals, idx))
+                        } else {
+                            o.phase = 1
+                            o.step = step
+                            give back true
+                        }
+                    }
+                } else if idx < o.befores_ran {
+                    if akuma_builtin_seal(array_get(seals, idx)) {
+                        akuma_seal_after(o, array_get(seals, idx))
+                    } else {
+                        o.phase = 3
+                        o.step = step
+                        give back true
+                    }
+                }
+            }
+        }
+    }
+    if step != first_step { o.step = step }
+    if o.cursed_flag {
+        if akuma_curse_turn(o) { give back true }
+    }
+    o.phase = 0
+    give back false
+}
+
+-- What the log says when a rite never replied. A kenzoku rite names the
+-- switchboard arm that's missing.
+task akuma_no_answer_text(o: Offering) -> word {
+    pilot name = o.rite_name
+    if akuma_has_char(name, ":") {
+        pilot kin = akuma_before(name, ":")
+        if akuma_kin_bound(o.app, kin) {
+            give back "rite '" + name + "' (kenzoku " + kin + ") never replied. Does your switchboard send '" + kin + "' names to " + kin + "_answer? (when ritual_kin(o) { \"" + kin + "\" -> " + kin + "_answer(o) ... }) If it does, " + kin + " itself didn't answer."
+        }
+    }
+    give back "rite '" + name + "' never replied. Is it in your switchboard?"
+}
+
+-- Hand a fresh curse to the on_curse rite, once.
+task akuma_curse_turn(o: Offering) -> bool {
+    if not o.cursed_flag or o.extra.curse_yielded or o.app.curse_rite == "" { give back false }
+    pilot x = akuma_extra(o)
+    x.curse_yielded = true
+    o.in_curse = true
+    o.phase = 4
+    give back true
+}
+
+-- The seal a before (1) or after (3) phase is at: the step just taken.
+task akuma_seal_at(o: Offering, ph: int) -> int {
+    pilot s = o.step - 1
+    if ph == 1 { give back s }
+    give back array_len(o.app.seals) * 2 - s
+}
+
+-- The seal or rite name your switchboard should run now.
+task ritual_name(o: Offering) -> word {
+    pilot ph = o.phase
+    if ph == 2 { give back o.rite_name }
+    if ph == 1 or ph == 3 { give back array_get(o.app.seals, akuma_seal_at(o, ph)) }
+    if ph == 4 { give back o.app.curse_rite }
+    give back ""
+}
+
+-- "before" / "after" for seals, "rite" for the handler, "curse" for the
+-- on_curse rite.
+task ritual_phase(o: Offering) -> word {
+    pilot ph = o.phase
+    if ph == 1 { give back "before" }
+    if ph == 2 { give back "rite" }
+    if ph == 3 { give back "after" }
+    if ph == 4 { give back "curse" }
+    give back ""
+}
+
+-- Bytes in a word, without trusting char counts.
+task akuma_byte_length(text: word) -> int {
+    pilot mut buf = ByteBuffer::new()
+    buf.write_word(text)
+    pilot n = buf.length()
+    buf.release()
+    give back n
+}
+
+-- Things that would make the server refuse the reply, caught while there's
+-- still time to send a proper 500 instead of a dropped connection.
+task akuma_check_reply(o: Offering) -> void {
+    if o.extra_own {
+        pilot x = o.extra
+        if x.reply_file != "" {
+            -- live offerings read the file in finish and turn a failure into a 500 there
+            if not o.fake { give back }
+            pilot problem = akuma_file_problem(x.reply_file)
+            if problem != "" { akuma_overrule(o, "file_unreadable", "file '" + x.reply_file + "' can't be sent: " + problem) }
+            give back
+        }
+        if x.reply_is_raw {
+            pilot mut rr = x.reply_raw
+            if rr.length() > 1048576 {
+                akuma_overrule(o, "reply_too_large", "the reply is " + word_from_int(rr.length()) + " bytes; the V3.5 server sends at most 1048576")
+            }
+            give back
+        }
+    }
+    if o.reply_body.length() > 262144 {
+        pilot n = akuma_byte_length(o.reply_body)
+        if n > 1048576 {
+            akuma_overrule(o, "reply_too_large", "the reply body is " + word_from_int(n) + " bytes; the V3.5 server sends at most 1048576")
+        }
+    }
+}
+
+task akuma_wants_json(o: Offering) -> bool {
+    if akuma_is_json_type(header(o, "content-type")) { give back true }
+    pilot accept = header(o, "accept")
+    if accept == "" { give back false }
+    pilot items = akuma_split_on(accept, ",")
+    for each i in 0..items.length() {
+        pilot item = items[i].trim()
+        pilot base = akuma_before(item, ";").trim().to_lower()
+        if base.ends_with("json") and not akuma_q_is_zero(akuma_after(item, ";")) { give back true }
+    }
+    give back false
+}
+
+-- Build the curse body the client sees: text or problem+json (RFC 9457).
+task akuma_render_curse(o: Offering) -> void {
+    pilot app = o.app
+    pilot x = o.extra
+    pilot st = x.curse_status_v
+    pilot title = akuma_curse_for(app, st)
+    pilot show = st < 500 and not app.hide_details
+    pilot n = array_len(x.c_fields)
+    pilot mut json = app.curse_style_v == "json"
+    if app.curse_style_v == "auto" { json = akuma_wants_json(o) }
+    if json {
+        pilot doc = sigil()
+        pilot root = sigil_root(doc)
+        sigil_word(doc, root, "type", "about:blank")
+        sigil_word(doc, root, "title", title)
+        sigil_int(doc, root, "status", st)
+        if st >= 500 { sigil_word(doc, root, "reason", "internal") }
+        else { sigil_word(doc, root, "reason", x.curse_reason_v) }
+        if show and x.curse_detail_v != "" { sigil_word(doc, root, "detail", x.curse_detail_v) }
+        if show and n > 0 {
+            pilot errors = sigil_array(doc, root, "errors")
+            for each i in 0..n {
+                pilot item = sigil_push_object(doc, errors)
+                sigil_word(doc, item, "field", array_get(x.c_fields, i))
+                sigil_word(doc, item, "message", array_get(x.c_msgs, i))
+            }
+        }
+        if o.request_id != "" { sigil_word(doc, root, "request_id", o.request_id) }
+        o.reply_body = sigil_text(doc)
+        json_document::release(doc)
+        o.ctype_code = 4
+        give back
+    }
+    pilot mut text = title
+    if show {
+        if n > 0 {
+            for each i in 0..n { text = text + "\n" + akuma_join_detail(array_get(x.c_fields, i), array_get(x.c_msgs, i)) }
+        } else if x.curse_detail_v != "" {
+            text = text + "\n" + x.curse_detail_v
+        }
+    }
+    o.reply_body = text
+    o.ctype_code = 1
+}
+
+-- Called once, from finish.
+task akuma_settle(o: Offering) -> void {
+    if not o.replied {
+        akuma_curse_full(o, 500, "no_answer", "", "nothing answered. Was ritual_next walked to the end?")
+    }
+    akuma_check_reply(o)
+    if o.cursed_flag {
+        if not o.extra.curse_answered { akuma_render_curse(o) }
+    }
+    pilot app = o.app
+    app.total = app.total + 1
+    pilot st = o.status
+    if st >= 500 { app.c5 = app.c5 + 1 }
+    else if st >= 400 { app.c4 = app.c4 + 1 }
+    else if st >= 300 { app.c3 = app.c3 + 1 }
+    else { app.c2 = app.c2 + 1 }
+}
+
+task akuma_count_class(app: Akuma, status: int, delta: int) -> void {
+    if status >= 500 { app.c5 = app.c5 + delta }
+    else if status >= 400 { app.c4 = app.c4 + delta }
+    else if status >= 300 { app.c3 = app.c3 + delta }
+    else { app.c2 = app.c2 + delta }
+}
+
+task akuma_free(o: Offering) -> void {
+    if o.charms >= 0 {
+        array_release(o.charms)
+        o.charms = -1
+    }
+    if o.h_pairs >= 0 { array_release(o.h_pairs) }
+    if o.p_pairs >= 0 { array_release(o.p_pairs) }
+    if o.rh_pairs >= 0 { array_release(o.rh_pairs) }
+    pilot mut raw = o.raw
+    raw.release()
+    if o.extra_own {
+        pilot x = o.extra
+        array_release(x.c_fields)
+        array_release(x.c_msgs)
+        array_release(x.rune_nodes)
+        array_release(x.rune_paths)
+        if x.mp_names >= 0 {
+            array_release(x.mp_names)
+            array_release(x.mp_kinds)
+            array_release(x.mp_files)
+            array_release(x.mp_types)
+            array_release(x.mp_starts)
+            array_release(x.mp_lens)
+        }
+        pilot mut rr = x.reply_raw
+        rr.release()
+        if x.json_doc >= 0 {
+            json_document::release(x.json_doc)
+            x.json_doc = -1
+        }
+    }
+}
+
+task akuma_logs_requests(app: Akuma) -> bool {
+    for each i in 0..array_len(app.seals) {
+        pilot s = array_get(app.seals, i)
+        if s == "log" or s == "log_json" { give back true }
+    }
+    give back false
+}
+
+-- Status line and headers (the body follows in finish).
+task akuma_send_head(o: Offering, request: int) -> void {
+    pilot s = http_server::response_status(request, o.status)
+    pilot code = o.ctype_code
+    if code == 1 {
+        pilot c = http_server::response_header(request, "Content-Type", "text/plain; charset=utf-8")
+    } else if code == 2 {
+        pilot c = http_server::response_header(request, "Content-Type", "text/html; charset=utf-8")
+    } else if code == 3 {
+        pilot c = http_server::response_header(request, "Content-Type", "application/json")
+    } else if code == 4 {
+        pilot c = http_server::response_header(request, "Content-Type", "application/problem+json")
+    } else if code == 5 {
+        pilot c = http_server::response_header(request, "Content-Type", o.extra.ctype)
+    }
+    pilot pairs = o.rh_pairs
+    if pairs >= 0 {
+        for each k in 0..array_len(pairs) / 2 {
+            pilot h = http_server::response_header(request, array_get(pairs, k * 2), array_get(pairs, k * 2 + 1))
+        }
+    }
+}
+
+-- Send the reply and clean up. Live offerings are released here; fakes stay
+-- readable until offering_release. Finishing twice does nothing.
+task finish(o: Offering) -> void {
+    if o.finished { give back }
+    o.finished = true
+    if o.dead {
+        if not o.fake {
+            o.app.dropped = o.app.dropped + 1
+            if akuma_logs_requests(o.app) {
+                say "akuma: dropped a broken request (the server already answered it): " + http_server::request_error(o.request)
+            }
+            http_server::request_release(o.request)
+        }
+        akuma_free(o)
+        give back
+    }
+    -- drain anything the caller didn't walk
+    if not o.replied {
+        pilot ns = array_len(o.app.seals)
+        o.step = ns + ns + 1
+    }
+    akuma_settle(o)
+    if o.fake { give back }
+    if o.rift != 0 {
+        akuma_rift_finish(o)
+        give back
+    }
+    pilot request = o.request
+    pilot mut sent = 0
+    if o.extra_own {
+        pilot x = o.extra
+        if x.reply_file != "" {
+            -- read a file reply first, so a file that vanished turns into a 500
+            pilot read = fs::read_bytes_limit_ticket(x.reply_file, 1048576)
+            if fs::result_ok(read) {
+                pilot mut file_bytes: ByteBuffer = fs::result_bytes(read)
+                akuma_send_head(o, request)
+                sent = http_server::send_bytes(request, file_bytes)
+                file_bytes.release()
+            } else {
+                akuma_count_class(o.app, o.status, -1)
+                akuma_overrule(o, "file_unreadable", "file '" + x.reply_file + "' vanished before it could be sent")
+                akuma_render_curse(o)
+                akuma_count_class(o.app, o.status, 1)
+                akuma_send_head(o, request)
+                sent = http_server::send_text(request, o.reply_body)
+            }
+            fs::result_release(read)
+        } else if x.reply_is_raw {
+            akuma_send_head(o, request)
+            sent = http_server::send_bytes(request, x.reply_raw)
+        } else {
+            akuma_send_head(o, request)
+            sent = http_server::send_text(request, o.reply_body)
+        }
+    } else {
+        akuma_send_head(o, request)
+        sent = http_server::send_text(request, o.reply_body)
+    }
+    if sent == 0 {
+        o.app.send_failures = o.app.send_failures + 1
+        say "akuma: couldn't send the reply to " + o.method + " " + akuma_clip(o.path, 200) + ": " + http_server::request_error(request)
+        -- if nothing went out yet, the client still deserves an answer
+        pilot s2 = http_server::response_status(request, 500)
+        pilot sent2 = http_server::send_text(request, akuma_curse_for(o.app, 500))
+    }
+    http_server::request_release(request)
+    akuma_free(o)
+}
+
+-- finish for a rift offering: either the rite took the socket over (end
+-- the stream politely) or akuma writes the reply itself. Then close.
+task akuma_rift_finish(o: Offering) -> void {
+    pilot sock = o.rift
+    o.rift = 0
+    pilot mode = o.extra.rift_mode
+    if mode == 2 {
+        pilot ended = akuma_wire_send_word(sock, "0\r\n\r\n")
+    } else if mode == 4 {
+        pilot bye = akuma_ws_close_frame(sock, 1000, "")
+    } else if mode < 2 {
+        akuma_rift_reply(o, sock)
+    }
+    -- only an offering with its own extra can be told apart from a lair one
+    if o.extra_own {
+        pilot x = akuma_extra(o)
+        x.rift_mode = 9
+    }
+    tcp::socket_close(sock)
+    akuma_free(o)
+}
+
+task akuma_rift_reply(o: Offering, sock: int) -> void {
+    pilot mut body = ByteBuffer::new()
+    pilot x = o.extra
+    if x.reply_file != "" {
+        pilot read = fs::read_bytes_limit_ticket(x.reply_file, 1048576)
+        if fs::result_ok(read) {
+            body.release()
+            body = fs::result_bytes(read)
+        } else {
+            akuma_count_class(o.app, o.status, -1)
+            akuma_overrule(o, "file_unreadable", "file '" + x.reply_file + "' vanished before it could be sent")
+            akuma_render_curse(o)
+            akuma_count_class(o.app, o.status, 1)
+            body.write_word(o.reply_body)
+        }
+        fs::result_release(read)
+    } else if x.reply_is_raw {
+        pilot mut rr = x.reply_raw
+        body.release()
+        body = rr.slice(0, rr.length())
+    } else {
+        body.write_word(o.reply_body)
+    }
+    pilot bodiless = o.status == 204 or o.status == 304 or o.status < 200
+    pilot mut extra = "Connection: close\r\n"
+    if not bodiless { extra = "Content-Length: " + word_from_int(body.length()) + "\r\n" + extra }
+    pilot mut ctype = akuma_ctype(o)
+    if bodiless { ctype = "" }
+    pilot mut sent = akuma_wire_send_word(sock, akuma_wire_head(o.status, ctype, o.rh_pairs, extra))
+    if sent and not bodiless and o.method != "HEAD" { sent = akuma_wire_send(sock, body) }
+    body.release()
+    if not sent {
+        o.app.send_failures = o.app.send_failures + 1
+        say "akuma: couldn't send the reply to " + o.method + " " + akuma_clip(o.path, 200) + " on the rift"
+    }
+}
+
+task offering_release(o: Offering) -> void {
+    if o.fake { akuma_free(o) }
+}
+
+-- After finish on a fake: what would have gone over the wire.
+task reply_status_of(o: Offering) -> int { give back o.status }
+
+task reply_body_of(o: Offering) -> word {
+    if o.method == "HEAD" { give back "" }
+    pilot x = o.extra
+    if x.reply_is_raw {
+        pilot mut rr = x.reply_raw
+        pilot mut dup = rr.slice(0, rr.length())
+        pilot text = dup.to_word()
+        pilot fine = dup.status() == 0
+        dup.release()
+        if fine { give back text }
+        give back ""
+    }
+    if x.reply_file != "" { give back akuma_file_text(x.reply_file) }
+    give back o.reply_body
+}
+
+-- After finish on a fake: the reply as bytes (yours to release). Works for
+-- text, file and reply_bytes replies.
+task reply_bytes_of(o: Offering) -> ByteBuffer {
+    pilot mut out = ByteBuffer::new()
+    if o.method == "HEAD" { give back out }
+    pilot x = o.extra
+    if x.reply_is_raw {
+        out.release()
+        pilot mut rr = x.reply_raw
+        give back rr.slice(0, rr.length())
+    }
+    if x.reply_file != "" {
+        pilot read = fs::read_bytes_limit_ticket(x.reply_file, 1048576)
+        if fs::result_ok(read) {
+            out.release()
+            out = fs::result_bytes(read)
+        }
+        fs::result_release(read)
+        give back out
+    }
+    out.write_word(o.reply_body)
+    give back out
+}
+
+-- Replace every response header called `name` with one `value` (adds it
+-- when absent). reply_header appends; this doesn't. Same refusals.
+task reply_header_set(o: Offering, name: word, value: word) -> bool {
+    if not akuma_header_ok(name, value) { give back reply_header(o, name, value) }
+    reply_header_remove(o, name)
+    give back reply_header(o, name, value)
+}
+
+-- Drop every response header called `name` (any case). Content-Type can't
+-- be removed, only replaced. Gives back how many went.
+task reply_header_remove(o: Offering, name: word) -> int {
+    pilot lower = name.to_lower()
+    if lower == "content-type" { give back 0 }
+    pilot old = o.rh_pairs
+    if old < 0 { give back 0 }
+    pilot keep = array_new()
+    pilot mut gone = 0
+    for each k in 0..array_len(old) / 2 {
+        if array_get(old, k * 2).to_lower() == lower { gone = gone + 1 }
+        else {
+            array_push(keep, array_get(old, k * 2))
+            array_push(keep, array_get(old, k * 2 + 1))
+        }
+    }
+    array_release(old)
+    o.rh_pairs = keep
+    give back gone
+}
+
+-- Every request header, in the order they came: header_count, then
+-- header_name_at (lowercase) / header_value_at for 0..count. For proxies
+-- and logs.
+task header_count(o: Offering) -> int {
+    akuma_headers(o)
+    give back array_len(o.h_pairs) / 2
+}
+
+task header_name_at(o: Offering, index: int) -> word {
+    akuma_headers(o)
+    if index < 0 or index >= array_len(o.h_pairs) / 2 { give back "" }
+    give back array_get(o.h_pairs, index * 2)
+}
+
+task header_value_at(o: Offering, index: int) -> word {
+    akuma_headers(o)
+    if index < 0 or index >= array_len(o.h_pairs) / 2 { give back "" }
+    give back array_get(o.h_pairs, index * 2 + 1)
+}
+
+task reply_header_of(o: Offering, name: word) -> word {
+    pilot lower = name.to_lower()
+    if lower == "content-type" { give back akuma_ctype(o) }
+    pilot pairs = o.rh_pairs
+    for each k in 0..akuma_alen(pairs) / 2 {
+        if array_get(pairs, k * 2).to_lower() == lower { give back array_get(pairs, k * 2 + 1) }
+    }
+    give back ""
+}
+
+-- ── 0.2: more extractors ──────────────────────────────────────────────
+
+-- Every ?name=value, in order. Bad encoding -> 400 curse (and an empty list).
+task query_all(o: Offering, name: word) -> List<word> {
+    pilot state = array_new()
+    pilot values = akuma_urlencoded_all(o.query, name, state)
+    pilot bad = array_len(state) > 0
+    array_release(state)
+    if bad {
+        akuma_curse_full(o, 400, "bad_query_encoding", name, "in the query isn't valid percent-encoded UTF-8")
+        pilot mut none: List<word> = []
+        give back none
+    }
+    give back values
+}
+
+task akuma_is_multipart(o: Offering) -> bool {
+    give back akuma_media_base(header(o, "content-type")) == "multipart/form-data"
+}
+
+task akuma_form_ready(o: Offering) -> bool {
+    -- keep reading fields after a 422 so every bad field gets reported
+    if cursed(o) and o.extra.curse_status_v != 422 { give back false }
+    if akuma_is_multipart(o) { give back akuma_multipart_ready(o) }
+    pilot ctype = header(o, "content-type")
+    if akuma_media_base(ctype) != "application/x-www-form-urlencoded" {
+        akuma_curse_full(o, 415, "wrong_content_type", "", "expected a form body (Content-Type: application/x-www-form-urlencoded or multipart/form-data), " + akuma_got_type(ctype))
+        give back false
+    }
+    akuma_body_ready(o)
+    if o.body_state == 2 {
+        akuma_curse_full(o, 400, "binary_body", "", "the body isn't UTF-8 text")
+        give back false
+    }
+    give back true
+}
+
+task akuma_form_values(o: Offering, name: word) -> List<word> {
+    pilot mut none: List<word> = []
+    if not akuma_form_ready(o) { give back none }
+    if akuma_is_multipart(o) {
+        pilot mut out: List<word> = []
+        for each i in 0..array_len(o.extra.mp_names) {
+            if array_get(o.extra.mp_names, i) == name and array_get(o.extra.mp_kinds, i) == "field" {
+                pilot mut raw = o.raw
+                pilot mut part = raw.slice(array_get(o.extra.mp_starts, i).to_int(), array_get(o.extra.mp_lens, i).to_int())
+                pilot text = part.to_word()
+                pilot fine = part.status() == 0
+                part.release()
+                if not fine {
+                    akuma_curse_full(o, 400, "bad_form_encoding", name, "in the form isn't UTF-8 text")
+                    give back none
+                }
+                out.push(text)
+            }
+        }
+        give back out
+    }
+    pilot state = array_new()
+    akuma_body_ready(o)
+    pilot values = akuma_urlencoded_all(o.extra.body, name, state)
+    pilot bad = array_len(state) > 0
+    array_release(state)
+    if bad {
+        akuma_curse_full(o, 400, "bad_form_encoding", name, "in the form isn't valid percent-encoded UTF-8")
+        give back none
+    }
+    give back values
+}
+
+-- ── 0.6: uploads ──────────────────────────────────────────────────────
+
+-- Parse a multipart/form-data body once. Wrong type -> 415, broken -> 400.
+task akuma_multipart_ready(o: Offering) -> bool {
+    if o.extra.mp_state == 1 { give back true }
+    if o.extra.mp_state == 2 { give back false }
+    pilot x = akuma_extra(o)
+    pilot ctype = header(o, "content-type")
+    if akuma_media_base(ctype) != "multipart/form-data" {
+        x.mp_state = 2
+        akuma_curse_full(o, 415, "wrong_content_type", "", "expected an upload (Content-Type: multipart/form-data), " + akuma_got_type(ctype))
+        give back false
+    }
+    pilot found = array_new()
+    pilot boundary = akuma_header_param(ctype, "boundary", found)
+    array_release(found)
+    -- the part tables exist only for requests that parse an upload
+    x.mp_names = array_new()
+    x.mp_kinds = array_new()
+    x.mp_files = array_new()
+    x.mp_types = array_new()
+    x.mp_starts = array_new()
+    x.mp_lens = array_new()
+    pilot problem = akuma_multipart_parse(o.raw, boundary, x.mp_names, x.mp_kinds, x.mp_files, x.mp_types, x.mp_starts, x.mp_lens)
+    if problem != "" {
+        x.mp_state = 2
+        akuma_curse_full(o, 400, "bad_multipart", "", problem)
+        give back false
+    }
+    x.mp_state = 1
+    give back true
+}
+
+-- The part index of the nth (0-based) uploaded file called `field`, or -1.
+task akuma_upload_index(o: Offering, field: word, nth: int) -> int {
+    if not akuma_multipart_ready(o) { give back -1 }
+    pilot mut seen = 0
+    for each i in 0..array_len(o.extra.mp_names) {
+        if array_get(o.extra.mp_names, i) == field and array_get(o.extra.mp_kinds, i) == "file" {
+            if seen == nth { give back i }
+            seen += 1
+        }
+    }
+    give back -1
+}
+
+task akuma_part_bytes(o: Offering, i: int) -> ByteBuffer {
+    if i < 0 { give back ByteBuffer::new() }
+    pilot mut raw = o.raw
+    give back raw.slice(array_get(o.extra.mp_starts, i).to_int(), array_get(o.extra.mp_lens, i).to_int())
+}
+
+-- Was a file uploaded as `field`? (A file input left empty doesn't count.)
+task upload_has(o: Offering, field: word) -> bool { give back akuma_upload_index(o, field, 0) >= 0 }
+
+-- How many files came in as `field` (<input type=file multiple>).
+task upload_count(o: Offering, field: word) -> int {
+    if not akuma_multipart_ready(o) { give back 0 }
+    pilot mut n = 0
+    for each i in 0..array_len(o.extra.mp_names) {
+        if array_get(o.extra.mp_names, i) == field and array_get(o.extra.mp_kinds, i) == "file" { n += 1 }
+    }
+    give back n
+}
+
+-- The uploaded file's bytes (yours to release). Missing -> empty buffer.
+task upload_bytes(o: Offering, field: word) -> ByteBuffer { give back akuma_part_bytes(o, akuma_upload_index(o, field, 0)) }
+
+-- Same, but missing -> 422 (collected with the other field errors).
+task upload_must(o: Offering, field: word) -> ByteBuffer {
+    pilot i = akuma_upload_index(o, field, 0)
+    if i < 0 and o.extra.mp_state == 1 { akuma_curse_full(o, 422, "missing_field", field, "is required (as a file upload)") }
+    give back akuma_part_bytes(o, i)
+}
+
+task upload_bytes_at(o: Offering, field: word, nth: int) -> ByteBuffer { give back akuma_part_bytes(o, akuma_upload_index(o, field, nth)) }
+
+-- The filename exactly as the client sent it. Never use it as a path.
+task upload_filename(o: Offering, field: word) -> word { give back upload_filename_at(o, field, 0) }
+
+task upload_filename_at(o: Offering, field: word, nth: int) -> word {
+    pilot i = akuma_upload_index(o, field, nth)
+    if i < 0 { give back "" }
+    give back array_get(o.extra.mp_files, i)
+}
+
+-- The filename with directories, control and reserved characters and leading
+-- dots removed ("upload" when nothing is left). Still check it before use.
+task upload_safe_filename(o: Offering, field: word) -> word {
+    give back akuma_safe_filename(upload_filename(o, field))
+}
+
+-- The Content-Type the client claimed (application/octet-stream if none).
+-- Clients lie: sniff the bytes (kagami's glimpse_bytes does) before trusting it.
+task upload_type(o: Offering, field: word) -> word { give back upload_type_at(o, field, 0) }
+
+task upload_type_at(o: Offering, field: word, nth: int) -> word {
+    pilot i = akuma_upload_index(o, field, nth)
+    if i < 0 { give back "" }
+    give back array_get(o.extra.mp_types, i)
+}
+
+-- Size in bytes, -1 when there's no such upload.
+task upload_size(o: Offering, field: word) -> int {
+    pilot i = akuma_upload_index(o, field, 0)
+    if i < 0 { give back -1 }
+    give back array_get(o.extra.mp_lens, i).to_int()
+}
+
+-- The raw request body as bytes (yours to release): for PUT /avatar with
+-- Content-Type: image/png and friends.
+task body_bytes(o: Offering) -> ByteBuffer {
+    pilot mut raw = o.raw
+    give back raw.slice(0, raw.length())
+}
+
+-- The body as bytes, but only when its Content-Type starts with `prefix`
+-- ("image/", "application/zip"). Otherwise 415, and an empty buffer.
+-- An empty body -> 400.
+task body_bytes_of_type(o: Offering, prefix: word) -> ByteBuffer {
+    pilot ctype = header(o, "content-type")
+    if not akuma_media_base(ctype).starts_with(prefix.to_lower()) {
+        akuma_curse_full(o, 415, "wrong_content_type", "", "expected a Content-Type starting with '" + prefix + "', " + akuma_got_type(ctype))
+        give back ByteBuffer::new()
+    }
+    if o.body_len == 0 {
+        akuma_curse_full(o, 400, "empty_body", "", "the body is empty")
+        give back ByteBuffer::new()
+    }
+    give back body_bytes(o)
+}
+
+-- An HTML form field (urlencoded or multipart). Missing -> fallback.
+-- Wrong content type -> 415, bad encoding -> 400.
+task form_word(o: Offering, name: word, fallback: word) -> word {
+    pilot values = akuma_form_values(o, name)
+    if values.length() == 0 { give back fallback }
+    give back values[0]
+}
+
+task form_has(o: Offering, name: word) -> bool {
+    give back akuma_form_values(o, name).length() > 0
+}
+
+-- Missing -> fallback, present but not an int -> 422 curse.
+task form_int(o: Offering, name: word, fallback: int) -> int {
+    pilot values = akuma_form_values(o, name)
+    if values.length() == 0 { give back fallback }
+    if not akuma_is_int(values[0]) {
+        akuma_curse_full(o, 422, "not_integer", name, "should be a whole number")
+        give back fallback
+    }
+    give back values[0].to_int()
+}
+
+task form_all(o: Offering, name: word) -> List<word> { give back akuma_form_values(o, name) }
+
+-- ── required values ───────────────────────────────────────────────────
+-- The *_must extractors curse when the value is missing, naming it.
+
+-- ?name=... that has to be there. Missing -> 400.
+task query_must(o: Offering, name: word) -> word {
+    if not query_has(o, name) {
+        akuma_curse_full(o, 400, "missing_query", name, "is required in the query")
+        give back ""
+    }
+    give back query_word(o, name, "")
+}
+
+task query_must_int(o: Offering, name: word) -> int {
+    if not query_has(o, name) {
+        akuma_curse_full(o, 400, "missing_query", name, "is required in the query")
+        give back 0
+    }
+    give back query_int(o, name, 0)
+}
+
+-- A form field that has to be there. Missing -> 422 (collected with the rest).
+task form_must(o: Offering, name: word) -> word {
+    pilot values = akuma_form_values(o, name)
+    if values.length() == 0 {
+        if akuma_form_ready(o) { akuma_curse_full(o, 422, "missing_field", name, "is required") }
+        give back ""
+    }
+    give back values[0]
+}
+
+task form_must_int(o: Offering, name: word) -> int {
+    pilot values = akuma_form_values(o, name)
+    if values.length() == 0 {
+        if akuma_form_ready(o) { akuma_curse_full(o, 422, "missing_field", name, "is required") }
+        give back 0
+    }
+    if not akuma_is_int(values[0]) {
+        akuma_curse_full(o, 422, "not_integer", name, "should be a whole number")
+        give back 0
+    }
+    give back values[0].to_int()
+}
+
+-- A request header that has to be there. Missing -> 400.
+task header_must(o: Offering, name: word) -> word {
+    if not header_has(o, name) {
+        akuma_curse_full(o, 400, "missing_header", name.to_lower(), "header is required")
+        give back ""
+    }
+    give back header(o, name)
+}
+
+-- A request cookie by name ("" when absent). Values are given back raw.
+task cookie(o: Offering, name: word) -> word {
+    akuma_headers(o)
+    pilot found = array_new()
+    pilot pairs = o.h_pairs
+    for each k in 0..array_len(pairs) / 2 {
+        if array_get(pairs, k * 2) == "cookie" and array_len(found) == 0 {
+            pilot v = akuma_cookie_in(array_get(pairs, k * 2 + 1), name, found)
+            if array_len(found) > 0 {
+                array_release(found)
+                give back v
+            }
+        }
+    }
+    array_release(found)
+    give back ""
+}
+
+task cookie_has(o: Offering, name: word) -> bool {
+    akuma_headers(o)
+    pilot found = array_new()
+    pilot pairs = o.h_pairs
+    for each k in 0..array_len(pairs) / 2 {
+        if array_get(pairs, k * 2) == "cookie" {
+            pilot v = akuma_cookie_in(array_get(pairs, k * 2 + 1), name, found)
+        }
+    }
+    pilot out = array_len(found) > 0
+    array_release(found)
+    give back out
+}
+
+-- A cookie that has to be there. Missing -> 400.
+task cookie_must(o: Offering, name: word) -> word {
+    if not cookie_has(o, name) {
+        akuma_curse_full(o, 400, "missing_cookie", name, "cookie is required")
+        give back ""
+    }
+    give back cookie(o, name)
+}
+
+-- Set-Cookie. attrs "" means "Path=/; HttpOnly; SameSite=Lax".
+-- Refuses names that aren't tokens and values with spaces, quotes, ; , or \.
+task reply_cookie(o: Offering, name: word, value: word, attrs: word) -> bool {
+    if name == "" { give back false }
+    for each i in 0..name.length() {
+        pilot ch = name.char_at(i)
+        if ch == "=" or ch == ";" or ch == "," or ch == " " { give back false }
+    }
+    if value != "" and not akuma_is_cookie_value(value) { give back false }
+    pilot mut extra = attrs
+    if extra == "" { extra = "Path=/; HttpOnly; SameSite=Lax" }
+    give back reply_header(o, "Set-Cookie", name + "=" + value + "; " + extra)
+}
+
+task clear_cookie(o: Offering, name: word) -> bool {
+    give back reply_cookie(o, name, "", "Path=/; Max-Age=0")
+}
+
+task akuma_q_is_zero(params: word) -> bool {
+    pilot parts = akuma_split_on(params, ";")
+    for each i in 0..parts.length() {
+        pilot p = parts[i].trim().to_lower()
+        if p == "q=0" or p == "q=0.0" or p == "q=0.00" or p == "q=0.000" { give back true }
+    }
+    give back false
+}
+
+-- Does the Accept header allow `mime`? No Accept header = yes.
+task accepts(o: Offering, mime: word) -> bool {
+    pilot accept = header(o, "accept")
+    if accept.trim() == "" { give back true }
+    pilot want = mime.to_lower()
+    pilot want_type = akuma_before(want, "/")
+    pilot items = akuma_split_on(accept, ",")
+    for each i in 0..items.length() {
+        pilot item = items[i].trim()
+        pilot base = akuma_before(item, ";").trim().to_lower()
+        if not akuma_q_is_zero(akuma_after(item, ";")) {
+            if base == want or base == "*/*" or base == want_type + "/*" { give back true }
+        }
+    }
+    give back false
+}
+
+-- ── runes: walk nested JSON ───────────────────────────────────────────
+-- A rune is a node in the JSON body. A wrong turn -> 422 curse naming the
+-- path ("pilots[2].name should be a string, not a number"). Later rune calls
+-- keep checking their own fields, so the client hears about every bad field;
+-- check cursed(o) once at the end.
+
+task rune_root(o: Offering) -> int {
+    pilot doc = scroll(o)
+    if doc < 0 { give back -1 }
+    give back json_document::root(doc)
+}
+
+task akuma_rune_ok(o: Offering, node: int) -> bool {
+    if node < 0 or o.extra.json_doc < 0 { give back false }
+    give back not cursed(o) or o.extra.curse_status_v == 422
+}
+
+-- Where a rune sits in the body: "" for the root, "pilot.name", "list[2]".
+task akuma_rune_path(o: Offering, node: int) -> word {
+    pilot key = word_from_int(node)
+    pilot x = o.extra
+    for each i in 0..array_len(x.rune_nodes) {
+        if array_get(x.rune_nodes, i) == key { give back array_get(x.rune_paths, i) }
+    }
+    give back ""
+}
+
+task akuma_rune_note(o: Offering, node: int, path: word) -> void {
+    if node < 0 { give back }
+    pilot x = akuma_extra(o)
+    array_push(x.rune_nodes, word_from_int(node))
+    array_push(x.rune_paths, path)
+}
+
+-- A curse about a rune: field errors when we know the path, a body error at the root.
+task akuma_rune_curse(o: Offering, node: int, reason: word, message: word) -> void {
+    pilot path = akuma_rune_path(o, node)
+    if path == "" { akuma_curse_full(o, 422, reason, "", "the JSON body " + message) }
+    else { akuma_curse_full(o, 422, reason, path, message) }
+}
+
+task rune_kind(o: Offering, node: int) -> word {
+    if not akuma_rune_ok(o, node) { give back "missing" }
+    pilot k = json_document::kind(o.extra.json_doc, node)
+    if k == 1 { give back "null" }
+    if k == 2 { give back "bool" }
+    if k == 3 { give back "number" }
+    if k == 4 { give back "string" }
+    if k == 5 { give back "list" }
+    if k == 6 { give back "object" }
+    give back "missing"
+}
+
+task akuma_rune_expect(o: Offering, node: int, kind: int) -> bool {
+    if not akuma_rune_ok(o, node) { give back false }
+    pilot actual = json_document::kind(o.extra.json_doc, node)
+    if actual != kind {
+        akuma_rune_curse(o, node, "wrong_kind", akuma_kind_complaint(kind, actual))
+        give back false
+    }
+    give back true
+}
+
+-- Field of an object rune (must exist).
+task rune_get(o: Offering, node: int, key: word) -> int {
+    if not akuma_rune_expect(o, node, 6) { give back -1 }
+    pilot parent = akuma_rune_path(o, node)
+    pilot mut path = key
+    if parent != "" { path = parent + "." + key }
+    pilot child = json_document::object_get(o.extra.json_doc, node, key)
+    if json_document::kind(o.extra.json_doc, child) == 0 {
+        akuma_curse_full(o, 422, "missing_field", path, "is required")
+        give back -1
+    }
+    akuma_rune_note(o, child, path)
+    give back child
+}
+
+task rune_has(o: Offering, node: int, key: word) -> bool {
+    if not akuma_rune_ok(o, node) { give back false }
+    if json_document::kind(o.extra.json_doc, node) != 6 { give back false }
+    give back json_document::kind(o.extra.json_doc, json_document::object_get(o.extra.json_doc, node, key)) != 0
+}
+
+-- Items in a list rune (or keys in an object rune).
+task rune_count(o: Offering, node: int) -> int {
+    if not akuma_rune_ok(o, node) { give back 0 }
+    pilot k = json_document::kind(o.extra.json_doc, node)
+    if k != 5 and k != 6 {
+        akuma_rune_curse(o, node, "wrong_kind", "should be a list or an object, not " + akuma_a_kind(k))
+        give back 0
+    }
+    give back json_document::count(o.extra.json_doc, node)
+}
+
+task rune_at(o: Offering, node: int, index: int) -> int {
+    if not akuma_rune_expect(o, node, 5) { give back -1 }
+    pilot path = akuma_rune_path(o, node) + "[" + word_from_int(index) + "]"
+    pilot n = json_document::count(o.extra.json_doc, node)
+    if index < 0 or index >= n {
+        akuma_curse_full(o, 422, "out_of_range", path, "doesn't exist (the list has " + word_from_int(n) + " items)")
+        give back -1
+    }
+    pilot child = json_document::array_get(o.extra.json_doc, node, index)
+    akuma_rune_note(o, child, path)
+    give back child
+}
+
+task rune_word(o: Offering, node: int) -> word {
+    if not akuma_rune_expect(o, node, 4) { give back "" }
+    pilot mut bytes: ByteBuffer = json_document::string_bytes(o.extra.json_doc, node)
+    pilot n = bytes.length()
+    pilot mut has_nul = false
+    bytes.seek(0)
+    for each i in 0..n {
+        if bytes.read_byte() == 0 { has_nul = true }
+    }
+    pilot mut out = ""
+    if not has_nul { out = bytes.to_word() }
+    bytes.release()
+    if has_nul {
+        akuma_rune_curse(o, node, "nul_in_string", "can't contain NUL characters")
+        give back ""
+    }
+    give back out
+}
+
+task rune_int(o: Offering, node: int) -> int {
+    if not akuma_rune_expect(o, node, 3) { give back 0 }
+    pilot text = json_document::number_text(o.extra.json_doc, node)
+    if not akuma_is_int(text) {
+        akuma_rune_curse(o, node, "not_integer", "should be a whole number")
+        give back 0
+    }
+    give back text.to_int()
+}
+
+task rune_bool(o: Offering, node: int) -> bool {
+    if not akuma_rune_expect(o, node, 2) { give back false }
+    give back json_document::bool_value(o.extra.json_doc, node) == 1
+}
+
+-- Object rune fields in one go.
+task scroll_object(o: Offering, key: word) -> int {
+    pilot node = rune_get(o, rune_root(o), key)
+    if node >= 0 and not akuma_rune_expect(o, node, 6) { give back -1 }
+    give back node
+}
+
+task scroll_list(o: Offering, key: word) -> int {
+    pilot node = rune_get(o, rune_root(o), key)
+    if node >= 0 and not akuma_rune_expect(o, node, 5) { give back -1 }
+    give back node
+}
+
+-- ── 0.3: files and templates ──────────────────────────────────────────
+
+task akuma_file_text(path: word) -> word {
+    pilot read = fs::read_bytes_limit_ticket(path, 1048576)
+    pilot mut out = ""
+    if fs::result_ok(read) {
+        pilot bytes: ByteBuffer = fs::result_bytes(read)
+        out = bytes.to_word()
+        bytes.release()
+    }
+    fs::result_release(read)
+    give back out
+}
+
+-- The ETag for a file served by this app: cached when static_cache is on.
+task akuma_app_etag(app: Akuma, path: word) -> word {
+    if not app.static_cache_on { give back akuma_file_etag(path) }
+    for each i in 0..array_len(app.etag_paths) {
+        if array_get(app.etag_paths, i) == path { give back array_get(app.etag_tags, i) }
+    }
+    pilot tag = akuma_file_etag(path)
+    -- A cache that can grow without bound is a memory leak with extra steps:
+    -- past 8192 files, stop remembering new ones.
+    if array_len(app.etag_paths) < 8192 {
+        array_push(app.etag_paths, path)
+        array_push(app.etag_tags, tag)
+    }
+    give back tag
+}
+
+-- Does an Accept-Encoding value allow `coding`? q=0 refuses; an explicit
+-- entry beats "*". No header at all means identity only (we never assume).
+task akuma_accepts_coding(value: word, coding: word) -> bool {
+    pilot text = value.to_lower()
+    pilot mut named = -1
+    pilot mut star = -1
+    pilot parts = akuma_split_on(text, ",")
+    for each i in 0..parts.length() {
+        pilot item = parts[i].trim()
+        pilot mut name = item
+        pilot mut allowed = 1
+        if akuma_has_char(item, ";") {
+            name = akuma_before(item, ";").trim()
+            pilot params = akuma_split_on(akuma_after(item, ";"), ";")
+            for each k in 0..params.length() {
+                pilot param = params[k].trim()
+                if param.starts_with("q=") {
+                    allowed = 0
+                    pilot q = param.substring(2, param.length() - 2)
+                    for each c in 0..q.length() {
+                        if "123456789".contains(q.char_at(c)) { allowed = 1 }
+                    }
+                }
+            }
+        }
+        if name == coding { named = allowed }
+        if name == "*" { star = allowed }
+    }
+    if named >= 0 { give back named == 1 }
+    give back star == 1
+}
+
+-- "" when unreadable (missing, a directory, or over 1 MiB).
+task akuma_file_etag(path: word) -> word {
+    pilot read = fs::read_bytes_limit_ticket(path, 1048576)
+    pilot mut tag = ""
+    if fs::result_ok(read) {
+        pilot bytes: ByteBuffer = fs::result_bytes(read)
+        pilot digest = fs::sha256_bytes(bytes)
+        bytes.release()
+        if digest.length() >= 32 { tag = "\"" + digest.substring(0, 32) + "\"" }
+        else { tag = "\"" + digest + "\"" }
+    }
+    fs::result_release(read)
+    give back tag
+}
+
+task akuma_etag_matches(o: Offering, tag: word) -> bool {
+    pilot inm = header(o, "if-none-match")
+    if inm == "" { give back false }
+    if inm.trim() == "*" { give back true }
+    pilot items = akuma_split_on(inm, ",")
+    for each i in 0..items.length() {
+        pilot mut item = items[i].trim()
+        if item.starts_with("W/") { item = item.substring(2, item.length() - 2) }
+        if item == tag { give back true }
+    }
+    give back false
+}
+
+-- Reply with a file from disk (up to 1 MiB), with its MIME type and an ETag.
+-- `path` is used as-is: never build it from request input yourself, use
+-- rite_static for that. Missing (or a directory) -> 404; too big or
+-- unreadable -> 500 with the reason in the log.
+task reply_file(o: Offering, path: word) -> void {
+    pilot app = o.app
+    pilot mut send = path
+    pilot mut tag = akuma_app_etag(app, path)
+    pilot mut packed = false
+    if tag != "" and app.static_gzip_on {
+        pilot gz_tag = akuma_app_etag(app, path + ".gz")
+        if gz_tag != "" {
+            reply_header(o, "Vary", "Accept-Encoding")
+            if akuma_accepts_coding(header(o, "accept-encoding"), "gzip") {
+                send = path + ".gz"
+                tag = gz_tag.substring(0, gz_tag.length() - 1) + "-gz\""
+                packed = true
+            }
+        }
+    }
+    if tag == "" {
+        pilot problem = akuma_file_problem(path)
+        if problem == "it's missing" or problem == "it's a directory" {
+            akuma_curse_full(o, 404, "file_missing", "", "")
+        } else {
+            akuma_curse_full(o, 500, "file_unreadable", "", "file '" + path + "' can't be sent: " + problem)
+        }
+        give back
+    }
+    if akuma_etag_matches(o, tag) {
+        reply_status(o, 304)
+        reply_header(o, "ETag", tag)
+        give back
+    }
+    akuma_say_reply(o, 200, akuma_mime_for(path), "")
+    pilot x = akuma_extra(o)
+    x.reply_file = send
+    if packed { reply_header(o, "Content-Encoding", "gzip") }
+    reply_header(o, "ETag", tag)
+    reply_header(o, "Cache-Control", "no-cache")
+}
+
+-- The file a reply will send ("" when it isn't a file). With static_gzip
+-- this is the .gz sibling when that's what goes out. Handy in a seal's
+-- "after" phase, e.g. to set Cache-Control by extension.
+task reply_file_of(o: Offering) -> word { give back o.extra.reply_file }
+
+-- Why a file can't be sent ("" when it can).
+task akuma_file_problem(path: word) -> word {
+    pilot read = fs::read_bytes_limit_ticket(path, 1048576)
+    pilot readable = fs::result_ok(read)
+    fs::result_release(read)
+    if readable { give back "" }
+    pilot st = fs::stat_checked(path)
+    pilot mut out = "it's missing"
+    if fs::result_ok(st) {
+        pilot kind = fs::result_kind(st)
+        pilot size = fs::result_size(st)
+        if kind == 2 { out = "it's a directory" }
+        else if kind == 1 and size > 1048576 { out = "it's " + word_from_int(size) + " bytes; the V3.5 server sends at most 1048576" }
+        else { out = "it can't be read" }
+    }
+    fs::result_release(st)
+    give back out
+}
+
+-- Render a template as HTML and release it. A template from omen_file whose
+-- file was missing -> 500 (logged with the path).
+task reply_omen(o: Offering, status: int, m: Omen) -> void {
+    if m.missing {
+        pilot source = m.source
+        omen_release(m)
+        akuma_curse_full(o, 500, "template_missing", "", "template file '" + source + "' wasn't found")
+        give back
+    }
+    pilot html = omen_render(m)
+    omen_release(m)
+    reply_html(o, status, html)
+}
+
+task akuma_safe_segment(seg: word) -> bool {
+    if seg == "" or seg == "." or seg == ".." { give back false }
+    if seg.starts_with(".") { give back false }
+    if seg.contains("\\") or seg.contains(":") or seg.contains("/") { give back false }
+    give back true
+}
+
+task akuma_serve_static(o: Offering, idx: int) -> void {
+    pilot app = o.app
+    pilot dir = array_get(app.static_dirs, idx)
+    pilot spa = array_get(app.static_spa, idx) == "1"
+    pilot mut exts = ""
+    if app.static_clean_on { exts = "html" }
+    pilot target = akuma_divine(app, dir, akuma_param_raw(o, "akuma_file"), exts, spa)
+    if target == "" {
+        akuma_curse_full(o, 404, "file_missing", "", "")
+        give back
+    }
+    reply_file(o, target)
+}
+
+-- Is `path` a regular file? With static_cache on, the remembered ETag
+-- answers (missing files are remembered too); otherwise one stat.
+task akuma_is_file(app: Akuma, path: word) -> bool {
+    if app.static_cache_on { give back akuma_app_etag(app, path) != "" }
+    pilot st = fs::stat_checked(path)
+    pilot mut regular = false
+    if fs::result_ok(st) { regular = fs::result_kind(st) == 1 }
+    fs::result_release(st)
+    give back regular
+}
+
+-- Decode and check a raw request path piece ("docs/a%20b.html") one
+-- segment at a time. Gives back the relative path ("" or ending in "/" for
+-- a folder) or "?" when any segment is unsafe: "..", ".", empty, dotfiles,
+-- backslashes, ":" and bad encodings.
+task akuma_safe_rel(raw: word) -> word {
+    if raw == "" { give back "" }
+    pilot segs = akuma_split_on(raw, "/")
+    pilot n = segs.length()
+    pilot mut rel = ""
+    for each i in 0..n {
+        pilot piece = segs[i]
+        if not (piece == "" and i == n - 1) {
+            if not akuma_decode_ok(piece, false) { give back "?" }
+            pilot seg = akuma_decode(piece, false)
+            if not akuma_safe_segment(seg) { give back "?" }
+            rel = rel + seg
+            if i < n - 1 { rel = rel + "/" }
+        }
+    }
+    give back rel
+}
+
+-- First of folder/index.html, folder/index.<ext>... that is a file, or "".
+task akuma_divine_index(app: Akuma, folder: word, kinds: List<word>) -> word {
+    if akuma_is_file(app, folder + "index.html") { give back folder + "index.html" }
+    for each i in 0..kinds.length() {
+        if akuma_is_file(app, folder + "index." + kinds[i]) { give back folder + "index." + kinds[i] }
+    }
+    give back ""
+}
+
+-- "html, .md" -> ["html", "md"]
+task akuma_ext_list(exts: word) -> List<word> {
+    pilot mut out: List<word> = []
+    if exts == "" { give back out }
+    pilot parts = akuma_split_on(exts, ",")
+    for each i in 0..parts.length() {
+        pilot mut e = parts[i].trim()
+        if e.starts_with(".") { e = e.substring(1, e.length() - 1) }
+        if e != "" and akuma_safe_segment(e) { out.push(e) }
+    }
+    give back out
+}
+
+-- The resolver behind rite_static, rite_spa and divine_file.
+task akuma_divine(app: Akuma, dir: word, raw: word, exts: word, spa: bool) -> word {
+    pilot rel = akuma_safe_rel(raw)
+    if rel == "?" { give back "" }
+    pilot mut base = dir
+    if base.length() > 1 and base.ends_with("/") { base = base.substring(0, base.length() - 1) }
+    pilot kinds = akuma_ext_list(exts)
+    if rel == "" or rel.ends_with("/") {
+        pilot found = akuma_divine_index(app, base + "/" + rel, kinds)
+        if found != "" or not spa { give back found }
+    } else {
+        pilot target = base + "/" + rel
+        if akuma_is_file(app, target) { give back target }
+        pilot bare = not akuma_has_char(akuma_last_segment(rel), ".")
+        if bare {
+            for each i in 0..kinds.length() {
+                if akuma_is_file(app, target + "." + kinds[i]) { give back target + "." + kinds[i] }
+            }
+        }
+        pilot found = akuma_divine_index(app, target + "/", kinds)
+        if found != "" { give back found }
+        if not spa or not bare { give back "" }
+    }
+    if akuma_is_file(app, base + "/index.html") { give back base + "/index.html" }
+    give back ""
+}
+
+-- Find the file a request asks for inside `dir`, with rite_static's
+-- safety checks, and give back its path ("" when there's none: you decide
+-- what to answer). The request path is the rite's last capture (your
+-- `*rest`), or the whole path when the rite has none (wander, "/").
+-- `exts` ("html,md") lets /about find about.html or about.md, and a folder
+-- find index.<ext>. Files are looked up on every request, so new ones show
+-- up without a restart (unless static_cache is on).
+-- `dir` must be a folder of public files: "", "." and "./" are refused
+-- with a logged 500, because they would serve your source and config.
+task divine_file(o: Offering, dir: word, exts: word) -> word {
+    if dir == "" or dir == "." or dir == "./" {
+        fail(o, "divine_file won't serve '" + dir + "': that's where the server runs (source, config, secrets). Put public files in their own folder")
+        give back ""
+    }
+    pilot mut raw = ""
+    pilot n = akuma_alen(o.p_pairs)
+    if n > 0 { raw = array_get(o.p_pairs, n - 1) }
+    else {
+        raw = o.path
+        if raw.starts_with("/") { raw = raw.substring(1, raw.length() - 1) }
+    }
+    give back akuma_divine(o.app, dir, raw, exts, false)
+}
+
+task akuma_last_segment(rel: word) -> word {
+    pilot parts = akuma_split_on(rel, "/")
+    if parts.length() == 0 { give back "" }
+    give back parts[parts.length() - 1]
+}
+
+-- ── 0.4: seals that need state ────────────────────────────────────────
+
+task akuma_rate_limit(o: Offering) -> void {
+    pilot app = o.app
+    pilot now = time::now_ms()
+    pilot mut key = "*"
+    if app.rl_header != "" { key = "h:" + header(o, app.rl_header) }
+    pilot mut idx = -1
+    for each i in 0..array_len(app.rl_keys) {
+        if array_get(app.rl_keys, i) == key { idx = i }
+    }
+    if idx < 0 {
+        if array_len(app.rl_keys) >= 4096 {
+            -- forget windows that already ended, then fall back to one shared bucket
+            pilot keys = array_new()
+            pilot counts = array_new()
+            pilot starts = array_new()
+            for each i in 0..array_len(app.rl_keys) {
+                if now - array_get(app.rl_starts, i).to_int() < app.rl_window_ms {
+                    array_push(keys, array_get(app.rl_keys, i))
+                    array_push(counts, array_get(app.rl_counts, i))
+                    array_push(starts, array_get(app.rl_starts, i))
+                }
+            }
+            array_release(app.rl_keys)
+            array_release(app.rl_counts)
+            array_release(app.rl_starts)
+            app.rl_keys = keys
+            app.rl_counts = counts
+            app.rl_starts = starts
+            if array_len(app.rl_keys) >= 4096 { key = "overflow" }
+            for each i in 0..array_len(app.rl_keys) {
+                if array_get(app.rl_keys, i) == key { idx = i }
+            }
+        }
+        if idx < 0 {
+            array_push(app.rl_keys, key)
+            array_push(app.rl_counts, "0")
+            array_push(app.rl_starts, word_from_int(now))
+            idx = array_len(app.rl_keys) - 1
+        }
+    }
+    pilot mut start = array_get(app.rl_starts, idx).to_int()
+    pilot mut count = array_get(app.rl_counts, idx).to_int()
+    if now - start >= app.rl_window_ms {
+        start = now
+        count = 0
+        array_set(app.rl_starts, idx, word_from_int(now))
+    }
+    if count >= app.rl_limit {
+        pilot left = start + app.rl_window_ms - now
+        pilot mut secs = (left + 999) / 1000
+        if secs < 1 { secs = 1 }
+        akuma_curse_full(o, 429, "rate_limited", "", "try again in " + word_from_int(secs) + "s")
+        reply_header(o, "Retry-After", word_from_int(secs))
+        give back
+    }
+    array_set(app.rl_counts, idx, word_from_int(count + 1))
+}
+
+task akuma_basic_ok(o: Offering) -> bool {
+    pilot auth = header(o, "authorization").trim()
+    if not auth.to_lower().starts_with("basic ") { give back false }
+    pilot encoded = auth.substring(6, auth.length() - 6).trim()
+    pilot okay = array_new()
+    array_push(okay, "1")
+    pilot pair = akuma_base64_decode(encoded, okay)
+    pilot decoded = array_get(okay, 0) == "1"
+    array_release(okay)
+    if not decoded { give back false }
+    give back akuma_same_secret(pair, o.app.auth_pair)
+}
+
+-- The user name from a Basic auth header that passed the seal ("" otherwise).
+task auth_user(o: Offering) -> word {
+    if not akuma_basic_ok(o) { give back "" }
+    pilot auth = header(o, "authorization").trim()
+    pilot okay = array_new()
+    array_push(okay, "1")
+    pilot pair = akuma_base64_decode(auth.substring(6, auth.length() - 6).trim(), okay)
+    array_release(okay)
+    give back akuma_before(pair, ":")
+}
+
+-- ── 0.5: built-in rites ───────────────────────────────────────────────
+
+task akuma_builtin_rite(o: Offering) -> void {
+    pilot app = o.app
+    pilot name = o.rite_name
+    if name == "akuma:health" {
+        pilot doc = sigil()
+        pilot root = sigil_root(doc)
+        sigil_word(doc, root, "status", "awake")
+        sigil_int(doc, root, "uptime_ms", time::now_ms() - app.started_ms)
+        sigil_int(doc, root, "requests", app.total)
+        reply_json(o, 200, sigil_text(doc))
+        json_document::release(doc)
+    } else if name == "akuma:metrics" {
+        pilot mut text = "# TYPE akuma_requests_total counter\n"
+        text = text + "akuma_requests_total " + word_from_int(app.total) + "\n"
+        text = text + "akuma_responses_total\{class=\"2xx\"\} " + word_from_int(app.c2) + "\n"
+        text = text + "akuma_responses_total\{class=\"3xx\"\} " + word_from_int(app.c3) + "\n"
+        text = text + "akuma_responses_total\{class=\"4xx\"\} " + word_from_int(app.c4) + "\n"
+        text = text + "akuma_responses_total\{class=\"5xx\"\} " + word_from_int(app.c5) + "\n"
+        text = text + "# TYPE akuma_curses_total counter\n"
+        for each i in 0..array_len(app.reason_keys) {
+            text = text + "akuma_curses_total\{reason=\"" + array_get(app.reason_keys, i) + "\"\} " + array_get(app.reason_counts, i) + "\n"
+        }
+        text = text + "# TYPE akuma_send_failures_total counter\n"
+        text = text + "akuma_send_failures_total " + word_from_int(app.send_failures) + "\n"
+        text = text + "# TYPE akuma_dropped_requests_total counter\n"
+        text = text + "akuma_dropped_requests_total " + word_from_int(app.dropped) + "\n"
+        text = text + "# TYPE akuma_uptime_seconds gauge\n"
+        text = text + "akuma_uptime_seconds " + word_from_int((time::now_ms() - app.started_ms) / 1000) + "\n"
+        akuma_say_reply(o, 200, "text/plain; version=0.0.4; charset=utf-8", text)
+    } else if name.starts_with("akuma:static:") {
+        akuma_serve_static(o, name.substring(13, name.length() - 13).to_int())
+    } else {
+        akuma_curse_full(o, 500, "unknown_builtin", "", "no built-in rite called '" + name + "'")
+    }
+}

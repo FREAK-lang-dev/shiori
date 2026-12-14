@@ -1,0 +1,140 @@
+-- The rites (handlers) and the switchboard. Kept apart from main so tests can
+-- drive them with fake offerings, no socket needed.
+use akuma::{Akuma, Offering, summon, rite_static, rite_health, rite_metrics, rite_get, rite_post, rite_delete, domain, domain_end, wander, seal, seal_cors, seal_body_limit, shrine_get, shrine_set, shrine_add, shrine_get_int, altar, method_of, ritual_name, ritual_phase, path_int, path_word, query_int, header, scroll_word, scroll_int, cursed, curse_because, complain, reject_complaints, banish, reply_text, reply_document, reply_status, reply_header, sigil, sigil_root, sigil_word, sigil_int, sigil_array, sigil_push_object}
+
+task build_app() -> Akuma {
+    pilot app = summon()
+    seal(app, "log")
+    seal(app, "request_id")
+    seal(app, "timer")
+    seal(app, "secure_headers")
+    seal(app, "hq_only")
+    seal_cors(app, "http://localhost:3000")
+    seal_body_limit(app, 4096)
+
+    rite_get(app, "/", "hello")
+    domain(app, "/pilots")
+    rite_get(app, "", "roster")
+    rite_post(app, "", "enlist")
+    rite_get(app, "/:id", "show_pilot")
+    rite_delete(app, "/:id", "discharge")
+    domain_end(app)
+    rite_get(app, "/greet/:name", "greet")
+    rite_static(app, "/assets", "public")
+    rite_health(app, "/healthz")
+    rite_metrics(app, "/metrics")
+    wander(app, "lost")
+
+    shrine_set(app, "pilots", "0")
+    give back app
+}
+
+-- Every name your seals and rites use goes through here.
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "hq_only" -> { hq_only(o) }
+        "hello" -> { hello(o) }
+        "roster" -> { roster(o) }
+        "enlist" -> { enlist(o) }
+        "show_pilot" -> { show_pilot(o) }
+        "discharge" -> { discharge(o) }
+        "greet" -> { greet(o) }
+        "lost" -> { reply_text(o, 404, "you wandered into the wrong world line") }
+    }
+}
+
+-- A user seal: reads are open, writes need the HQ password.
+task hq_only(o: Offering) -> void {
+    if ritual_phase(o) != "before" { give back }
+    pilot m = method_of(o)
+    if m == "GET" or m == "HEAD" or m == "OPTIONS" { give back }
+    if header(o, "x-hq-password") != "el psy kongroo" {
+        banish(o, 401, "the seal holds. you shall not pass.")
+    }
+}
+
+task hello(o: Offering) -> void {
+    reply_text(o, 200, "akuma is awake. try GET /pilots")
+}
+
+task pilot_key(id: int, field: word) -> word { give back "pilot." + word_from_int(id) + "." + field }
+
+task roster(o: Offering) -> void {
+    pilot app = altar(o)
+    pilot limit = query_int(o, "limit", 50)
+    if cursed(o) { give back }
+    pilot doc = sigil()
+    pilot root = sigil_root(doc)
+    pilot list = sigil_array(doc, root, "pilots")
+    pilot total = shrine_get_int(app, "pilots")
+    pilot mut shown = 0
+    for each i in 1..total + 1 {
+        pilot name = shrine_get(app, pilot_key(i, "name"))
+        if name != "" and shown < limit {
+            pilot entry = sigil_push_object(doc, list)
+            sigil_int(doc, entry, "id", i)
+            sigil_word(doc, entry, "name", name)
+            sigil_int(doc, entry, "power", shrine_get_int(app, pilot_key(i, "power")))
+            shown += 1
+        }
+    }
+    sigil_int(doc, root, "count", shown)
+    reply_document(o, 200, doc)
+}
+
+task enlist(o: Offering) -> void {
+    pilot name = scroll_word(o, "name")
+    pilot power = scroll_int(o, "power")
+    if not cursed(o) {
+        if name == "" or name.length() > 40 { complain(o, "name", "needs 1 to 40 characters") }
+        if power < 0 { complain(o, "power", "can't be negative") }
+    }
+    -- 422 listing every bad field (problem+json for JSON clients)
+    if reject_complaints(o) { give back }
+    pilot app = altar(o)
+    pilot id = shrine_add(app, "pilots", 1)
+    shrine_set(app, pilot_key(id, "name"), name)
+    shrine_set(app, pilot_key(id, "power"), word_from_int(power))
+    pilot doc = sigil()
+    pilot root = sigil_root(doc)
+    sigil_int(doc, root, "id", id)
+    sigil_word(doc, root, "name", name)
+    sigil_int(doc, root, "power", power)
+    pilot h = reply_header(o, "Location", "/pilots/" + word_from_int(id))
+    reply_document(o, 201, doc)
+}
+
+task show_pilot(o: Offering) -> void {
+    pilot id = path_int(o, "id")
+    if cursed(o) { give back }
+    pilot app = altar(o)
+    pilot name = shrine_get(app, pilot_key(id, "name"))
+    if name == "" {
+        curse_because(o, 404, "no pilot #" + word_from_int(id) + ". MIA, or never existed.")
+        give back
+    }
+    pilot doc = sigil()
+    pilot root = sigil_root(doc)
+    sigil_int(doc, root, "id", id)
+    sigil_word(doc, root, "name", name)
+    sigil_int(doc, root, "power", shrine_get_int(app, pilot_key(id, "power")))
+    reply_document(o, 200, doc)
+}
+
+task discharge(o: Offering) -> void {
+    pilot id = path_int(o, "id")
+    if cursed(o) { give back }
+    pilot app = altar(o)
+    if shrine_get(app, pilot_key(id, "name")) == "" {
+        reply_text(o, 404, "can't discharge a ghost")
+        give back
+    }
+    shrine_set(app, pilot_key(id, "name"), "")
+    reply_status(o, 204)
+}
+
+task greet(o: Offering) -> void {
+    pilot name = path_word(o, "name")
+    if cursed(o) { give back }
+    reply_text(o, 200, "Yo, " + name + ". Get in the TSF.")
+}

@@ -1,0 +1,83 @@
+-- rift (裂け目, the side door): akuma's own HTTP/1.1 listener for streams,
+-- events and WebSockets (0.9). Client and server share one thread here:
+-- the client writes its whole request first, the kernel buffers it, the
+-- rift serves it, then the client reads the reply.
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_get, rite_post, akuma_quiet}
+use self::offering::{Offering, ritual_next, ritual_name, finish, reply_text, body_text, header, curse}
+use self::rift::{Rift, unleash_rift, unleash_rift_exposed, rift_error, rift_port, rift_next, rift_slay, rift_awake}
+
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "hello" -> { reply_text(o, 200, "hello from the rift") }
+        "echo" -> { reply_text(o, 201, "inbox:" + body_text(o) + " ua:" + header(o, "user-agent")) }
+    }
+}
+
+task knock(r: Rift, request: word) -> word {
+    pilot c = tcp::socket_connect("127.0.0.1", rift_port(r))
+    pilot mut out = ByteBuffer::new()
+    out.write_word(request)
+    tcp::socket_send_all(c, out, 0, out.length())
+    out.release()
+    pilot o = rift_next(r)
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    pilot mut inbox = ByteBuffer::new()
+    tcp::socket_set_timeout(c, 2000, 2000)
+    repeat while tcp::socket_receive(c, inbox, 4096) > 0 { }
+    tcp::socket_close(c)
+    pilot text = inbox.to_word()
+    inbox.release()
+    give back text
+}
+
+task main() {
+    pilot app = summon()
+    akuma_quiet(app)
+    rite_get(app, "/hello", "hello")
+    rite_post(app, "/echo", "echo")
+    pilot r = unleash_rift(app, "127.0.0.1", 0)
+    test_assert_word("rift opens on loopback", "", rift_error(r))
+    test_assert("rift is awake", rift_awake(r))
+    test_assert("rift has a port", rift_port(r) > 0)
+
+    pilot bad = unleash_rift(app, "0.0.0.0", 0)
+    test_assert("exposed address needs the exposed call", rift_error(bad).contains("unleash_rift_exposed"))
+
+    pilot hello = knock(r, "GET /hello HTTP/1.1\r\nHost: x\r\n\r\n")
+    test_assert("hello status line", hello.starts_with("HTTP/1.1 200 OK\r\n"))
+    test_assert("hello length", hello.contains("Content-Length: 19\r\n"))
+    test_assert("hello closes", hello.contains("Connection: close\r\n"))
+    test_assert("hello body", hello.ends_with("\r\n\r\nhello from the rift"))
+
+    pilot head = knock(r, "HEAD /hello HTTP/1.1\r\nHost: x\r\n\r\n")
+    test_assert("HEAD keeps the length", head.contains("Content-Length: 19\r\n"))
+    test_assert("HEAD has no body", head.ends_with("\r\n\r\n"))
+
+    pilot echo = knock(r, "POST /echo HTTP/1.1\r\nHost: x\r\nUser-Agent: kitsune\r\nContent-Length: 5\r\n\r\nnyaa!")
+    test_assert("echo status", echo.starts_with("HTTP/1.1 201 "))
+    test_assert("echo body and header", echo.ends_with("inbox:nyaa! ua:kitsune"))
+
+    pilot lost = knock(r, "GET /nope HTTP/1.1\r\nHost: x\r\n\r\n")
+    test_assert("unknown path is 404", lost.starts_with("HTTP/1.1 404 "))
+
+    pilot nohost = knock(r, "GET /hello HTTP/1.1\r\n\r\n")
+    test_assert("HTTP/1.1 without Host is 400", nohost.starts_with("HTTP/1.1 400 "))
+    pilot old = knock(r, "GET /hello HTTP/1.0\r\n\r\n")
+    test_assert("HTTP/1.0 without Host is fine", old.starts_with("HTTP/1.0 200 ") or old.starts_with("HTTP/1.1 200 "))
+    pilot v2 = knock(r, "GET /hello HTTP/2.0\r\nHost: x\r\n\r\n")
+    test_assert("other versions are 505", v2.starts_with("HTTP/1.1 505 "))
+    pilot te = knock(r, "POST /echo HTTP/1.1\r\nHost: x\r\nTransfer-Encoding: chunked\r\n\r\n0\r\n\r\n")
+    test_assert("chunked request bodies are 501", te.starts_with("HTTP/1.1 501 "))
+    pilot cl = knock(r, "POST /echo HTTP/1.1\r\nHost: x\r\nContent-Length: 5\r\nContent-Length: 5\r\n\r\nnyaa!")
+    test_assert("two Content-Lengths are 400", cl.starts_with("HTTP/1.1 400 "))
+    pilot fold = knock(r, "GET /hello HTTP/1.1\r\nHost: x\r\nX-A: 1\r\n  more\r\n\r\n")
+    test_assert("folded headers are 400", fold.starts_with("HTTP/1.1 400 "))
+    pilot line = knock(r, "GET hello HTTP/1.1\r\nHost: x\r\n\r\n")
+    test_assert("target must start with /", line.starts_with("HTTP/1.1 400 "))
+
+    rift_slay(r)
+    test_assert("slain rift sleeps", not rift_awake(r))
+    say "rift: all good"
+}

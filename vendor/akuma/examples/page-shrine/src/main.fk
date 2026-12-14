@@ -1,0 +1,15 @@
+use self::pages::{build_app, switchboard}
+use akuma::{unleash_env, awake, next_offering, ritual_next, finish, slay}
+
+-- FREAK_HTTP_PORT=8080 freak run
+-- Loopback only by default. To listen on every interface (behind a TLS
+-- proxy), set FREAK_HTTP_BIND=0.0.0.0 and FREAK_HTTP_ALLOW_NON_LOOPBACK=1.
+task main() {
+    pilot lair = unleash_env(build_app())
+    repeat while awake(lair) {
+        pilot o = next_offering(lair)
+        repeat while ritual_next(o) { switchboard(o) }
+        finish(o)
+    }
+    slay(lair)
+}

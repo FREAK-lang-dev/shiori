@@ -1,0 +1,31 @@
+use self::shiori::{build_app, dispatch_gallery}
+use akuma::{unleash_rift, rift_awake, rift_error, rift_keep, rift_kept, rift_accept, rift_offering, ritual_next, finish}
+use hyakki::{parade, detach}
+
+task main() {
+    pilot mut port = 8091
+    pilot wanted = process::env("SHIORI_PORT")
+    if wanted != "" { port = wanted.to_int() }
+    pilot rift = unleash_rift(build_app(), "127.0.0.1", port)
+    if rift_error(rift) != "" {
+        say rift_error(rift)
+        process::exit(1)
+    }
+    say "Shiori Lab: http://127.0.0.1:" + word_from_int(port)
+    oni::summon("gate", rift_keep(rift))
+    parade()
+}
+
+task gate(keeper: int) -> void {
+    pilot rift = rift_kept(keeper)
+    repeat while rift_awake(rift) {
+        pilot sock = rift_accept(rift)
+        if sock != 0 { detach(oni::summon("serve", sock)) }
+    }
+}
+
+task serve(sock: int) -> void {
+    pilot req = rift_offering(rift_kept(0), sock)
+    repeat while ritual_next(req) { dispatch_gallery(req) }
+    finish(req)
+}

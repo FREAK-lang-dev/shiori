@@ -1,0 +1,194 @@
+-- hako: uploads (multipart/form-data and raw binary bodies) and binary replies.
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_post, rite_put, rite_get, akuma_problems, akuma_release}
+use self::offering::{Offering, offering_fake, offering_fake_bytes, fake_header, ritual_next, ritual_name, finish, offering_release, reply_text, reply_bytes, cursed, form_word, form_must, upload_has, upload_count, upload_bytes, upload_must, upload_bytes_at, upload_filename, upload_filename_at, upload_safe_filename, upload_type, upload_size, body_bytes, body_bytes_of_type, body_text, reply_status_of, reply_body_of, reply_bytes_of, reply_header_of}
+
+task bytes_sum(b: ByteBuffer) -> int {
+    pilot mut buf = b
+    pilot mut total = 0
+    buf.seek(0)
+    for each i in 0..buf.length() { total = total + buf.read_byte() * (i + 1) }
+    give back total
+}
+
+-- 8 bytes that aren't UTF-8 and contain a NUL: a PNG signature plus 0, 255.
+task png_ish() -> ByteBuffer {
+    pilot mut b = ByteBuffer::new()
+    b.write_byte(137)
+    b.write_word("PNG")
+    b.write_byte(13)
+    b.write_byte(10)
+    b.write_byte(26)
+    b.write_byte(10)
+    b.write_byte(0)
+    b.write_byte(255)
+    give back b
+}
+
+task part_head(b: ByteBuffer, boundary: word, disposition: word, ctype: word) -> void {
+    pilot mut buf = b
+    buf.write_word("--" + boundary + "\r\n")
+    buf.write_word("Content-Disposition: " + disposition + "\r\n")
+    if ctype != "" { buf.write_word("Content-Type: " + ctype + "\r\n") }
+    buf.write_word("\r\n")
+}
+
+task append_bytes(b: ByteBuffer, extra: ByteBuffer) -> void {
+    pilot mut buf = b
+    pilot mut src = extra
+    src.seek(0)
+    for each i in 0..src.length() { buf.write_byte(src.read_byte()) }
+}
+
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "avatar" -> {
+            pilot who = form_word(o, "who", "nobody")
+            pilot pic = upload_must(o, "pic")
+            if cursed(o) {
+                pic.release()
+                give back
+            }
+            pilot out = who + "|" + upload_filename(o, "pic") + "|" + upload_safe_filename(o, "pic") + "|" + upload_type(o, "pic") + "|" + word_from_int(upload_size(o, "pic")) + "|" + word_from_int(bytes_sum(pic))
+            pic.release()
+            reply_text(o, 200, out)
+        }
+        "gallery" -> {
+            pilot n = upload_count(o, "shots")
+            pilot mut out = word_from_int(n)
+            for each i in 0..n {
+                pilot b = upload_bytes_at(o, "shots", i)
+                out = out + "|" + upload_filename_at(o, "shots", i) + ":" + word_from_int(b.length())
+                b.release()
+            }
+            pilot mut empty = "no"
+            if upload_has(o, "spare") { empty = "yes" }
+            out = out + "|spare=" + empty + "|note=" + form_word(o, "spare", "fallback")
+            if cursed(o) { give back }
+            reply_text(o, 200, out)
+        }
+        "raw" -> {
+            pilot b = body_bytes_of_type(o, "image/")
+            if cursed(o) {
+                b.release()
+                give back
+            }
+            pilot out = word_from_int(b.length()) + "|" + word_from_int(bytes_sum(b))
+            b.release()
+            reply_text(o, 200, out)
+        }
+        "echo" -> {
+            pilot b = body_bytes(o)
+            reply_bytes(o, 200, "image/png", b)
+            b.release()
+        }
+        "big" -> {
+            pilot mut b = ByteBuffer::new()
+            for each i in 0..1100000 { b.write_byte(7) }
+            reply_bytes(o, 200, "application/octet-stream", b)
+            b.release()
+        }
+        "text" -> { reply_text(o, 200, body_text(o)) }
+    }
+}
+
+task send(app: Akuma, method: word, target: word, body: ByteBuffer, ctype: word) -> Offering {
+    pilot o = offering_fake_bytes(app, method, target, body)
+    if ctype != "" { fake_header(o, "Content-Type", ctype) }
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    give back o
+}
+
+task said(app: Akuma, method: word, target: word, body: ByteBuffer, ctype: word) -> word {
+    pilot o = send(app, method, target, body, ctype)
+    pilot out = word_from_int(reply_status_of(o)) + " " + reply_body_of(o)
+    offering_release(o)
+    give back out
+}
+
+task main() {
+    pilot app = summon()
+    rite_post(app, "/avatar", "avatar")
+    rite_post(app, "/gallery", "gallery")
+    rite_put(app, "/raw", "raw")
+    rite_post(app, "/echo", "echo")
+    rite_get(app, "/big", "big")
+    rite_post(app, "/text", "text")
+    test_assert_word("no problems", "", akuma_problems(app))
+    pilot bad = "the offering is malformed. the demon is unimpressed."
+    pilot bnd = "----akumaBoundary7MA4YWxk"
+    pilot mp = "multipart/form-data; boundary=" + bnd
+    pilot png = png_ish()
+    pilot png_sum = bytes_sum(png)
+
+    -- a file and a field
+    pilot mut body = ByteBuffer::new()
+    part_head(body, bnd, "form-data; name=\"who\"", "")
+    body.write_word("Meiya\r\n")
+    part_head(body, bnd, "form-data; name=\"pic\"; filename=\"../../etc/.pass:wd.png\"", "image/png")
+    append_bytes(body, png)
+    body.write_word("\r\n--" + bnd + "--\r\n")
+    test_assert_word("upload", "200 Meiya|../../etc/.pass:wd.png|passwd.png|image/png|10|" + word_from_int(png_sum), said(app, "POST", "/avatar", body, mp))
+    test_assert_word("quoted boundary", "200 Meiya|../../etc/.pass:wd.png|passwd.png|image/png|10|" + word_from_int(png_sum), said(app, "POST", "/avatar", body, "multipart/form-data; boundary=\"" + bnd + "\""))
+    test_assert_word("not multipart", "415 that's not even JSON-flavored.\nexpected a form body (Content-Type: application/x-www-form-urlencoded or multipart/form-data), not 'application/octet-stream'", said(app, "POST", "/avatar", body, "application/octet-stream"))
+    test_assert_word("no boundary", "400 " + bad + "\nthe Content-Type has no multipart boundary", said(app, "POST", "/avatar", body, "multipart/form-data"))
+    test_assert_word("wrong boundary", "400 " + bad + "\nthe body doesn't contain the multipart boundary", said(app, "POST", "/avatar", body, "multipart/form-data; boundary=nope"))
+    body.release()
+
+    -- preamble, missing file, unterminated body
+    pilot mut missing = ByteBuffer::new()
+    missing.write_word("this preamble is ignored\r\n")
+    part_head(missing, bnd, "form-data; name=\"who\"", "")
+    missing.write_word("Takeru")
+    missing.write_word("\r\n--" + bnd + "--")
+    test_assert_word("upload_must", "422 it's not like I wanted your JSON anyway...\npic is required (as a file upload)", said(app, "POST", "/avatar", missing, mp))
+    missing.release()
+    pilot mut cut = ByteBuffer::new()
+    part_head(cut, bnd, "form-data; name=\"pic\"; filename=\"a.png\"", "image/png")
+    append_bytes(cut, png)
+    test_assert_word("unterminated", "400 " + bad + "\nthe closing multipart boundary is missing", said(app, "POST", "/avatar", cut, mp))
+    cut.release()
+    pilot mut nameless = ByteBuffer::new()
+    part_head(nameless, bnd, "attachment; filename=\"a.png\"", "")
+    nameless.write_word("x\r\n--" + bnd + "--")
+    test_assert_word("nameless part", "400 " + bad + "\na multipart part has no Content-Disposition: form-data name", said(app, "POST", "/avatar", nameless, mp))
+    nameless.release()
+
+    -- several files under one name, and an empty file input
+    pilot mut many = ByteBuffer::new()
+    part_head(many, bnd, "form-data; name=\"shots\"; filename=\"one.png\"", "image/png")
+    append_bytes(many, png)
+    many.write_word("\r\n")
+    part_head(many, bnd, "form-data; name=\"shots\"; filename=\"two.bin\"", "")
+    many.write_word("hello")
+    many.write_word("\r\n")
+    part_head(many, bnd, "form-data; name=\"spare\"; filename=\"\"", "application/octet-stream")
+    many.write_word("\r\n--" + bnd + "--\r\n")
+    test_assert_word("many files", "200 2|one.png:10|two.bin:5|spare=no|note=fallback", said(app, "POST", "/gallery", many, mp))
+    many.release()
+
+    -- raw binary bodies
+    test_assert_word("raw image", "200 10|" + word_from_int(png_sum), said(app, "PUT", "/raw", png, "image/png"))
+    test_assert_word("raw wrong type", "415 that's not even JSON-flavored.\nexpected a Content-Type starting with 'image/', not 'text/plain'", said(app, "PUT", "/raw", png, "text/plain"))
+    pilot mut nothing = ByteBuffer::new()
+    test_assert_word("raw empty", "400 " + bad + "\nthe body is empty", said(app, "PUT", "/raw", nothing, "image/png"))
+    nothing.release()
+    test_assert_word("binary body_text", "400 " + bad + "\nthe body isn't UTF-8 text", said(app, "POST", "/text", png, "application/octet-stream"))
+
+    -- binary replies
+    pilot e = send(app, "POST", "/echo", png, "image/png")
+    test_assert_int("echo status", 200, reply_status_of(e))
+    test_assert_word("echo type", "image/png", reply_header_of(e, "Content-Type"))
+    pilot back = reply_bytes_of(e)
+    test_assert_int("echo bytes", png_sum, bytes_sum(back))
+    test_assert_word("echo body_of is not text", "", reply_body_of(e))
+    back.release()
+    offering_release(e)
+    pilot mut none = ByteBuffer::new()
+    test_assert_word("reply_bytes over 1 MiB", "500 the summoning circle cracked. someone smudged the chalk.", said(app, "GET", "/big", none, ""))
+    none.release()
+
+    png.release()
+    akuma_release(app)
+}

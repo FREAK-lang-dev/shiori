@@ -1,0 +1,27 @@
+-- hyakki mode (next_request / offering_for / lair_keep) without a socket.
+-- The live path (many requests in flight) is covered by the showdown app.
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_get, akuma_release}
+use self::offering::{Offering, ritual_next, finish}
+use self::lair::{Lair, try_unleash, awake, slay, next_request, offering_for, lair_keep, lair_kept, lair_error}
+
+task main() {
+    pilot app = summon()
+    rite_get(app, "/ok", "ok")
+    -- a lair that never opened (bad port)
+    pilot lair = try_unleash(app, "127.0.0.1", 70000)
+    test_assert("closed lair", lair_error(lair).contains("isn't 0 through 65535"))
+    pilot i = lair_keep(lair)
+    test_assert_int("first kept lair", 0, i)
+    pilot again = lair_kept(i)
+    test_assert_word("kept lair is the same lair", lair_error(lair), lair_error(again))
+    test_assert_int("next_request on a closed lair", 0, next_request(again))
+    test_assert("closed lair sleeps", not awake(again))
+    -- ticket 0 is a finished stand-in: no ritual, finishing it is safe
+    pilot o = offering_for(again, 0)
+    test_assert("no ritual for ticket 0", not ritual_next(o))
+    finish(o)
+    finish(o)
+    slay(again)
+    say "yagyo: ok"
+}

@@ -1,0 +1,15 @@
+[project]
+name = "page-shrine"
+version = "0.1.0"
+kind = "app"
+entry = "src/main.fk"
+
+[modules]
+pages = "src/pages.fk"
+
+[tests]
+pages = "tests/pages_test.fk"
+
+[dependencies]
+akuma = { path = "../.." }
+emaki = "^0.1.0"

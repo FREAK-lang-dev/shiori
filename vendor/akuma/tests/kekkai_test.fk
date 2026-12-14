@@ -1,0 +1,154 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_get, rite_post, shrine_list_push, shrine_list_len, shrine_list_get, shrine_list_set, shrine_list_remove, shrine_list_clear, akuma_release}
+use self::offering::{Offering, offering_fake, fake_header, ritual_next, ritual_name, finish, offering_release, reply_text, reply_status_of, reply_body_of, reply_header_of, cursed, query_all, form_word, form_int, form_has, form_all, cookie, cookie_has, reply_cookie, clear_cookie, accepts, rune_root, rune_get, rune_at, rune_count, rune_kind, rune_has, rune_word, rune_int, rune_bool, scroll_object, scroll_list}
+
+task tags(o: Offering) -> void {
+    pilot all = query_all(o, "tag")
+    if cursed(o) { give back }
+    pilot mut out = word_from_int(all.length())
+    for each i in 0..all.length() { out = out + "|" + all[i] }
+    reply_text(o, 200, out)
+}
+
+task signup(o: Offering) -> void {
+    pilot name = form_word(o, "name", "anon")
+    pilot age = form_int(o, "age", 0)
+    pilot picks = form_all(o, "pick")
+    pilot mut agreed = "no"
+    if form_has(o, "agree") { agreed = "yes" }
+    if cursed(o) { give back }
+    reply_text(o, 200, name + "|" + word_from_int(age) + "|" + word_from_int(picks.length()) + "|" + agreed)
+}
+
+task login(o: Offering) -> void {
+    pilot ok1 = reply_cookie(o, "session", "abc123", "")
+    pilot ok2 = reply_cookie(o, "bad", "has space", "")
+    pilot mut out = "set"
+    if ok2 { out = "leaked" }
+    reply_text(o, 200, out)
+}
+
+task whoami(o: Offering) -> void {
+    pilot mut has = "no"
+    if cookie_has(o, "session") { has = "yes" }
+    reply_text(o, 200, cookie(o, "session") + "|" + cookie(o, "theme") + "|" + has)
+}
+
+task logout(o: Offering) -> void {
+    pilot c = clear_cookie(o, "session")
+    reply_text(o, 200, "bye")
+}
+
+task negotiate(o: Offering) -> void {
+    if accepts(o, "application/json") { reply_text(o, 200, "json") }
+    else if accepts(o, "text/html") { reply_text(o, 200, "html") }
+    else { reply_text(o, 406, "neither") }
+}
+
+task squad(o: Offering) -> void {
+    pilot leader = scroll_object(o, "leader")
+    pilot leader_name = rune_word(o, rune_get(o, leader, "name"))
+    pilot members = scroll_list(o, "members")
+    pilot n = rune_count(o, members)
+    pilot mut total = 0
+    for each i in 0..n {
+        pilot m = rune_at(o, members, i)
+        total = total + rune_int(o, rune_get(o, m, "power"))
+    }
+    pilot root = rune_root(o)
+    pilot mut ready = "?"
+    if rune_has(o, root, "ready") {
+        if rune_bool(o, rune_get(o, root, "ready")) { ready = "go" } else { ready = "wait" }
+    }
+    pilot kind = rune_kind(o, rune_get(o, root, "members"))
+    if cursed(o) { give back }
+    reply_text(o, 200, leader_name + "|" + word_from_int(n) + "|" + word_from_int(total) + "|" + ready + "|" + kind)
+}
+
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "tags" -> { tags(o) }
+        "signup" -> { signup(o) }
+        "login" -> { login(o) }
+        "whoami" -> { whoami(o) }
+        "logout" -> { logout(o) }
+        "negotiate" -> { negotiate(o) }
+        "squad" -> { squad(o) }
+    }
+}
+
+task run(app: Akuma, method: word, target: word, payload: word, hname: word, hvalue: word) -> Offering {
+    pilot o = offering_fake(app, method, target, payload)
+    if hname != "" { fake_header(o, hname, hvalue) }
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    give back o
+}
+
+task said(app: Akuma, method: word, target: word, payload: word, hname: word, hvalue: word) -> word {
+    pilot o = run(app, method, target, payload, hname, hvalue)
+    pilot out = word_from_int(reply_status_of(o)) + " " + reply_body_of(o)
+    offering_release(o)
+    give back out
+}
+
+task main() {
+    pilot app = summon()
+    rite_get(app, "/tags", "tags")
+    rite_post(app, "/signup", "signup")
+    rite_post(app, "/login", "login")
+    rite_get(app, "/whoami", "whoami")
+    rite_post(app, "/logout", "logout")
+    rite_get(app, "/negotiate", "negotiate")
+    rite_post(app, "/squad", "squad")
+
+    test_assert_word("query_all", "200 3|a|b c|&", said(app, "GET", "/tags?tag=a&x=1&tag=b+c&tag=%26", "", "", ""))
+    test_assert_word("query_all none", "200 0", said(app, "GET", "/tags", "", "", ""))
+    test_assert_word("query_all bad", "400 the offering is malformed. the demon is unimpressed.\ntag in the query isn't valid percent-encoded UTF-8", said(app, "GET", "/tags?tag=%ZZ", "", "", ""))
+
+    pilot form = "application/x-www-form-urlencoded"
+    test_assert_word("form", "200 Sumika Kagami|17|2|yes", said(app, "POST", "/signup", "name=Sumika+Kagami&age=17&pick=a&pick=b&agree=on", "Content-Type", form))
+    test_assert_word("form charset", "200 anon|0|0|no", said(app, "POST", "/signup", "", "Content-Type", form + "; charset=UTF-8"))
+    test_assert_word("form wrong type", "415 {\"type\":\"about:blank\",\"title\":\"that's not even JSON-flavored.\",\"status\":415,\"reason\":\"wrong_content_type\",\"detail\":\"expected a form body (Content-Type: application/x-www-form-urlencoded or multipart/form-data), not 'application/json'\"}", said(app, "POST", "/signup", "name=x", "Content-Type", "application/json"))
+    test_assert_word("form bad int", "422 it's not like I wanted your JSON anyway...\nage should be a whole number", said(app, "POST", "/signup", "age=old", "Content-Type", form))
+
+    pilot l = run(app, "POST", "/login", "", "", "")
+    test_assert_word("set cookie", "session=abc123; Path=/; HttpOnly; SameSite=Lax", reply_header_of(l, "set-cookie"))
+    test_assert_word("bad cookie refused", "set", reply_body_of(l))
+    offering_release(l)
+    test_assert_word("read cookies", "200 abc123|dark|yes", said(app, "GET", "/whoami", "", "Cookie", "theme=dark; session=abc123"))
+    test_assert_word("quoted cookie", "200 q|||yes", said(app, "GET", "/whoami", "", "Cookie", "session=\"q|\""))
+    test_assert_word("no cookie", "200 ||no", said(app, "GET", "/whoami", "", "", ""))
+    pilot out = run(app, "POST", "/logout", "", "", "")
+    test_assert_word("clear cookie", "session=; Path=/; Max-Age=0", reply_header_of(out, "set-cookie"))
+    offering_release(out)
+
+    test_assert_word("accept none", "200 json", said(app, "GET", "/negotiate", "", "", ""))
+    test_assert_word("accept html", "200 html", said(app, "GET", "/negotiate", "", "Accept", "text/html,application/xhtml+xml;q=0.9"))
+    test_assert_word("accept wildcard", "200 json", said(app, "GET", "/negotiate", "", "Accept", "*/*"))
+    test_assert_word("accept type wildcard", "200 json", said(app, "GET", "/negotiate", "", "Accept", "application/*"))
+    test_assert_word("accept q=0", "200 html", said(app, "GET", "/negotiate", "", "Accept", "application/json;q=0, text/*"))
+    test_assert_word("accept neither", "406 neither", said(app, "GET", "/negotiate", "", "Accept", "image/png"))
+
+    pilot json = "application/json"
+    test_assert_word("runes", "200 Valkyrie|3|60|go|list", said(app, "POST", "/squad", "{\"leader\":{\"name\":\"Valkyrie\"},\"members\":[{\"power\":10},{\"power\":20},{\"power\":30}],\"ready\":true}", "Content-Type", json))
+    test_assert_word("runes optional", "200 V|0|0|?|list", said(app, "POST", "/squad", "{\"leader\":{\"name\":\"V\"},\"members\":[]}", "Content-Type", json))
+    test_assert_word("runes missing field", "422 {\"type\":\"about:blank\",\"title\":\"it's not like I wanted your JSON anyway...\",\"status\":422,\"reason\":\"missing_field\",\"detail\":\"leader.name is required\",\"errors\":[{\"field\":\"leader.name\",\"message\":\"is required\"}]}", said(app, "POST", "/squad", "{\"leader\":{},\"members\":[]}", "Content-Type", json))
+    test_assert_word("runes wrong kind", "422 {\"type\":\"about:blank\",\"title\":\"it's not like I wanted your JSON anyway...\",\"status\":422,\"reason\":\"wrong_kind\",\"detail\":\"members should be a list, not an object\",\"errors\":[{\"field\":\"members\",\"message\":\"should be a list, not an object\"}]}", said(app, "POST", "/squad", "{\"leader\":{\"name\":\"V\"},\"members\":{}}", "Content-Type", json))
+    test_assert_word("runes nested wrong kind", "422 {\"type\":\"about:blank\",\"title\":\"it's not like I wanted your JSON anyway...\",\"status\":422,\"reason\":\"wrong_kind\",\"detail\":\"members[0].power should be a number, not a string\",\"errors\":[{\"field\":\"members[0].power\",\"message\":\"should be a number, not a string\"}]}", said(app, "POST", "/squad", "{\"leader\":{\"name\":\"V\"},\"members\":[{\"power\":\"lots\"}]}", "Content-Type", json))
+
+    test_assert_int("list push", 1, shrine_list_push(app, "queue", "a"))
+    test_assert_int("list push 2", 2, shrine_list_push(app, "queue", "b"))
+    shrine_list_push(app, "queue", "c")
+    test_assert_word("list get", "b", shrine_list_get(app, "queue", 1))
+    test_assert_word("list get out of range", "", shrine_list_get(app, "queue", 9))
+    test_assert("list set", shrine_list_set(app, "queue", 0, "A"))
+    test_assert("list remove", shrine_list_remove(app, "queue", 1))
+    test_assert_word("list after remove", "A,c", shrine_list_get(app, "queue", 0) + "," + shrine_list_get(app, "queue", 1))
+    test_assert_int("list len", 2, shrine_list_len(app, "queue"))
+    shrine_list_clear(app, "queue")
+    test_assert_int("list cleared", 0, shrine_list_len(app, "queue"))
+    test_assert_int("missing list", 0, shrine_list_len(app, "nope"))
+
+    akuma_release(app)
+}

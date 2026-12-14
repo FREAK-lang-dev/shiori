@@ -1,0 +1,30 @@
+-- An app with one kenzoku bound: omikuji's rite at /fortune, its seal on
+-- every request, and the app's own rite reading the charm it hands over.
+use akuma::{Akuma, Offering, summon, seal, rite_get, ritual_kin, ritual_name, reply_html}
+use omikuji::{omikuji_bind, omikuji_answer, omikuji_luck}
+
+task build_app() -> Akuma {
+    pilot app = summon()
+    seal(app, "log")
+    omikuji_bind(app, "/fortune")
+    rite_get(app, "/", "home")
+    give back app
+}
+
+task switchboard(o: Offering) -> void {
+    when ritual_kin(o) {
+        "omikuji" -> omikuji_answer(o)
+        _ -> my_rites(o)
+    }
+}
+
+task my_rites(o: Offering) -> void {
+    when ritual_name(o) {
+        "home" -> home(o)
+        _ -> { }
+    }
+}
+
+task home(o: Offering) -> void {
+    reply_html(o, 200, "<h1>the shrine</h1><p>today's luck: " + omikuji_luck(o) + "</p><p><a href=\"/fortune?wish=peace\">draw for a wish</a></p>")
+}

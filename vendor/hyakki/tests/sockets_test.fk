@@ -1,0 +1,70 @@
+use std::test::{test_assert, test_assert_int}
+use self::hyakki::{parade, reunite, detach, nap, kodama, Kodama}
+
+-- An echo server and 100 clients on one thread.
+
+pilot mut port = 0
+pilot mut echoed_ok = 0
+pilot mut served = 0
+pilot mut ticks = 0
+
+task serve(client: int) -> void {
+    pilot inbox = ByteBuffer::new()
+    repeat until false {
+        pilot n = tcp::socket_receive(client, inbox, 4096)
+        if n == 0 { break }
+        tcp::socket_send_all(client, inbox, 0, n)
+        inbox.clear()
+    }
+    inbox.release()
+    tcp::socket_close(client)
+    served += 1
+}
+
+task listener(clients: int) -> void {
+    pilot server = tcp::socket_listen("127.0.0.1", 0, 128)
+    port = tcp::socket_local_port(server)
+    repeat clients times {
+        pilot c = tcp::socket_accept(server)
+        detach(oni::summon("serve", c))
+    }
+    tcp::socket_close(server)
+}
+
+task client(id: int) -> void {
+    repeat until port != 0 { nap(1) }
+    pilot s = tcp::socket_connect("127.0.0.1", port)
+    pilot out = ByteBuffer::new()
+    out.write_word("oni number " + word_from_int(id))
+    tcp::socket_send_all(s, out, 0, out.length())
+    pilot back_in = ByteBuffer::new()
+    repeat until back_in.length() >= out.length() {
+        if tcp::socket_receive(s, back_in, 4096) == 0 { break }
+    }
+    if back_in.length() == out.length() { echoed_ok += 1 }
+    out.release()
+    back_in.release()
+    tcp::socket_close(s)
+}
+
+task ticker(n: int) -> void {
+    repeat n times {
+        nap(1)
+        ticks += 1
+    }
+}
+
+task main() {
+    detach(oni::summon("listener", 100))
+    pilot mut i = 0
+    repeat 100 times {
+        detach(oni::summon("client", i))
+        i += 1
+    }
+    detach(oni::summon("ticker", 5))
+    test_assert_int("parade clean", 0, parade())
+    test_assert_int("every client echoed", 100, echoed_ok)
+    test_assert_int("every connection served", 100, served)
+    test_assert_int("ticker kept ticking", 5, ticks)
+    say "hyakki sockets: ok"
+}

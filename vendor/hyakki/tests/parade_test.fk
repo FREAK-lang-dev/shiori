@@ -1,0 +1,104 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::hyakki::{parade, reunite, detach, exorcise, exorcised, nap, bow, curfew, missed_curfew, whoami, wandering}
+
+pilot mut trail = ""
+
+task walker(ms: int) -> void {
+    nap(ms)
+    trail = trail + word_from_int(ms) + " "
+}
+
+task bower(id: int) -> void {
+    pilot mut i = 0
+    repeat 3 times {
+        trail = trail + word_from_int(id) + word_from_int(i) + " "
+        bow()
+        i += 1
+    }
+}
+
+task square(x: int) -> int {
+    nap(5)
+    give back x * x
+}
+
+task sum_of_squares(n: int) -> int {
+    pilot mut total = 0
+    pilot mut i = 1
+    repeat n times {
+        total += reunite(oni::summon("square", i))
+        i += 1
+    }
+    give back total
+}
+
+task stubborn(x: int) -> int {
+    nap(10000)
+    if exorcised() { give back 0 - 1 }
+    give back x
+}
+
+task late(x: int) -> int {
+    curfew(20)
+    nap(5000)
+    if missed_curfew() { give back 1 }
+    give back 0
+}
+
+task who(x: int) -> int {
+    if whoami() != 0 { give back x }
+    give back 0
+}
+
+pilot mut fired = 0
+task fire(x: int) -> void {
+    nap(1)
+    fired += x
+}
+
+task main() {
+    -- naps finish in deadline order, not summon order
+    detach(oni::summon("walker", 30))
+    detach(oni::summon("walker", 10))
+    detach(oni::summon("walker", 20))
+    test_assert_int("parade ends clean", 0, parade())
+    test_assert_word("naps in deadline order", "10 20 30 ", trail)
+
+    -- bow interleaves
+    trail = ""
+    detach(oni::summon("bower", 1))
+    detach(oni::summon("bower", 2))
+    parade()
+    test_assert_word("bows interleave", "10 20 11 21 12 22 ", trail)
+
+    -- reunite from the main stack drives the parade itself
+    test_assert_int("reunite on main", 144, reunite(oni::summon("square", 12)))
+
+    -- reunite inside an oni (fan out, fan in)
+    test_assert_int("reunite in an oni", 55, reunite(oni::summon("sum_of_squares", 5)))
+
+    -- exorcise wakes a long nap and the oni notices
+    pilot s = oni::summon("stubborn", 9)
+    bow()
+    pilot t0 = time::now_ms()
+    oni::resume(oni::next_ready())
+    exorcise(s)
+    test_assert_int("exorcised oni leaves early", 0 - 1, reunite(s))
+    test_assert("exorcise is quick", time::now_ms() - t0 < 2000)
+
+    -- curfew cuts a nap short
+    pilot t1 = time::now_ms()
+    test_assert_int("curfew noticed", 1, reunite(oni::summon("late", 0)))
+    test_assert("curfew is quick", time::now_ms() - t1 < 2000)
+
+    test_assert_int("whoami in an oni", 7, reunite(oni::summon("who", 7)))
+    test_assert_int("whoami on main", 0, whoami())
+
+    -- detached oni release themselves: 3000 of them reuse a handful of slots
+    oni::stack_kib(64)
+    repeat 3000 times { detach(oni::summon("fire", 1)) }
+    test_assert_int("parade after 3000", 0, parade())
+    test_assert_int("all fired", 3000, fired)
+    test_assert_int("nobody wandering", 0, wandering())
+    say "hyakki parade: ok"
+}

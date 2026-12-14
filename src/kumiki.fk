@@ -1,0 +1,42 @@
+use kamishibai::{Koma, el, cls, attr, shut, ink, cue, el_ink}
+
+task button(k: Koma, label: word, action: word, outline: bool, disabled: bool) -> void {
+    el(k, "button")
+    cls(k, "km-button")
+    attr(k, "type", "button")
+    if outline { attr(k, "data-variant", "outline") }
+    if disabled { attr(k, "disabled", "disabled") }
+    else { cue(k, "click", action) }
+    ink(k, label)
+    shut(k)
+}
+
+-- The browser owns modal focus and Escape via the native dialog API.
+task dialog(k: Koma, id: word, heading: word, body: word) -> void {
+    el(k, "button")
+    cls(k, "km-button")
+    attr(k, "type", "button")
+    attr(k, "commandfor", id)
+    attr(k, "command", "show-modal")
+    ink(k, "Open dialog")
+    shut(k)
+
+    el(k, "dialog")
+    cls(k, "km-dialog")
+    attr(k, "id", id)
+    attr(k, "aria-labelledby", id + "-title")
+    el(k, "h3")
+    attr(k, "id", id + "-title")
+    ink(k, heading)
+    shut(k)
+    el_ink(k, "p", body)
+    el(k, "form")
+    attr(k, "method", "dialog")
+    el(k, "button")
+    cls(k, "km-button")
+    attr(k, "autofocus", "autofocus")
+    ink(k, "Close dialog")
+    shut(k)
+    shut(k)
+    shut(k)
+}

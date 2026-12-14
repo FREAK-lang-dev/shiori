@@ -1,0 +1,63 @@
+-- The rift shrine: a page, a countdown poured in pieces, a ticker of
+-- server-sent events and a WebSocket echo, all on one rift.
+use akuma::{Akuma, Offering, summon, rite_get, rite_static, seal, ritual_name, reply_text}
+use akuma::{pour_open, pour, whisper_open, whisper_as, last_event_id, possess, possessed, possess_patience, heed, heed_kind, heed_bytes, chant, chant_bytes, dispel}
+
+task build_app() -> Akuma {
+    pilot app = summon()
+    seal(app, "secure_headers")
+    rite_static(app, "/", "public")
+    rite_get(app, "/countdown", "countdown")
+    rite_get(app, "/ticker", "ticker")
+    rite_get(app, "/echo", "echo")
+    give back app
+}
+
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "countdown" -> {
+            if pour_open(o, 200, "text/plain; charset=utf-8") {
+                pilot mut n = 5
+                repeat while n > 0 {
+                    if not pour(o, word_from_int(n) + "...\n") { give back }
+                    time::sleep(300)
+                    n -= 1
+                }
+                pilot last = pour(o, "launch!\n")
+            }
+        }
+        "ticker" -> {
+            if whisper_open(o) {
+                -- carry on from where a reconnecting browser left off
+                pilot mut i = 0
+                pilot seen = last_event_id(o)
+                if seen != "" { i = seen.to_int() + 1 }
+                pilot stop = i + 5
+                repeat while i < stop {
+                    if not whisper_as(o, "tick", "tick " + word_from_int(i), word_from_int(i)) { give back }
+                    time::sleep(500)
+                    i += 1
+                }
+            }
+        }
+        "echo" -> {
+            if possess(o) {
+                -- one client at a time on FREAK 0.15: don't let a quiet one hog the rift
+                possess_patience(o, 30000)
+                pilot hi = chant(o, "the shrine hears you")
+                repeat while possessed(o) {
+                    pilot text = heed(o)
+                    pilot kind = heed_kind(o)
+                    if kind == "text" {
+                        if text == "bye" { dispel(o, 1000, "farewell") }
+                        else { pilot sent = chant(o, "echo: " + text) }
+                    } else if kind == "binary" {
+                        pilot mut b = heed_bytes(o)
+                        pilot sent = chant_bytes(o, b)
+                        b.release()
+                    }
+                }
+            }
+        }
+    }
+}

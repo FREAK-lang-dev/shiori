@@ -1,0 +1,236 @@
+-- akuma::hako: the box uploads arrive in. A multipart/form-data parser over
+-- ByteBuffers (RFC 7578), with no Offering in sight so it stays testable.
+-- Parts are recorded as offsets into the body; nothing is copied until a
+-- rite asks for the bytes.
+use self::codec::{akuma_before, akuma_after, akuma_split_on}
+
+task akuma_byte_at(b: ByteBuffer, at: int) -> int {
+    pilot mut buf = b
+    if at < 0 or at >= buf.length() { give back -1 }
+    buf.seek(at)
+    give back buf.read_byte()
+}
+
+task akuma_bytes_of(text: word) -> ByteBuffer {
+    pilot mut buf = ByteBuffer::new()
+    buf.write_word(text)
+    give back buf
+}
+
+-- Does `hay` hold `needle` at `at`?
+task akuma_bytes_at(hay: ByteBuffer, needle: ByteBuffer, at: int) -> bool {
+    pilot mut h = hay
+    pilot mut nd = needle
+    pilot m = nd.length()
+    if at < 0 or at + m > h.length() { give back false }
+    h.seek(at)
+    nd.seek(0)
+    for each j in 0..m {
+        if h.read_byte() != nd.read_byte() { give back false }
+    }
+    give back true
+}
+
+-- First `needle` in `hay` at or after `from`, or -1.
+task akuma_find_bytes(hay: ByteBuffer, needle: ByteBuffer, from: int) -> int {
+    pilot mut h = hay
+    pilot mut nd = needle
+    pilot n = h.length()
+    pilot m = nd.length()
+    if m == 0 { give back from }
+    nd.seek(0)
+    pilot first = nd.read_byte()
+    pilot mut i = from
+    if i < 0 { i = 0 }
+    h.seek(i)
+    repeat while i + m <= n {
+        if h.read_byte() == first {
+            if akuma_bytes_at(h, nd, i) { give back i }
+            h.seek(i + 1)
+        }
+        i += 1
+    }
+    give back -1
+}
+
+-- A parameter of a header value like `form-data; name="pic"; filename="a.png"`
+-- (case-insensitive key, quoted or bare value). Pushes "yes" to `found`.
+task akuma_header_param(value: word, key: word, found: int) -> word {
+    pilot n = value.length()
+    pilot want = key.to_lower()
+    pilot mut i = 0
+    repeat while i < n and value.char_at(i) != ";" { i += 1 }
+    repeat while i < n {
+        i += 1
+        repeat while i < n and (value.char_at(i) == " " or value.char_at(i) == "\t") { i += 1 }
+        pilot mut name = ""
+        repeat while i < n and value.char_at(i) != "=" and value.char_at(i) != ";" {
+            name = name + value.char_at(i)
+            i += 1
+        }
+        pilot mut val = ""
+        if i < n and value.char_at(i) == "=" {
+            i += 1
+            if i < n and value.char_at(i) == "\"" {
+                i += 1
+                pilot mut closed = false
+                repeat while i < n and not closed {
+                    pilot ch = value.char_at(i)
+                    if ch == "\\" and i + 1 < n {
+                        val = val + value.char_at(i + 1)
+                        i += 2
+                    } else if ch == "\"" {
+                        closed = true
+                        i += 1
+                    } else {
+                        val = val + ch
+                        i += 1
+                    }
+                }
+                repeat while i < n and value.char_at(i) != ";" { i += 1 }
+            } else {
+                repeat while i < n and value.char_at(i) != ";" {
+                    val = val + value.char_at(i)
+                    i += 1
+                }
+                val = val.trim()
+            }
+        }
+        if name.trim().to_lower() == want {
+            array_push(found, "yes")
+            give back val
+        }
+    }
+    give back ""
+}
+
+-- Parse `body` into parallel arrays (one entry per part):
+--   names  form field name
+--   kinds  "file" (has a filename), "field" (plain value), "empty" (a file
+--          input with nothing chosen: filename="")
+--   files  the filename as sent, types the part's Content-Type,
+--   starts / lens  where the content sits in `body`.
+-- Gives back "" or a sentence saying what's wrong.
+task akuma_multipart_parse(body: ByteBuffer, boundary: word, names: int, kinds: int, files: int, types: int, starts: int, lens: int) -> word {
+    if boundary == "" { give back "the Content-Type has no multipart boundary" }
+    if boundary.length() > 70 { give back "the multipart boundary is longer than 70 characters" }
+    pilot mut b = body
+    pilot n = b.length()
+    pilot mut opener = akuma_bytes_of("--" + boundary)
+    pilot mut delim = akuma_bytes_of("\r\n--" + boundary)
+    pilot mut crlf2 = akuma_bytes_of("\r\n\r\n")
+    pilot mut problem = ""
+    pilot mut pos = -1
+    if akuma_bytes_at(b, opener, 0) { pos = opener.length() }
+    else {
+        pilot at = akuma_find_bytes(b, delim, 0)
+        if at >= 0 { pos = at + delim.length() }
+    }
+    if pos < 0 { problem = "the body doesn't contain the multipart boundary" }
+    pilot mut parts = 0
+    pilot mut closed = false
+    repeat while problem == "" and not closed {
+        if akuma_byte_at(b, pos) == 45 and akuma_byte_at(b, pos + 1) == 45 {
+            closed = true
+        } else {
+            -- transport padding, then the line break that starts a part
+            repeat while akuma_byte_at(b, pos) == 32 or akuma_byte_at(b, pos) == 9 { pos += 1 }
+            if akuma_byte_at(b, pos) != 13 or akuma_byte_at(b, pos + 1) != 10 {
+                problem = "a multipart boundary isn't followed by a line break"
+            } else {
+                pos += 2
+                pilot mut start = -1
+                pilot mut head = ""
+                if akuma_byte_at(b, pos) == 13 and akuma_byte_at(b, pos + 1) == 10 {
+                    start = pos + 2
+                } else {
+                    pilot hend = akuma_find_bytes(b, crlf2, pos)
+                    if hend < 0 or hend - pos > 8192 {
+                        problem = "a multipart part's headers never end"
+                    } else {
+                        pilot mut raw = b.slice(pos, hend - pos)
+                        head = raw.to_word()
+                        if raw.status() != 0 { problem = "a multipart part's headers aren't UTF-8" }
+                        raw.release()
+                        start = hend + 4
+                    }
+                }
+                if problem == "" {
+                    pilot next = akuma_find_bytes(b, delim, start)
+                    if next < 0 {
+                        problem = "the closing multipart boundary is missing"
+                    } else {
+                        pilot mut disposition = ""
+                        pilot mut ptype = "text/plain"
+                        pilot lines = akuma_split_on(head, "\n")
+                        for each li in 0..lines.length() {
+                            pilot line = lines[li].trim()
+                            pilot hname = akuma_before(line, ":").trim().to_lower()
+                            if line.contains(":") {
+                                pilot hvalue = akuma_after(line, ":").trim()
+                                if hname == "content-disposition" { disposition = hvalue }
+                                if hname == "content-type" { ptype = hvalue }
+                            }
+                        }
+                        pilot found_name = array_new()
+                        pilot found_file = array_new()
+                        pilot pname = akuma_header_param(disposition, "name", found_name)
+                        pilot pfile = akuma_header_param(disposition, "filename", found_file)
+                        pilot has_name = array_len(found_name) > 0
+                        pilot has_file = array_len(found_file) > 0
+                        array_release(found_name)
+                        array_release(found_file)
+                        if akuma_before(disposition, ";").trim().to_lower() != "form-data" or not has_name or pname == "" {
+                            problem = "a multipart part has no Content-Disposition: form-data name"
+                        } else {
+                            pilot mut kind = "field"
+                            if has_file and pfile != "" { kind = "file" }
+                            if has_file and pfile == "" { kind = "empty" }
+                            if kind == "file" and not head.to_lower().contains("content-type:") { ptype = "application/octet-stream" }
+                            array_push(names, pname)
+                            array_push(kinds, kind)
+                            array_push(files, pfile)
+                            array_push(types, ptype)
+                            array_push(starts, word_from_int(start))
+                            array_push(lens, word_from_int(next - start))
+                            parts += 1
+                            if parts > 256 { problem = "the body has more than 256 multipart parts" }
+                            pos = next + delim.length()
+                        }
+                    }
+                }
+            }
+        }
+    }
+    opener.release()
+    delim.release()
+    crlf2.release()
+    give back problem
+}
+
+-- A filename you can put on disk: no directories, no control characters,
+-- no leading dots, at most 120 characters. "" becomes "upload".
+task akuma_safe_filename(name: word) -> word {
+    pilot mut base = name
+    for each i in 0..name.length() {
+        pilot ch = name.char_at(i)
+        if ch == "/" or ch == "\\" { base = name.substring(i + 1, name.length() - i - 1) }
+    }
+    pilot mut out = ""
+    pilot mut buf = ByteBuffer::new()
+    for each i in 0..base.length() {
+        pilot ch = base.char_at(i)
+        buf.write_word(ch)
+        buf.seek(buf.length() - 1)
+        pilot last = buf.read_byte()
+        pilot bad = ch == ":" or ch == "*" or ch == "?" or ch == "\"" or ch == "<" or ch == ">" or ch == "|"
+        if not bad and not (ch.length() == 1 and (last < 32 or last == 127)) {
+            if not (out == "" and (ch == "." or ch == " ")) { out = out + ch }
+        }
+    }
+    buf.release()
+    out = out.trim()
+    if out.length() > 120 { out = out.substring(out.length() - 120, 120) }
+    if out == "" { give back "upload" }
+    give back out
+}

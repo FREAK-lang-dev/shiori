@@ -1,0 +1,179 @@
+-- kenzoku (plugins): claiming a prefix, setup problems, ritual_kin routing,
+-- charms between a plugin seal and the rite, the missing-arm message.
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_get, seal, domain, domain_end, akuma_problems, akuma_routes, akuma_release}
+use self::offering::{Offering, offering_fake, fake_header, ritual_next, ritual_name, ritual_phase, finish, offering_release, reply_text, reply_header, reply_status_of, reply_body_of, reply_header_of, banish, header, curse_detail}
+use self::kenzoku::{kenzoku, kenzoku_bound, akuma_kenzoku, akuma_version, ritual_kin, charm_set, charm_set_int, charm_get, charm_get_int, charm_has, akuma_version_compare}
+
+-- ── a tiny plugin, as a package would write it ───────────────────────
+
+task omikuji_bind(app: Akuma, mount: word) -> void {
+    kenzoku(app, "omikuji", "0.1.0", "0.10")
+    seal(app, "omikuji:shrine_gate")
+    domain(app, mount)
+    rite_get(app, "/draw", "omikuji:draw")
+    rite_get(app, "/silent", "omikuji:silent")
+    domain_end(app)
+}
+
+task omikuji_answer(o: Offering) -> void {
+    when ritual_name(o) {
+        "omikuji:shrine_gate" -> omikuji_gate(o)
+        "omikuji:draw" -> omikuji_draw(o)
+        _ -> { }
+    }
+}
+
+task omikuji_gate(o: Offering) -> void {
+    if ritual_phase(o) == "before" {
+        if fake_or_header(o) == "cursed" {
+            banish(o, 403, "the shrine is closed to you")
+            give back
+        }
+        charm_set(o, "omikuji:luck", "daikichi")
+        charm_set_int(o, "omikuji:draws", 1)
+    } else {
+        reply_header(o, "X-Omikuji", charm_get(o, "omikuji:luck"))
+    }
+}
+
+task fake_or_header(o: Offering) -> word { give back header(o, "x-fate") }
+
+task omikuji_draw(o: Offering) -> void {
+    reply_text(o, 200, "fortune: " + charm_get(o, "omikuji:luck") + " #" + word_from_int(charm_get_int(o, "omikuji:draws")) + " for " + charm_get(o, "user"))
+}
+
+-- ── the app ──────────────────────────────────────────────────────────
+
+task my_rites(o: Offering) -> void {
+    when ritual_name(o) {
+        "who" -> my_who(o)
+        "home" -> reply_text(o, 200, "kin='" + ritual_kin(o) + "'")
+        _ -> { }
+    }
+}
+
+task my_who(o: Offering) -> void {
+    if ritual_phase(o) == "before" { charm_set(o, "user", "takeru") }
+}
+
+task switchboard(o: Offering) -> void {
+    when ritual_kin(o) {
+        "omikuji" -> omikuji_answer(o)
+        _ -> my_rites(o)
+    }
+}
+
+task forgetful(o: Offering) -> void { my_rites(o) }
+
+task build_app() -> Akuma {
+    pilot app = summon()
+    seal(app, "who")
+    omikuji_bind(app, "/shrine")
+    rite_get(app, "/", "home")
+    give back app
+}
+
+task hit(app: Akuma, target: word, fate: word, remember: bool) -> Offering {
+    pilot o = offering_fake(app, "GET", target, "")
+    if fate != "" { fake_header(o, "X-Fate", fate) }
+    repeat while ritual_next(o) {
+        if remember { switchboard(o) } else { forgetful(o) }
+    }
+    finish(o)
+    give back o
+}
+
+task problems_of(app: Akuma) -> word {
+    pilot p = akuma_problems(app)
+    akuma_release(app)
+    give back p
+}
+
+task main() {
+    test_assert_word("version", "0.10.0", akuma_version())
+    test_assert_int("cmp equal", 0, akuma_version_compare("0.10.0", "0.10"))
+    test_assert_int("cmp newer", 1, akuma_version_compare("0.10.0", "0.9.9"))
+    test_assert_int("cmp older", -1, akuma_version_compare("0.10.0", "1.0"))
+    test_assert_int("cmp junk", -2, akuma_version_compare("0.10.0", "1.x"))
+
+    -- a clean app
+    pilot app = build_app()
+    test_assert_word("no problems", "", akuma_problems(app))
+    test_assert("bound", kenzoku_bound(app, "omikuji"))
+    test_assert("not bound", not kenzoku_bound(app, "kamishibai"))
+    test_assert_word("listing", "omikuji 0.1.0", akuma_kenzoku(app))
+    test_assert("route table names it", akuma_routes(app).contains("kenzoku omikuji 0.1.0"))
+    test_assert("route table has its rite", akuma_routes(app).contains("/shrine/draw"))
+
+    -- plugin seal -> charm -> plugin rite, app seal charm visible too
+    pilot o1 = hit(app, "/shrine/draw", "", true)
+    test_assert_int("draw 200", 200, reply_status_of(o1))
+    test_assert_word("draw body", "fortune: daikichi #1 for takeru", reply_body_of(o1))
+    test_assert_word("after phase header", "daikichi", reply_header_of(o1, "X-Omikuji"))
+    offering_release(o1)
+
+    -- the app's own rite: kin is ""
+    pilot o2 = hit(app, "/", "", true)
+    test_assert_word("home", "kin=''", reply_body_of(o2))
+    test_assert_word("plugin seal ran on app rite", "daikichi", reply_header_of(o2, "X-Omikuji"))
+    offering_release(o2)
+
+    -- plugin seal banishes
+    pilot o3 = hit(app, "/shrine/draw", "cursed", true)
+    test_assert_int("banished", 403, reply_status_of(o3))
+    offering_release(o3)
+
+    -- a plugin rite that never replies, and a switchboard without the arm
+    pilot o4 = hit(app, "/shrine/silent", "", true)
+    test_assert_int("silent 500", 500, reply_status_of(o4))
+    test_assert("names the arm", curse_detail(o4).contains("send 'omikuji' names to omikuji_answer"))
+    offering_release(o4)
+    pilot o5 = hit(app, "/shrine/draw", "", false)
+    test_assert_int("missing arm 500", 500, reply_status_of(o5))
+    test_assert("missing arm names it", curse_detail(o5).contains("omikuji_answer"))
+    offering_release(o5)
+    akuma_release(app)
+
+    -- charms on a bare offering
+    pilot bare = summon()
+    rite_get(bare, "/", "x")
+    pilot o6 = offering_fake(bare, "GET", "/", "")
+    test_assert("unset", not charm_has(o6, "k"))
+    test_assert_word("unset word", "", charm_get(o6, "k"))
+    test_assert_int("unset int", 0, charm_get_int(o6, "k"))
+    charm_set(o6, "k", "1")
+    charm_set(o6, "k", "2")
+    charm_set(o6, "j", "3")
+    test_assert_word("overwrite", "2", charm_get(o6, "k"))
+    test_assert_word("second key", "3", charm_get(o6, "j"))
+    test_assert("has", charm_has(o6, "j"))
+    offering_release(o6)
+    akuma_release(bare)
+
+    -- setup problems
+    pilot a1 = summon()
+    kenzoku(a1, "omikuji", "0.1.0", "0.10")
+    kenzoku(a1, "omikuji", "0.1.0", "0.10")
+    test_assert("bound twice", problems_of(a1).contains("bound twice"))
+    pilot a2 = summon()
+    kenzoku(a2, "akuma", "0.1.0", "0.10")
+    test_assert("reserved", problems_of(a2).contains("akuma's own"))
+    pilot a3 = summon()
+    kenzoku(a3, "Bad Name", "0.1.0", "0.10")
+    test_assert("bad name", problems_of(a3).contains("lowercase"))
+    pilot a4 = summon()
+    kenzoku(a4, "future", "2.0.0", "9.0")
+    test_assert("too old", problems_of(a4).contains("needs akuma 9.0 or newer; this is akuma 0.10.0"))
+    pilot a5 = summon()
+    kenzoku(a5, "odd", "1.0.0", "soon")
+    test_assert("unreadable needs", problems_of(a5).contains("isn't a version"))
+    pilot a6 = summon()
+    rite_get(a6, "/x", "omikuji:x")
+    kenzoku(a6, "omikuji", "0.1.0", "0.10")
+    test_assert("squatted", problems_of(a6).contains("the app's own rite 'omikuji:x' already uses it"))
+    pilot a7 = summon()
+    kenzoku(a7, "omikuji", "", "0.10")
+    test_assert("no version", problems_of(a7).contains("needs a version"))
+    say "kenzoku: ok"
+}

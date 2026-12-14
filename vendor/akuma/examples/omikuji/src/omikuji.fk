@@ -1,0 +1,62 @@
+-- omikuji: a tiny example kenzoku (akuma plugin).
+--
+--   omikuji_bind(app, "/fortune")   -- GET /fortune draws a fortune
+--   switchboard: when ritual_kin(o) { "omikuji" -> omikuji_answer(o) _ -> mine(o) }
+--
+-- Its seal draws a fortune for every request (seeded by the path, so the same
+-- page always gets the same luck), hands it to rites as the charm
+-- "omikuji:luck", and adds an X-Omikuji header on the way out.
+use akuma::{Akuma, Offering, kenzoku, seal, rite_get, ritual_name, ritual_phase, path_of, query_word, reply_text, reply_header, charm_set, charm_get, charm_has, complain}
+
+task omikuji_fortunes() -> List<word> {
+    give back ["daikichi", "kichi", "chuukichi", "shoukichi", "suekichi", "kyou"]
+}
+
+task omikuji_bind(app: Akuma, mount: word) -> void {
+    kenzoku(app, "omikuji", "0.1.0", "0.10")
+    seal(app, "omikuji:charm")
+    rite_get(app, mount, "omikuji:draw")
+}
+
+task omikuji_answer(o: Offering) -> void {
+    when ritual_name(o) {
+        "omikuji:charm" -> omikuji_charm(o)
+        "omikuji:draw" -> omikuji_draw(o)
+        _ -> { }
+    }
+}
+
+-- The same text always draws the same fortune.
+task omikuji_for(text: word) -> word {
+    pilot fortunes = omikuji_fortunes()
+    pilot mut buf = ByteBuffer::new()
+    buf.write_word(text)
+    pilot mut h = 7
+    buf.seek(0)
+    for each i in 0..buf.length() { h = (h * 31 + buf.read_byte()) % 1000003 }
+    buf.release()
+    give back fortunes[h % fortunes.length()]
+}
+
+task omikuji_charm(o: Offering) -> void {
+    if ritual_phase(o) == "before" {
+        charm_set(o, "omikuji:luck", omikuji_for(path_of(o)))
+    } else {
+        reply_header(o, "X-Omikuji", charm_get(o, "omikuji:luck"))
+    }
+}
+
+-- An extractor: the luck the seal drew. Complains (a 422 once you call
+-- reject_complaints) when omikuji's seal didn't run for this path.
+task omikuji_luck(o: Offering) -> word {
+    if not charm_has(o, "omikuji:luck") {
+        complain(o, "omikuji", "omikuji's seal didn't run for this path")
+        give back ""
+    }
+    give back charm_get(o, "omikuji:luck")
+}
+
+task omikuji_draw(o: Offering) -> void {
+    pilot wish = query_word(o, "wish", "anything")
+    reply_text(o, 200, "your wish for " + wish + ": " + omikuji_for(wish))
+}

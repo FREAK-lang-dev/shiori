@@ -1,0 +1,45 @@
+-- A FreakyWeb-style site: HTML and Markdown pages share one layout, other
+-- files go out as they are. Everything public lives in site/; the layout,
+-- the source and hangar.toml stay outside it, so they can never be served.
+use akuma::{Akuma, Offering, summon, seal, rite_get, ritual_name, divine_file, curse, reply_file, reply_omen, omen_file, omen_set, omen_set_raw}
+use emaki::{unroll, title_of}
+
+task build_app() -> Akuma {
+    pilot app = summon()
+    seal(app, "log")              -- one line per request: GET /about -> 200 (1ms)
+    seal(app, "secure_headers")
+    rite_get(app, "/", "page")        -- "/" has no capture: divine_file reads the whole path
+    rite_get(app, "/*page", "page")   -- everything else; pages are found per request
+    give back app
+}
+
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "page" -> { serve_page(o) }
+    }
+}
+
+task serve_page(o: Offering) -> void {
+    -- /about -> site/about.html or site/about.md, /blog/ -> site/blog/index.*
+    -- "..", dotfiles, backslashes and encoded slashes never match.
+    pilot file = divine_file(o, "site", "html,md")
+    if file == "" {
+        curse(o, 404)
+        give back
+    }
+    if file.ends_with(".md") {
+        pilot md = fs::read(file)
+        in_layout(o, title_of(md), unroll(md))
+    } else if file.ends_with(".html") {
+        in_layout(o, "page shrine", fs::read(file))
+    } else {
+        reply_file(o, file)       -- MIME type, ETag and 304s for free
+    }
+}
+
+task in_layout(o: Offering, title: word, html: word) -> void {
+    pilot page = omen_file("layout.html")
+    omen_set(page, "title", title)        -- [[ title ]] is HTML-escaped
+    omen_set_raw(page, "content", html)   -- [[! content ]] is your own HTML
+    reply_omen(o, 200, page)
+}

@@ -1,0 +1,293 @@
+-- flow (流れ): pour (chunked streams), whisper (server-sent events) and
+-- possess (WebSockets), on fakes and on a live rift (0.9). The client sends
+-- everything up front, so one thread can play both sides.
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_get, seal, akuma_quiet}
+use self::offering::{Offering, offering_fake, fake_header, ritual_next, ritual_name, finish, offering_release, reply_status_of, reply_body_of, reply_text}
+use self::rift::{Rift, unleash_rift, rift_error, rift_port, rift_next, rift_slay}
+use self::flow::{pour_open, pour, pour_end, pouring, whisper_open, whisper, whisper_as, whisper_ping, whisper_retry, last_event_id, possess, possess_with, possessed, possessed_protocol, heed, heed_kind, heed_bytes, chant, chant_bytes, dispel, akuma_sse_event}
+use self::wire::{akuma_xor_byte}
+
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "pour" -> {
+            if pour_open(o, 200, "text/plain; charset=utf-8") {
+                pilot a = pour(o, "ab")
+                pilot b = pour(o, "cd")
+            }
+        }
+        "events" -> {
+            if whisper_open(o) {
+                pilot a = whisper(o, "", "one")
+                pilot b = whisper_as(o, "tick", "a\nb", "7")
+                pilot c = whisper_ping(o)
+                pilot d = whisper_retry(o, 1500)
+                pilot e = whisper(o, "", "seen " + last_event_id(o))
+            }
+        }
+        "ws" -> {
+            if possess_with(o, "chat.v2, chat.v1") {
+                repeat while possessed(o) {
+                    pilot text = heed(o)
+                    pilot kind = heed_kind(o)
+                    if kind == "text" {
+                        if text == "bye" { dispel(o, 4000, "see you") }
+                        else { pilot sent = chant(o, "echo:" + text) }
+                    } else if kind == "binary" {
+                        pilot mut b = heed_bytes(o)
+                        pilot sent = chant_bytes(o, b)
+                        b.release()
+                    }
+                }
+            }
+        }
+    }
+}
+
+task knock(r: Rift, request: ByteBuffer) -> ByteBuffer {
+    pilot mut req = request
+    pilot c = tcp::socket_connect("127.0.0.1", rift_port(r))
+    tcp::socket_send_all(c, req, 0, req.length())
+    pilot o = rift_next(r)
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    pilot mut inbox = ByteBuffer::new()
+    tcp::socket_set_timeout(c, 2000, 2000)
+    repeat while tcp::socket_receive(c, inbox, 4096) > 0 { }
+    tcp::socket_close(c)
+    give back inbox
+}
+
+task text_of(buf: ByteBuffer) -> word {
+    pilot mut b = buf
+    pilot mut dup = b.slice(0, b.length())
+    pilot t = dup.to_word()
+    dup.release()
+    give back t
+}
+
+task knock_word(r: Rift, request: word) -> word {
+    pilot mut req = ByteBuffer::new()
+    req.write_word(request)
+    pilot mut out = knock(r, req)
+    req.release()
+    pilot t = text_of(out)
+    out.release()
+    give back t
+}
+
+-- The reply head (up to the blank line), as text.
+task head_of(buf: ByteBuffer) -> word {
+    pilot mut b = buf
+    pilot n = b.length()
+    b.seek(0)
+    pilot mut i = 0
+    pilot mut run = 0
+    repeat while i < n and run < 4 {
+        pilot x = b.read_byte()
+        if (run == 0 or run == 2) and x == 13 { run += 1 }
+        else if (run == 1 or run == 3) and x == 10 { run += 1 }
+        else if x == 13 { run = 1 }
+        else { run = 0 }
+        i += 1
+    }
+    pilot mut head = b.slice(0, i)
+    pilot t = text_of(head)
+    head.release()
+    give back t
+}
+
+-- A masked client frame.
+task client_frame(buf: ByteBuffer, fin: bool, opcode: int, payload: ByteBuffer) -> void {
+    pilot mut b = buf
+    pilot mut p = payload
+    pilot n = p.length()
+    if fin { b.write_byte(128 + opcode) } else { b.write_byte(opcode) }
+    if n < 126 { b.write_byte(128 + n) }
+    else {
+        b.write_byte(128 + 126)
+        b.write_byte(n / 256)
+        b.write_byte(n % 256)
+    }
+    pilot keys: List<int> = [55, 200, 3, 129]
+    for each k in 0..4 { b.write_byte(keys[k]) }
+    p.seek(0)
+    for each i in 0..n { b.write_byte(akuma_xor_byte(p.read_byte(), keys[i % 4])) }
+}
+
+task client_text(buf: ByteBuffer, fin: bool, opcode: int, text: word) -> void {
+    pilot mut p = ByteBuffer::new()
+    p.write_word(text)
+    client_frame(buf, fin, opcode, p)
+    p.release()
+}
+
+-- Server frames after the 101 head, as "op:payload" lines (binary as bytes).
+task server_frames(buf: ByteBuffer) -> List<word> {
+    pilot mut b = buf
+    pilot mut out: List<word> = []
+    pilot n = b.length()
+    pilot mut i = 0
+    b.seek(0)
+    pilot mut run = 0
+    repeat while i < n and run < 4 {
+        pilot x = b.read_byte()
+        if (run == 0 or run == 2) and x == 13 { run += 1 }
+        else if (run == 1 or run == 3) and x == 10 { run += 1 }
+        else if x == 13 { run = 1 }
+        else { run = 0 }
+        i += 1
+    }
+    repeat while i + 2 <= n {
+        b.seek(i)
+        pilot b0 = b.read_byte()
+        pilot len = b.read_byte()
+        pilot op = b0 % 16
+        pilot mut line = word_from_int(op) + ":"
+        if op == 2 {
+            for each k in 0..len { line = line + "[" + word_from_int(b.read_byte()) + "]" }
+        } else if op == 8 {
+            if len >= 2 {
+                line = line + word_from_int(b.read_byte() * 256 + b.read_byte())
+                pilot mut rest = b.slice(i + 4, len - 2)
+                line = line + " " + text_of(rest)
+                rest.release()
+            }
+        } else {
+            pilot mut piece = b.slice(i + 2, len)
+            line = line + text_of(piece)
+            piece.release()
+        }
+        out.push(line)
+        i = i + 2 + len
+    }
+    give back out
+}
+
+task main() {
+    pilot app = summon()
+    akuma_quiet(app)
+    seal(app, "secure_headers")
+    rite_get(app, "/pour", "pour")
+    rite_get(app, "/events", "events")
+    rite_get(app, "/ws", "ws")
+
+    -- fakes collect the stream and answer at finish
+    pilot fp = offering_fake(app, "GET", "/pour", "")
+    repeat while ritual_next(fp) { switchboard(fp) }
+    finish(fp)
+    test_assert_int("fake pour status", 200, reply_status_of(fp))
+    test_assert_word("fake pour body", "abcd", reply_body_of(fp))
+    offering_release(fp)
+
+    pilot fe = offering_fake(app, "GET", "/events", "")
+    fake_header(fe, "Last-Event-ID", "41")
+    repeat while ritual_next(fe) { switchboard(fe) }
+    finish(fe)
+    test_assert_word("fake events body", "data: one\n\nid: 7\nevent: tick\ndata: a\ndata: b\n\n: ping\n\nretry: 1500\n\ndata: seen 41\n\n", reply_body_of(fe))
+    offering_release(fe)
+
+    pilot fw = offering_fake(app, "GET", "/ws", "")
+    repeat while ritual_next(fw) { switchboard(fw) }
+    finish(fw)
+    test_assert_int("possess off a rift is 426", 426, reply_status_of(fw))
+    offering_release(fw)
+
+    test_assert_word("event names can't break lines", "", akuma_sse_event("a\nb", "x", ""))
+    test_assert_word("CRs become line breaks", "data: a\ndata: b\ndata: c\n\n", akuma_sse_event("", "a\r\nb\rc", ""))
+
+    pilot r = unleash_rift(app, "127.0.0.1", 0)
+    test_assert_word("rift opens", "", rift_error(r))
+
+    -- chunked
+    pilot p = knock_word(r, "GET /pour HTTP/1.1\r\nHost: x\r\n\r\n")
+    test_assert("pour status", p.starts_with("HTTP/1.1 200 OK\r\n"))
+    test_assert("pour is chunked", p.contains("Transfer-Encoding: chunked\r\n"))
+    test_assert("pour has no length", not p.contains("Content-Length"))
+    test_assert("seal headers arrive with the head", p.contains("X-Content-Type-Options: nosniff\r\n"))
+    test_assert("pour chunks", p.ends_with("\r\n\r\n2\r\nab\r\n2\r\ncd\r\n0\r\n\r\n"))
+
+    pilot p10 = knock_word(r, "GET /pour HTTP/1.0\r\n\r\n")
+    test_assert("HTTP/1.0 pour is close-delimited", p10.ends_with("\r\n\r\nabcd") and not p10.contains("chunked"))
+
+    pilot ph = knock_word(r, "HEAD /pour HTTP/1.1\r\nHost: x\r\n\r\n")
+    test_assert("HEAD pour sends only the head", ph.ends_with("chunked\r\nConnection: close\r\n\r\n"))
+
+    -- server-sent events
+    pilot ev = knock_word(r, "GET /events HTTP/1.1\r\nHost: x\r\nLast-Event-ID: 9\r\n\r\n")
+    test_assert("events type", ev.contains("Content-Type: text/event-stream; charset=utf-8\r\n"))
+    test_assert("events no-cache", ev.contains("Cache-Control: no-cache\r\n"))
+    test_assert("events no proxy buffering", ev.contains("X-Accel-Buffering: no\r\n"))
+    test_assert("event one", ev.contains("\r\ndata: one\n\n\r\n"))
+    test_assert("event tick", ev.contains("\r\nid: 7\nevent: tick\ndata: a\ndata: b\n\n\r\n"))
+    test_assert("event last id", ev.contains("data: seen 9\n\n"))
+    test_assert("events end", ev.ends_with("0\r\n\r\n"))
+
+    -- WebSockets
+    pilot hs = "GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: keep-alive, Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 13\r\nSec-WebSocket-Protocol: chat.v1, chat.v3\r\n\r\n"
+    pilot mut req = ByteBuffer::new()
+    req.write_word(hs)
+    client_text(req, true, 1, "hello")
+    client_text(req, true, 9, "p")
+    client_text(req, false, 1, "ab")
+    client_text(req, true, 0, "cd")
+    pilot mut bin = ByteBuffer::new()
+    bin.write_byte(1)
+    bin.write_byte(2)
+    bin.write_byte(250)
+    client_frame(req, true, 2, bin)
+    bin.release()
+    client_text(req, true, 1, "bye")
+    pilot mut back = knock(r, req)
+    req.release()
+    pilot whole = head_of(back)
+    test_assert("101", whole.starts_with("HTTP/1.1 101 Switching Protocols\r\n"))
+    test_assert("accept key", whole.contains("Sec-WebSocket-Accept: s3pPLMBiTxaQ9kYGzzhZRbK+xOo=\r\n"))
+    test_assert("protocol picked", whole.contains("Sec-WebSocket-Protocol: chat.v1\r\n"))
+    pilot frames = server_frames(back)
+    back.release()
+    test_assert_int("server frames", 5, frames.length())
+    test_assert_word("echo hello", "1:echo:hello", frames[0])
+    test_assert_word("pong", "10:p", frames[1])
+    test_assert_word("fragments joined", "1:echo:abcd", frames[2])
+    test_assert_word("binary echo", "2:[1][2][250]", frames[3])
+    test_assert_word("dispel", "8:4000 see you", frames[4])
+
+    -- a client that closes first gets its close answered
+    pilot mut req2 = ByteBuffer::new()
+    req2.write_word(hs)
+    pilot mut code = ByteBuffer::new()
+    code.write_byte(3)
+    code.write_byte(232)
+    client_frame(req2, true, 8, code)
+    code.release()
+    pilot mut back2 = knock(r, req2)
+    req2.release()
+    pilot frames2 = server_frames(back2)
+    back2.release()
+    test_assert_int("one close frame back", 1, frames2.length())
+    test_assert_word("close echoed", "8:1000 ", frames2[0])
+
+    -- an unmasked client frame is a protocol error
+    pilot mut req3 = ByteBuffer::new()
+    req3.write_word(hs)
+    req3.write_byte(129)
+    req3.write_byte(1)
+    req3.write_byte(65)
+    pilot mut back3 = knock(r, req3)
+    req3.release()
+    pilot frames3 = server_frames(back3)
+    back3.release()
+    test_assert_word("unmasked -> 1002", "8:1002 client frames must be masked", frames3[0])
+
+    -- broken handshakes
+    pilot nokey = knock_word(r, "GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Version: 13\r\n\r\n")
+    test_assert("no key is 400", nokey.starts_with("HTTP/1.1 400 "))
+    pilot v8 = knock_word(r, "GET /ws HTTP/1.1\r\nHost: x\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==\r\nSec-WebSocket-Version: 8\r\n\r\n")
+    test_assert("old version is 426", v8.starts_with("HTTP/1.1 426 ") and v8.contains("Sec-WebSocket-Version: 13\r\n"))
+    pilot plain = knock_word(r, "GET /ws HTTP/1.1\r\nHost: x\r\n\r\n")
+    test_assert("plain GET on a ws rite is 426", plain.starts_with("HTTP/1.1 426 "))
+
+    rift_slay(r)
+    say "flow: all good"
+}

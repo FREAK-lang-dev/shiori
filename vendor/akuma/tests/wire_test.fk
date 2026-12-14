@@ -1,0 +1,54 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::wire::{akuma_sha1, akuma_base64_encode, akuma_base64_size, akuma_ws_accept_key, akuma_xor_byte, akuma_hex_digits, akuma_rotl32}
+
+task hex(buf: ByteBuffer) -> word {
+    pilot mut b = buf
+    pilot digits = "0123456789abcdef"
+    pilot mut out = ""
+    b.seek(0)
+    for each i in 0..b.length() {
+        pilot v = b.read_byte()
+        out = out + digits.char_at(v / 16) + digits.char_at(v % 16)
+    }
+    give back out
+}
+
+task sha_hex(text: word) -> word {
+    pilot mut buf = ByteBuffer::new()
+    buf.write_word(text)
+    pilot d = akuma_sha1(buf)
+    buf.release()
+    pilot out = hex(d)
+    pilot mut dd = d
+    dd.release()
+    give back out
+}
+
+task b64(text: word) -> word {
+    pilot mut buf = ByteBuffer::new()
+    buf.write_word(text)
+    pilot out = akuma_base64_encode(buf)
+    buf.release()
+    give back out
+}
+
+task main() {
+    test_assert_word("sha1 empty", "da39a3ee5e6b4b0d3255bfef95601890afd80709", sha_hex(""))
+    test_assert_word("sha1 abc", "a9993e364706816aba3e25717850c26c9cd0d89d", sha_hex("abc"))
+    test_assert_word("sha1 two blocks", "84983e441c3bd26ebaae4aa1f95129e5e54670f1", sha_hex("abcdbcdecdefdefgefghfghighijhijkijkljklmklmnlmnomnopnopq"))
+    test_assert_word("sha1 fox", "2fd4e1c67a2d28fced849ee1bb76e7391b93eb12", sha_hex("The quick brown fox jumps over the lazy dog"))
+    test_assert_word("b64 0", "", b64(""))
+    test_assert_word("b64 1", "Zg==", b64("f"))
+    test_assert_word("b64 2", "Zm8=", b64("fo"))
+    test_assert_word("b64 3", "Zm9v", b64("foo"))
+    test_assert_word("b64 6", "Zm9vYmFy", b64("foobar"))
+    test_assert_int("b64 size", 16, akuma_base64_size("dGhlIHNhbXBsZSBub25jZQ=="))
+    test_assert_int("b64 bad", -1, akuma_base64_size("dGhlIHNhbXBsZSBub25jZQ="))
+    test_assert_int("b64 bad char", -1, akuma_base64_size("dGhl*HNhbXBsZSBub25jZQ=="))
+    test_assert_word("ws accept (RFC 6455)", "s3pPLMBiTxaQ9kYGzzhZRbK+xOo=", akuma_ws_accept_key("dGhlIHNhbXBsZSBub25jZQ=="))
+    test_assert_int("xor", 6, akuma_xor_byte(5, 3))
+    test_assert_int("xor ff", 0, akuma_xor_byte(255, 255))
+    test_assert_word("hex", "1f4", akuma_hex_digits(500))
+    test_assert_int("rotl", 1, akuma_rotl32(2147483648, 1))
+    say "wire: the bits line up"
+}

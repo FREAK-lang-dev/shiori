@@ -1,0 +1,119 @@
+use akuma::{Akuma, Offering, summon, rite_get, ritual_name, reply_file, reply_text}
+use kamishibai::{Koma, kamishibai_bind, kamishibai_answer, kamishibai_rite, kamishibai_title, kamishibai_head, scene, act, acting, el, cls, attr, shut, el_ink, ink, hold_int, hold_bool, cued, stir_int, stir_bool}
+use self::kumiki::{button, dialog}
+
+task build_app() -> Akuma {
+    pilot app = summon()
+    pilot show = kamishibai_bind(app)
+    kamishibai_title(show, "Shiori / Component Lab")
+    kamishibai_head(show, "<link rel='stylesheet' href='/irodori.css'>")
+    scene(show, "/", "gallery")
+    rite_get(app, "/irodori.css", "style")
+    rite_get(app, "/source/kumiki.fk", "source")
+    rite_get(app, "/healthz", "health")
+    give back app
+}
+
+task dispatch_gallery(req: Offering) -> void {
+    if kamishibai_rite(req) {
+        pilot ito = kamishibai_answer(req)
+        repeat while act(ito) { gallery(acting(ito)) }
+        give back
+    }
+    when ritual_name(req) {
+        "style" -> { reply_file(req, "irodori.css") }
+        "source" -> {
+            pilot ticket = fs::read_ticket("src/kumiki.fk")
+            if fs::result_ok(ticket) { reply_text(req, 200, fs::result_word(ticket)) }
+            else { reply_text(req, 500, "Kumiki source unavailable") }
+            fs::result_release(ticket)
+        }
+        "health" -> { reply_text(req, 200, "ok") }
+        _ -> { reply_text(req, 404, "Not found") }
+    }
+}
+
+task tag(k: Koma, name: word, style: word, value: word) -> void {
+    el(k, name)
+    cls(k, style)
+    ink(k, value)
+    shut(k)
+}
+
+task gallery(k: Koma) -> void {
+    pilot mut count = hold_int(k, "count", 0)
+    pilot mut outline = hold_bool(k, "outline", false)
+    pilot mut disabled = hold_bool(k, "disabled", false)
+    pilot mut light = hold_bool(k, "light", false)
+    if cued(k, "increment") and not disabled { count = stir_int(k, "count", count + 1) }
+    if cued(k, "variant") { outline = stir_bool(k, "outline", not outline) }
+    if cued(k, "disabled") { disabled = stir_bool(k, "disabled", not disabled) }
+    if cued(k, "theme") { light = stir_bool(k, "light", not light) }
+
+    el(k, "main")
+    cls(k, "lab")
+    if light { attr(k, "data-theme", "light") }
+    el(k, "header")
+    cls(k, "mast")
+    tag(k, "p", "eyebrow", "FREAK LABS / FIELD NOTE 001")
+    tag(k, "h1", "wordmark", "Shiori")
+    el_ink(k, "p", "A live workbench for Kumiki components on Kamishibai.")
+    button(k, "Switch theme", "theme", true, false)
+    shut(k)
+
+    el(k, "div")
+    cls(k, "workbench")
+    el(k, "section")
+    cls(k, "tile")
+    tag(k, "p", "eyebrow", "01 / STATE")
+    el_ink(k, "h2", "Button")
+    el_ink(k, "p", "Change a prop. The same component redraws without a page reload.")
+    el(k, "div")
+    cls(k, "preview")
+    button(k, "Add one", "increment", outline, disabled)
+    el(k, "output")
+    attr(k, "aria-live", "polite")
+    attr(k, "id", "count")
+    ink(k, word_from_int(count) + " clicks")
+    shut(k)
+    shut(k)
+    el(k, "div")
+    cls(k, "controls")
+    pilot mut variant_label = "Switch to outline"
+    if outline { variant_label = "Switch to solid" }
+    button(k, variant_label, "variant", true, false)
+    pilot mut disable_label = "Disable preview"
+    if disabled { disable_label = "Enable preview" }
+    button(k, disable_label, "disabled", true, false)
+    shut(k)
+    shut(k)
+
+    el(k, "section")
+    cls(k, "tile")
+    tag(k, "p", "eyebrow", "02 / INTERACTION")
+    el_ink(k, "h2", "Dialog")
+    el_ink(k, "p", "Native modal behavior with a Kumiki wrapper. Try Escape or the Close button.")
+    el(k, "div")
+    cls(k, "preview")
+    dialog(k, "sample-dialog", "A small confirmation", "The browser handles the modal, its focus, and Escape. No application JavaScript.")
+    shut(k)
+    shut(k)
+    shut(k)
+
+    el(k, "footer")
+    tag(k, "p", "eyebrow", "IRODORI / TOKEN SWATCHES")
+    el(k, "div")
+    cls(k, "swatches")
+    tag(k, "span", "swatch paper", "Surface")
+    tag(k, "span", "swatch tint", "Accent")
+    tag(k, "span", "swatch line", "Border")
+    shut(k)
+    el(k, "a")
+    attr(k, "href", "/source/kumiki.fk")
+    attr(k, "target", "_blank")
+    attr(k, "rel", "noopener")
+    ink(k, "View and copy Kumiki source")
+    shut(k)
+    shut(k)
+    shut(k)
+}

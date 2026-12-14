@@ -1,0 +1,15 @@
+[project]
+name = "omikuji-shrine"
+version = "0.1.0"
+kind = "app"
+entry = "src/main.fk"
+
+[modules]
+rites = "src/rites.fk"
+
+[tests]
+rites = "tests/rites_test.fk"
+
+[dependencies]
+akuma = { path = "../.." }
+omikuji = { path = "../omikuji" }

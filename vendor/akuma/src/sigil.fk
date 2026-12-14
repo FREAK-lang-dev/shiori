@@ -1,0 +1,61 @@
+-- akuma::sigil: build JSON replies without hand-writing json_document calls.
+-- A sigil is a json_document ticket whose root is an object.
+-- Hand it to reply_document (which releases it) or json_document::release it.
+
+task sigil() -> int {
+    pilot doc = json_document::new()
+    pilot root = json_document::make_object(doc)
+    pilot r = json_document::set_root(doc, root)
+    give back doc
+}
+
+task sigil_root(doc: int) -> int { give back json_document::root(doc) }
+
+task sigil_word(doc: int, obj: int, key: word, value: word) -> void {
+    pilot r = json_document::object_insert(doc, obj, key, json_document::make_string(doc, value))
+}
+
+task sigil_int(doc: int, obj: int, key: word, value: int) -> void {
+    pilot r = json_document::object_insert(doc, obj, key, json_document::make_number(doc, word_from_int(value)))
+}
+
+task sigil_bool(doc: int, obj: int, key: word, value: bool) -> void {
+    pilot mut v = 0
+    if value { v = 1 }
+    pilot r = json_document::object_insert(doc, obj, key, json_document::make_bool(doc, v))
+}
+
+task sigil_null(doc: int, obj: int, key: word) -> void {
+    pilot r = json_document::object_insert(doc, obj, key, json_document::make_null(doc))
+}
+
+-- A nested object under `key`; fill it with the same sigil_* calls.
+task sigil_object(doc: int, obj: int, key: word) -> int {
+    pilot child = json_document::make_object(doc)
+    pilot r = json_document::object_insert(doc, obj, key, child)
+    give back child
+}
+
+-- An array under `key`; fill it with sigil_push_*.
+task sigil_array(doc: int, obj: int, key: word) -> int {
+    pilot child = json_document::make_array(doc)
+    pilot r = json_document::object_insert(doc, obj, key, child)
+    give back child
+}
+
+task sigil_push_word(doc: int, arr: int, value: word) -> void {
+    pilot r = json_document::array_append(doc, arr, json_document::make_string(doc, value))
+}
+
+task sigil_push_int(doc: int, arr: int, value: int) -> void {
+    pilot r = json_document::array_append(doc, arr, json_document::make_number(doc, word_from_int(value)))
+}
+
+task sigil_push_object(doc: int, arr: int) -> int {
+    pilot child = json_document::make_object(doc)
+    pilot r = json_document::array_append(doc, arr, child)
+    give back child
+}
+
+-- The serialized text (doesn't release the sigil).
+task sigil_text(doc: int) -> word { give back json_document::serialize_word(doc) }

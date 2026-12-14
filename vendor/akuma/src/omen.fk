@@ -1,0 +1,102 @@
+-- akuma::omen: tiny HTML templates. "[[ name ]]" is replaced by the
+-- HTML-escaped value, "[[! name ]]" by the raw value, unknown names by "".
+-- (Square brackets, because braces in a FREAK word are interpolation.)
+use self::codec::{akuma_html_escape}
+
+shape Omen {
+    template: word
+    keys: int
+    vals: int
+    raws: int
+    source: word
+    missing: bool
+}
+
+task omen(template: word) -> Omen {
+    give back Omen { template: template, keys: array_new(), vals: array_new(), raws: array_new(), source: "", missing: false }
+}
+
+-- Load a template from disk. A missing file gives an omen that renders ""
+-- and that reply_omen turns into a logged 500; check omen_missing yourself
+-- if you render it some other way.
+task omen_file(path: word) -> Omen {
+    pilot mut text = ""
+    pilot found = fs::exists(path)
+    if found { text = fs::read(path) }
+    pilot m = omen(text)
+    m.source = path
+    m.missing = not found
+    give back m
+}
+
+task omen_missing(m: Omen) -> bool { give back m.missing }
+
+task omen_release(m: Omen) -> void {
+    array_release(m.keys)
+    array_release(m.vals)
+    array_release(m.raws)
+}
+
+task akuma_omen_put(m: Omen, key: word, value: word, raw: word) -> void {
+    for each i in 0..array_len(m.keys) {
+        if array_get(m.keys, i) == key {
+            array_set(m.vals, i, value)
+            array_set(m.raws, i, raw)
+            give back
+        }
+    }
+    array_push(m.keys, key)
+    array_push(m.vals, value)
+    array_push(m.raws, raw)
+}
+
+task omen_set(m: Omen, key: word, value: word) -> void { akuma_omen_put(m, key, value, "0") }
+task omen_set_int(m: Omen, key: word, value: int) -> void { akuma_omen_put(m, key, word_from_int(value), "0") }
+-- Trusted HTML only. Anything from a request goes through omen_set.
+task omen_set_raw(m: Omen, key: word, html: word) -> void { akuma_omen_put(m, key, html, "1") }
+
+task akuma_omen_lookup(m: Omen, key: word, raw_wanted: bool) -> word {
+    for each i in 0..array_len(m.keys) {
+        if array_get(m.keys, i) == key {
+            pilot value = array_get(m.vals, i)
+            if raw_wanted { give back value }
+            give back akuma_html_escape(value)
+        }
+    }
+    give back ""
+}
+
+task omen_render(m: Omen) -> word {
+    pilot t = m.template
+    pilot n = t.length()
+    pilot out = word_builder::with_capacity(n + 64)
+    pilot mut i = 0
+    repeat while i < n {
+        pilot ch = t.char_at(i)
+        if ch == "[" and i + 1 < n and t.char_at(i + 1) == "[" {
+            pilot mut j = i + 2
+            pilot mut close = -1
+            repeat while j + 1 < n and close < 0 {
+                if t.char_at(j) == "]" and t.char_at(j + 1) == "]" { close = j }
+                j += 1
+            }
+            if close < 0 {
+                word_builder::append(out, ch)
+                i += 1
+            } else {
+                pilot mut inner = t.substring(i + 2, close - i - 2).trim()
+                pilot mut raw = false
+                if inner.starts_with("!") {
+                    raw = true
+                    inner = inner.substring(1, inner.length() - 1).trim()
+                }
+                word_builder::append(out, akuma_omen_lookup(m, inner, raw))
+                i = close + 2
+            }
+        } else {
+            word_builder::append(out, ch)
+            i += 1
+        }
+    }
+    give back word_builder::finish(out)
+}

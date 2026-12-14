@@ -1,0 +1,179 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_get, rite_post, curse_text, curse_politely, shrine_set_int, shrine_add, shrine_get, shrine_get_int, shrine_set, shrine_has, akuma_release}
+use self::offering::{Offering, offering_fake, fake_header, ritual_next, ritual_name, finish, offering_release, reply_text, reply_json, reply_document, reply_status, redirect, reply_header, curse, cursed, reply_status_of, reply_body_of, reply_header_of, path_int, query_word, query_int, query_has, header, header_has, body_text, body_length, scroll, scroll_word, scroll_int, scroll_bool, scroll_has, altar}
+use self::sigil::{sigil, sigil_root, sigil_word, sigil_int, sigil_bool, sigil_null, sigil_object, sigil_array, sigil_push_word, sigil_push_int, sigil_push_object, sigil_text}
+
+task show_pilot(o: Offering) -> void {
+    pilot id = path_int(o, "id")
+    if cursed(o) { give back }
+    reply_text(o, 200, "pilot #" + word_from_int(id))
+}
+
+task search(o: Offering) -> void {
+    pilot q = query_word(o, "q", "everyone")
+    pilot page = query_int(o, "page", 1)
+    if cursed(o) { give back }
+    pilot mut flag = "no"
+    if query_has(o, "loud") { flag = "yes" }
+    reply_text(o, 200, q + "|" + word_from_int(page) + "|" + flag)
+}
+
+task enlist(o: Offering) -> void {
+    pilot name = scroll_word(o, "name")
+    pilot power = scroll_int(o, "power")
+    pilot alive = scroll_bool(o, "alive")
+    if cursed(o) { give back }
+    pilot mut status = "KIA"
+    if alive { status = "alive" }
+    pilot mut rank = "none"
+    if scroll_has(o, "rank") { rank = "some" }
+    pilot doc = sigil()
+    pilot root = sigil_root(doc)
+    sigil_word(doc, root, "name", name)
+    sigil_int(doc, root, "power", power * 2)
+    sigil_word(doc, root, "status", status)
+    sigil_word(doc, root, "rank", rank)
+    reply_document(o, 201, doc)
+}
+
+task count(o: Offering) -> void {
+    pilot app = altar(o)
+    pilot n = shrine_add(app, "hits", 1)
+    reply_text(o, 200, "hit " + word_from_int(n))
+}
+
+task whoami(o: Offering) -> void {
+    pilot mut agent = "nobody"
+    if header_has(o, "User-Agent") { agent = header(o, "USER-AGENT") }
+    reply_text(o, 200, agent)
+}
+
+task raw(o: Offering) -> void {
+    reply_text(o, 200, word_from_int(body_length(o)) + ":" + body_text(o))
+}
+
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "show_pilot" -> { show_pilot(o) }
+        "search" -> { search(o) }
+        "enlist" -> { enlist(o) }
+        "count" -> { count(o) }
+        "whoami" -> { whoami(o) }
+        "raw" -> { raw(o) }
+        "gone" -> { redirect(o, "/pilots/1") }
+        "teapot" -> {
+            reply_status(o, 418)
+            pilot h = reply_header(o, "X-Tea", "genmaicha")
+        }
+        "silent" -> { }
+    }
+}
+
+task app_under_test() -> Akuma {
+    pilot app = summon()
+    rite_get(app, "/pilots/:id", "show_pilot")
+    rite_get(app, "/search", "search")
+    rite_post(app, "/pilots", "enlist")
+    rite_get(app, "/count", "count")
+    rite_get(app, "/whoami", "whoami")
+    rite_post(app, "/raw", "raw")
+    rite_get(app, "/gone", "gone")
+    rite_get(app, "/teapot", "teapot")
+    rite_get(app, "/silent", "silent")
+    give back app
+}
+
+task run(o: Offering) -> Offering {
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    give back o
+}
+
+task said(app: Akuma, method: word, target: word, payload: word, ctype: word) -> word {
+    pilot o = offering_fake(app, method, target, payload)
+    if ctype != "" { fake_header(o, "Content-Type", ctype) }
+    pilot done_o = run(o)
+    pilot out = word_from_int(reply_status_of(done_o)) + " " + reply_body_of(done_o)
+    offering_release(done_o)
+    give back out
+}
+
+task main() {
+    pilot app = app_under_test()
+
+    test_assert_word("path int", "200 pilot #42", said(app, "GET", "/pilots/42", "", ""))
+    test_assert_word("negative path int", "200 pilot #-3", said(app, "GET", "/pilots/-3", "", ""))
+    test_assert_word("path not int", "400 the offering is malformed. the demon is unimpressed.\nid in the path should be a whole number", said(app, "GET", "/pilots/forty", "", ""))
+    test_assert_word("path int too big", "400 the offering is malformed. the demon is unimpressed.\nid in the path should be a whole number", said(app, "GET", "/pilots/1234567890123456789", "", ""))
+
+    test_assert_word("query defaults", "200 everyone|1|no", said(app, "GET", "/search", "", ""))
+    test_assert_word("query values", "200 hayase mitsuki|3|yes", said(app, "GET", "/search?q=hayase+mitsuki&page=3&loud", "", ""))
+    test_assert_word("query first wins", "200 a|1|no", said(app, "GET", "/search?q=a&q=b", "", ""))
+    test_assert_word("query percent", "200 a&b=c|1|no", said(app, "GET", "/search?q=a%26b%3Dc", "", ""))
+    test_assert_word("query int bad", "400 the offering is malformed. the demon is unimpressed.\npage in the query should be a whole number", said(app, "GET", "/search?page=two", "", ""))
+    test_assert_word("query encoding bad", "400 the offering is malformed. the demon is unimpressed.\nq in the query isn't valid percent-encoded UTF-8", said(app, "GET", "/search?q=%G1", "", ""))
+
+    pilot json = "application/json"
+    test_assert_word("json ok", "201 {\"name\":\"Meiya\",\"power\":18000,\"status\":\"alive\",\"rank\":\"none\"}", said(app, "POST", "/pilots", "{\"name\":\"Meiya\",\"power\":9000,\"alive\":true}", json))
+    test_assert_word("json charset ok", "201 {\"name\":\"M\",\"power\":2,\"status\":\"KIA\",\"rank\":\"some\"}", said(app, "POST", "/pilots", "{\"name\":\"M\",\"power\":1,\"alive\":false,\"rank\":3}", "application/json; charset=utf-8"))
+    test_assert_word("vendor json ok", "201 {\"name\":\"M\",\"power\":2,\"status\":\"KIA\",\"rank\":\"none\"}", said(app, "POST", "/pilots", "{\"name\":\"M\",\"power\":1,\"alive\":false}", "application/vnd.akuma+json"))
+    test_assert_word("json no content type", "415 that's not even JSON-flavored.\nexpected a JSON body (Content-Type: application/json), but there was no Content-Type", said(app, "POST", "/pilots", "{}", ""))
+    test_assert_word("json wrong content type", "415 that's not even JSON-flavored.\nexpected a JSON body (Content-Type: application/json), not 'text/plain'", said(app, "POST", "/pilots", "{}", "text/plain"))
+    test_assert_word("json broken", "400 {\"type\":\"about:blank\",\"title\":\"the offering is malformed. the demon is unimpressed.\",\"status\":400,\"reason\":\"bad_json\",\"detail\":\"the body isn't valid JSON (expected JSON value at byte 8)\"}", said(app, "POST", "/pilots", "{\"name\":", json))
+    test_assert_word("json missing key", "422 {\"type\":\"about:blank\",\"title\":\"it's not like I wanted your JSON anyway...\",\"status\":422,\"reason\":\"missing_field\",\"detail\":\"name is required\",\"errors\":[{\"field\":\"name\",\"message\":\"is required\"}]}", said(app, "POST", "/pilots", "{\"power\":1,\"alive\":true}", json))
+    test_assert_word("json wrong kind", "422 {\"type\":\"about:blank\",\"title\":\"it's not like I wanted your JSON anyway...\",\"status\":422,\"reason\":\"wrong_kind\",\"detail\":\"name should be a string, not a number\",\"errors\":[{\"field\":\"name\",\"message\":\"should be a string, not a number\"}]}", said(app, "POST", "/pilots", "{\"name\":7,\"power\":1,\"alive\":true}", json))
+    test_assert_word("json not object", "422 {\"type\":\"about:blank\",\"title\":\"it's not like I wanted your JSON anyway...\",\"status\":422,\"reason\":\"not_object\",\"detail\":\"the JSON body should be an object, not a list\"}", said(app, "POST", "/pilots", "[1,2]", json))
+    test_assert_word("json fraction refused", "422 {\"type\":\"about:blank\",\"title\":\"it's not like I wanted your JSON anyway...\",\"status\":422,\"reason\":\"not_integer\",\"detail\":\"power should be a whole number\",\"errors\":[{\"field\":\"power\",\"message\":\"should be a whole number\"}]}", said(app, "POST", "/pilots", "{\"name\":\"a\",\"power\":1.5,\"alive\":true}", json))
+    test_assert_word("json NUL string refused", "422 {\"type\":\"about:blank\",\"title\":\"it's not like I wanted your JSON anyway...\",\"status\":422,\"reason\":\"nul_in_string\",\"detail\":\"name can't contain NUL characters\",\"errors\":[{\"field\":\"name\",\"message\":\"can't contain NUL characters\"}]}", said(app, "POST", "/pilots", "{\"name\":\"a\\u0000b\",\"power\":1,\"alive\":true}", json))
+
+    test_assert_word("shrine counts 1", "200 hit 1", said(app, "GET", "/count", "", ""))
+    test_assert_word("shrine counts 2", "200 hit 2", said(app, "GET", "/count", "", ""))
+    test_assert_int("shrine visible to app", 2, shrine_get_int(app, "hits"))
+    shrine_set(app, "motto", "el psy kongroo")
+    test_assert_word("shrine word", "el psy kongroo", shrine_get(app, "motto"))
+    test_assert("shrine has", shrine_has(app, "motto") and not shrine_has(app, "nope"))
+
+    pilot w = offering_fake(app, "GET", "/whoami", "")
+    fake_header(w, "user-agent", "curl/8")
+    pilot w2 = run(w)
+    test_assert_word("header case-insensitive", "curl/8", reply_body_of(w2))
+    test_assert_word("text content type", "text/plain; charset=utf-8", reply_header_of(w2, "content-type"))
+    offering_release(w2)
+
+    test_assert_word("body text + byte length", "200 6:ああ", said(app, "POST", "/raw", "ああ", "text/plain"))
+
+    pilot g = run(offering_fake(app, "GET", "/gone", ""))
+    test_assert_int("redirect status", 303, reply_status_of(g))
+    test_assert_word("redirect location", "/pilots/1", reply_header_of(g, "location"))
+    offering_release(g)
+
+    pilot t = run(offering_fake(app, "GET", "/teapot", ""))
+    test_assert_int("custom status", 418, reply_status_of(t))
+    test_assert_word("custom header", "genmaicha", reply_header_of(t, "x-tea"))
+    offering_release(t)
+
+    test_assert_word("rite that never answers", "500 the summoning circle cracked. someone smudged the chalk.", said(app, "GET", "/silent", "", ""))
+
+    curse_text(app, 404, "this world line doesn't exist")
+    test_assert_word("custom curse", "404 this world line doesn't exist", said(app, "GET", "/elsewhere", "", ""))
+    curse_politely(app)
+    test_assert_word("custom curse beats polite", "404 this world line doesn't exist", said(app, "GET", "/elsewhere", "", ""))
+    test_assert_word("polite curse", "400 bad request\nid in the path should be a whole number", said(app, "GET", "/pilots/x", "", ""))
+
+    pilot doc = sigil()
+    pilot root = sigil_root(doc)
+    sigil_word(doc, root, "unit", "Takemikazuchi")
+    sigil_bool(doc, root, "ready", true)
+    sigil_null(doc, root, "pilot")
+    pilot squad = sigil_array(doc, root, "squad")
+    sigil_push_word(doc, squad, "A-01")
+    sigil_push_int(doc, squad, 2)
+    pilot member = sigil_push_object(doc, squad)
+    sigil_int(doc, member, "x", 1)
+    pilot meta = sigil_object(doc, root, "meta")
+    sigil_word(doc, meta, "quote", "say \"hi\"")
+    test_assert_word("sigil text", "{\"unit\":\"Takemikazuchi\",\"ready\":true,\"pilot\":null,\"squad\":[\"A-01\",2,{\"x\":1}],\"meta\":{\"quote\":\"say \\\"hi\\\"\"}}", sigil_text(doc))
+    json_document::release(doc)
+
+    akuma_release(app)
+}

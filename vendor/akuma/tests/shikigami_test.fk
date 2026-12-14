@@ -1,0 +1,90 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_get, seal, seal_only, seal_rate_limit, seal_basic_auth, akuma_problems, akuma_release}
+use self::offering::{Offering, offering_fake, fake_header, ritual_next, ritual_name, finish, offering_release, reply_text, reply_status_of, reply_body_of, reply_header_of, auth_user}
+
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "open" -> { reply_text(o, 200, "open") }
+        "admin" -> { reply_text(o, 200, "hi " + auth_user(o)) }
+    }
+}
+
+task run(app: Akuma, target: word, hname: word, hvalue: word) -> Offering {
+    pilot o = offering_fake(app, "GET", target, "")
+    if hname != "" { fake_header(o, hname, hvalue) }
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    give back o
+}
+
+task status_of(app: Akuma, target: word, hname: word, hvalue: word) -> int {
+    pilot o = run(app, target, hname, hvalue)
+    pilot s = reply_status_of(o)
+    offering_release(o)
+    give back s
+}
+
+task main() {
+    pilot app = summon()
+    seal(app, "secure_headers")
+    seal_basic_auth(app, "yuuko", "00unit", "Yokohama Base")
+    seal_only(app, "basic_auth", "/admin")
+    rite_get(app, "/open", "open")
+    rite_get(app, "/admin", "admin")
+    rite_get(app, "/admin/panel", "admin")
+    rite_get(app, "/administrator", "open")
+    test_assert_word("no problems", "", akuma_problems(app))
+
+    pilot o = run(app, "/open", "", "")
+    test_assert_int("open", 200, reply_status_of(o))
+    test_assert_word("nosniff", "nosniff", reply_header_of(o, "x-content-type-options"))
+    test_assert_word("frame deny", "DENY", reply_header_of(o, "x-frame-options"))
+    test_assert_word("referrer", "no-referrer", reply_header_of(o, "referrer-policy"))
+    offering_release(o)
+
+    pilot denied = run(app, "/admin", "", "")
+    test_assert_int("auth required", 401, reply_status_of(denied))
+    test_assert_word("challenge", "Basic realm=\"Yokohama Base\", charset=\"UTF-8\"", reply_header_of(denied, "www-authenticate"))
+    test_assert_word("secure headers on banished too", "nosniff", reply_header_of(denied, "x-content-type-options"))
+    offering_release(denied)
+    -- base64("yuuko:00unit") = eXV1a286MDB1bml0
+    pilot allowed = run(app, "/admin/panel", "Authorization", "Basic eXV1a286MDB1bml0")
+    test_assert_word("auth ok", "hi yuuko", reply_body_of(allowed))
+    offering_release(allowed)
+    test_assert_int("lowercase scheme", 200, status_of(app, "/admin", "Authorization", "basic eXV1a286MDB1bml0"))
+    -- base64("yuuko:00unix") = eXV1a286MDB1bml4
+    test_assert_int("wrong password", 401, status_of(app, "/admin", "Authorization", "Basic eXV1a286MDB1bml4"))
+    test_assert_int("junk base64", 401, status_of(app, "/admin", "Authorization", "Basic !!!"))
+    test_assert_int("bearer is not basic", 401, status_of(app, "/admin", "Authorization", "Bearer eXV1a286MDB1bml0"))
+    test_assert_int("scope is segment-aware", 200, status_of(app, "/administrator", "", ""))
+
+    pilot limited = summon()
+    seal_rate_limit(limited, 2, 60000, "x-api-key")
+    rite_get(limited, "/open", "open")
+    test_assert_int("rl 1", 200, status_of(limited, "/open", "X-Api-Key", "a"))
+    test_assert_int("rl 2", 200, status_of(limited, "/open", "X-Api-Key", "a"))
+    pilot third = run(limited, "/open", "X-Api-Key", "a")
+    test_assert_int("rl 3 blocked", 429, reply_status_of(third))
+    test_assert_word("rl curse", "slow down. even demons need a breather.\ntry again in 60s", reply_body_of(third))
+    test_assert("retry-after", reply_header_of(third, "retry-after").to_int() >= 59)
+    offering_release(third)
+    test_assert_int("rl other key", 200, status_of(limited, "/open", "X-Api-Key", "b"))
+    akuma_release(limited)
+
+    pilot quick = summon()
+    seal_rate_limit(quick, 1, 1, "")
+    rite_get(quick, "/open", "open")
+    test_assert_int("window 1", 200, status_of(quick, "/open", "", ""))
+    time::sleep(5)
+    test_assert_int("window resets", 200, status_of(quick, "/open", "", ""))
+    akuma_release(quick)
+
+    pilot bad = summon()
+    seal_basic_auth(bad, "a:b", "x", "r")
+    seal_rate_limit(bad, 0, 10, "")
+    seal_only(bad, "log", "/x")
+    test_assert("config problems", akuma_problems(bad).contains("seal_basic_auth") and akuma_problems(bad).contains("seal_rate_limit") and akuma_problems(bad).contains("isn't sealed yet"))
+    akuma_release(bad)
+
+    akuma_release(app)
+}

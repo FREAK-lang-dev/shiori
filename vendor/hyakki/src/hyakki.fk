@@ -1,0 +1,441 @@
+-- hyakki 百鬼: the night parade of a hundred demons.
+--
+-- Tokio, but freaky. Every task you summon is an oni: a FREAK task on its
+-- own small stack. The parade runs them all on one thread. When an oni
+-- waits on a socket, a nap, a kodama or a torii it steps aside and the
+-- next one walks.
+--
+--     detach(oni::summon("serve", client))   -- fire and forget
+--     pilot h = oni::summon("fetch", 7)
+--     say reunite(h)                          -- wait for it, take what it gave back
+--     parade()                                -- run until every oni is home
+--
+-- oni::summon is the std hook (0.17.0+). Everything else lives here.
+--
+-- Waiting works from anywhere. Inside an oni it parks just that oni. On
+-- the main stack it keeps the parade moving until the thing you wait for
+-- happens, and panics if nothing ever could (a deadlock).
+
+-- ---- the node pool: every queue in hyakki is a linked list of nodes ----
+
+pilot mut hk_nx: List<int> = []
+pilot mut hk_ni: List<int> = []
+pilot mut hk_nw: List<word> = []
+pilot mut hk_free_node = 0 - 1
+
+-- queues: head node, tail node, length
+pilot mut hk_qh: List<int> = []
+pilot mut hk_qt: List<int> = []
+pilot mut hk_qn: List<int> = []
+
+task hk_node(i: int, w: word) -> int {
+    if hk_free_node >= 0 {
+        pilot n = hk_free_node
+        hk_free_node = hk_nx[n]
+        hk_nx[n] = 0 - 1
+        hk_ni[n] = i
+        hk_nw[n] = w
+        give back n
+    }
+    hk_nx.push(0 - 1)
+    hk_ni.push(i)
+    hk_nw.push(w)
+    give back hk_nx.length() - 1
+}
+
+task hk_drop(n: int) -> void {
+    hk_nx[n] = hk_free_node
+    hk_nw[n] = ""
+    hk_free_node = n
+}
+
+task hk_q_new() -> int {
+    hk_qh.push(0 - 1)
+    hk_qt.push(0 - 1)
+    hk_qn.push(0)
+    give back hk_qh.length() - 1
+}
+
+task hk_q_push(q: int, i: int, w: word) -> void {
+    pilot n = hk_node(i, w)
+    if hk_qt[q] < 0 {
+        hk_qh[q] = n
+    } else {
+        hk_nx[hk_qt[q]] = n
+    }
+    hk_qt[q] = n
+    hk_qn[q] = hk_qn[q] + 1
+}
+
+-- Unlink the head node and hand it back (caller reads it, then hk_drop).
+task hk_q_pop(q: int) -> int {
+    pilot n = hk_qh[q]
+    if n < 0 { give back n }
+    hk_qh[q] = hk_nx[n]
+    if hk_qh[q] < 0 { hk_qt[q] = 0 - 1 }
+    hk_qn[q] = hk_qn[q] - 1
+    give back n
+}
+
+-- Remove every node whose int payload is i (a waiter leaving early).
+task hk_q_remove(q: int, i: int) -> void {
+    pilot mut prev = 0 - 1
+    pilot mut n = hk_qh[q]
+    repeat until n < 0 {
+        pilot after = hk_nx[n]
+        if hk_ni[n] == i {
+            if prev < 0 { hk_qh[q] = after } else { hk_nx[prev] = after }
+            if hk_qt[q] == n { hk_qt[q] = prev }
+            hk_qn[q] = hk_qn[q] - 1
+            hk_drop(n)
+        } else {
+            prev = n
+        }
+        n = after
+    }
+}
+
+task hk_wake_one(q: int) -> void {
+    pilot n = hk_q_pop(q)
+    if n >= 0 {
+        oni::wake(hk_ni[n])
+        hk_drop(n)
+    }
+}
+
+task hk_wake_all(q: int) -> void {
+    repeat until hk_qn[q] == 0 { hk_wake_one(q) }
+}
+
+-- ---- the parade ------------------------------------------------------
+
+-- per oni slot: the handle it belongs to, its reunite queue, detached?
+pilot mut hk_slot_h: List<int> = []
+pilot mut hk_slot_q: List<int> = []
+pilot mut hk_slot_d: List<int> = []
+pilot hk_slot_span = 4294967296
+
+task hk_slot(h: int) -> int {
+    pilot s = h % hk_slot_span
+    repeat until hk_slot_h.length() > s {
+        hk_slot_h.push(0)
+        hk_slot_q.push(hk_q_new())
+        hk_slot_d.push(0)
+    }
+    if hk_slot_h[s] != h {
+        hk_slot_h[s] = h
+        hk_slot_d[s] = 0
+    }
+    give back s
+}
+
+task hk_known(h: int) -> bool {
+    pilot s = h % hk_slot_span
+    give back s < hk_slot_h.length() and hk_slot_h[s] == h
+}
+
+task hk_finished(h: int) -> void {
+    if not hk_known(h) { give back }
+    pilot s = h % hk_slot_span
+    hk_wake_all(hk_slot_q[s])
+    if hk_slot_d[s] == 1 {
+        hk_slot_h[s] = 0
+        oni::release(h)
+    }
+}
+
+-- One step of the parade: run the next ready oni, or wait for a socket or
+-- a deadline. false when nothing can ever move again.
+task parade_step() -> bool {
+    pilot h = oni::next_ready()
+    if h != 0 {
+        pilot state = oni::resume(h)
+        if state == 4 { hk_finished(h) }
+        give back true
+    }
+    if oni::waiting() > 0 {
+        oni::poll(0 - 1)
+        give back true
+    }
+    give back false
+}
+
+-- The same, but never wait longer than ms for a socket or a deadline.
+task hk_step_for(ms: int) -> bool {
+    pilot h = oni::next_ready()
+    if h != 0 {
+        pilot state = oni::resume(h)
+        if state == 4 { hk_finished(h) }
+        give back true
+    }
+    if oni::waiting() > 0 {
+        oni::poll(ms)
+        give back true
+    }
+    if ms > 0 { time::sleep(ms) }
+    give back false
+}
+
+-- Run until every oni has finished. Gives back how many are stuck forever
+-- (suspended with nobody left to wake them): 0 means a clean parade.
+task parade() -> int {
+    if oni::current() != 0 { panic("hyakki: parade() runs on the main stack, not inside an oni") }
+    repeat until oni::live() == 0 {
+        if not parade_step() { give back oni::live() }
+    }
+    give back 0
+}
+
+-- Park until woken. false means stop waiting: this oni was exorcised or
+-- its curfew passed.
+task hk_block() -> bool {
+    if oni::current() != 0 {
+        if oni::cancelled() { give back false }
+        oni::suspend()
+        give back not oni::cancelled() and not oni::timed_out()
+    }
+    if not parade_step() {
+        panic("hyakki: the main stack is waiting on something no oni can ever deliver (deadlock)")
+    }
+    give back true
+}
+
+-- Wait in queue q (inside an oni) or keep the parade moving (main stack).
+task hk_wait_in(q: int) -> bool {
+    pilot self_h = oni::current()
+    if self_h == 0 { give back hk_block() }
+    hk_q_push(q, self_h, "")
+    pilot still = hk_block()
+    hk_q_remove(q, self_h)
+    give back still
+}
+
+-- Wait for h to finish, release it, and give back what it gave back
+-- (0 for a void task, or when the wait was cut short).
+task reunite(h: int) -> int {
+    if h != 0 and h == oni::current() { panic("hyakki: an oni cannot reunite with itself") }
+    pilot s = hk_slot(h)
+    repeat until oni::state(h) == 4 or oni::state(h) == 0 {
+        if not hk_wait_in(hk_slot_q[s]) { give back 0 }
+    }
+    if oni::state(h) == 0 { give back 0 }
+    pilot value = oni::returned(h)
+    hk_slot_h[s] = 0
+    oni::release(h)
+    give back value
+}
+
+-- Nobody will reunite with h: release it as soon as it finishes.
+task detach(h: int) -> int {
+    pilot s = hk_slot(h)
+    if oni::state(h) == 4 {
+        hk_slot_h[s] = 0
+        oni::release(h)
+    } else if oni::state(h) != 0 {
+        hk_slot_d[s] = 1
+    }
+    give back h
+}
+
+-- Ask h to stop. It wakes from whatever it waits on, and every wait in
+-- hyakki gives up from then on. The oni decides how to leave.
+task exorcise(h: int) -> void { oni::cancel(h) }
+
+-- Has the current oni been exorcised?
+task exorcised() -> bool { give back oni::cancelled() }
+
+-- Sleep this oni for ms (on the main stack: the whole thread).
+task nap(ms: int) -> void { time::sleep(ms) }
+
+-- Step aside so the others can walk.
+task bow() -> void { time::sleep(0) }
+
+-- Every wait of the current oni ends by ms from now (0 lifts it).
+task curfew(ms: int) -> void { oni::curfew(ms) }
+task curfew_lift() -> void { oni::curfew(0) }
+
+-- Did the last wait end because of the curfew (or its own deadline)?
+task missed_curfew() -> bool { give back oni::timed_out() }
+
+-- The current oni, or 0 on the main stack.
+task whoami() -> int { give back oni::current() }
+
+-- How many oni have not finished yet.
+task wandering() -> int { give back oni::live() }
+
+-- ---- kodama 木霊: a channel. Call into the forest, hear the echo. ------
+
+pilot mut kd_items: List<int> = []
+pilot mut kd_hearers: List<int> = []
+pilot mut kd_callers: List<int> = []
+pilot mut kd_cap: List<int> = []
+pilot mut kd_hushed: List<int> = []
+pilot mut hk_last_int = 0
+pilot mut hk_last_word = ""
+pilot mut hk_last_echo = false
+
+shape Kodama {
+    id: int
+}
+
+-- A kodama that holds up to capacity values (0: no limit). call() waits
+-- while it is full, hear() waits while it is empty.
+task kodama(capacity: int) -> Kodama {
+    kd_items.push(hk_q_new())
+    kd_hearers.push(hk_q_new())
+    kd_callers.push(hk_q_new())
+    if capacity < 0 { kd_cap.push(0) } else { kd_cap.push(capacity) }
+    kd_hushed.push(0)
+    give back Kodama { id: kd_items.length() - 1 }
+}
+
+task kd_call(id: int, i: int, w: word) -> bool {
+    repeat until false {
+        if kd_hushed[id] == 1 { give back false }
+        if kd_cap[id] == 0 or hk_qn[kd_items[id]] < kd_cap[id] {
+            hk_q_push(kd_items[id], i, w)
+            hk_wake_one(kd_hearers[id])
+            give back true
+        }
+        if not hk_wait_in(kd_callers[id]) { give back false }
+    }
+    give back false
+}
+
+task kd_hear(id: int) -> void {
+    repeat until false {
+        pilot n = hk_q_pop(kd_items[id])
+        if n >= 0 {
+            hk_last_int = hk_ni[n]
+            hk_last_word = hk_nw[n]
+            hk_last_echo = true
+            hk_drop(n)
+            hk_wake_one(kd_callers[id])
+            give back
+        }
+        if kd_hushed[id] == 1 or not hk_wait_in(kd_hearers[id]) {
+            hk_last_int = 0
+            hk_last_word = ""
+            hk_last_echo = false
+            give back
+        }
+    }
+}
+
+impl Kodama {
+    -- Send a value. false when the kodama is hushed (or the wait was cut short).
+    task call(self, value: int) -> bool { give back kd_call(self.id, value, "") }
+    task call_word(self, value: word) -> bool { give back kd_call(self.id, 0, value) }
+
+    -- Take the oldest value, waiting for one. Check echoed() right after:
+    -- false means the kodama is hushed and empty (or the wait was cut short).
+    task hear(self) -> int {
+        kd_hear(self.id)
+        give back hk_last_int
+    }
+    task hear_word(self) -> word {
+        kd_hear(self.id)
+        give back hk_last_word
+    }
+    task echoed(self) -> bool { give back hk_last_echo }
+
+    -- Close it. Waiting hearers drain what is left, then hear silence.
+    task hush(self) -> void {
+        kd_hushed[self.id] = 1
+        hk_wake_all(kd_hearers[self.id])
+        hk_wake_all(kd_callers[self.id])
+    }
+    task hushed(self) -> bool { give back kd_hushed[self.id] == 1 }
+
+    -- Values waiting to be heard.
+    task held(self) -> int { give back hk_qn[kd_items[self.id]] }
+
+    -- Would hear() return at once?
+    task ready(self) -> bool { give back hk_qn[kd_items[self.id]] > 0 or kd_hushed[self.id] == 1 }
+}
+
+-- ---- crossroads 辻: wait on several kodama at once -------------------
+
+-- Index of the first kodama in ks that has a value (or is hushed), waiting
+-- up to timeout_ms (<0 forever, 0 just look). -1 when time ran out or the
+-- wait was cut short. Then hear() from the one it named.
+task crossroads(ks: List<Kodama>, timeout_ms: int) -> int {
+    pilot started = time::now_ms()
+    pilot self_h = oni::current()
+    repeat until false {
+        for each i in 0..ks.length() {
+            if ks[i].ready() { give back i }
+        }
+        if timeout_ms == 0 { give back 0 - 1 }
+        pilot mut left = 0 - 1
+        if timeout_ms > 0 {
+            left = timeout_ms - (time::now_ms() - started)
+            if left <= 0 { give back 0 - 1 }
+        }
+        if self_h != 0 {
+            if oni::cancelled() { give back 0 - 1 }
+            for each i in 0..ks.length() { hk_q_push(kd_hearers[ks[i].id], self_h, "") }
+            if left < 0 { oni::suspend() } else { oni::suspend_for(left) }
+            for each i in 0..ks.length() { hk_q_remove(kd_hearers[ks[i].id], self_h) }
+            if oni::cancelled() or oni::timed_out() {
+                for each i in 0..ks.length() {
+                    if ks[i].ready() { give back i }
+                }
+                give back 0 - 1
+            }
+        } else {
+            if left < 0 {
+                if not parade_step() { panic("hyakki: crossroads on the main stack can never be answered (deadlock)") }
+            } else {
+                hk_step_for(left)
+            }
+        }
+    }
+    give back 0 - 1
+}
+
+-- ---- torii 鳥居: a gate that lets n oni through at a time ------------
+
+pilot mut tr_spare: List<int> = []
+pilot mut tr_waiters: List<int> = []
+
+shape Torii {
+    id: int
+}
+
+task torii(passes: int) -> Torii {
+    tr_spare.push(passes)
+    tr_waiters.push(hk_q_new())
+    give back Torii { id: tr_spare.length() - 1 }
+}
+
+impl Torii {
+    -- Walk through, waiting for a free pass. false when the wait was cut short.
+    task enter(self) -> bool {
+        repeat until false {
+            if tr_spare[self.id] > 0 {
+                tr_spare[self.id] = tr_spare[self.id] - 1
+                give back true
+            }
+            if not hk_wait_in(tr_waiters[self.id]) { give back false }
+        }
+        give back false
+    }
+
+    -- Take a pass only if one is free right now.
+    task slip_in(self) -> bool {
+        if tr_spare[self.id] > 0 {
+            tr_spare[self.id] = tr_spare[self.id] - 1
+            give back true
+        }
+        give back false
+    }
+
+    -- Hand the pass back.
+    task leave(self) -> void {
+        tr_spare[self.id] = tr_spare[self.id] + 1
+        hk_wake_one(tr_waiters[self.id])
+    }
+
+    task passes(self) -> int { give back tr_spare[self.id] }
+}

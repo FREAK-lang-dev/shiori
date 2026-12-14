@@ -1,0 +1,38 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::omikuji::{omikuji_bind, omikuji_answer, omikuji_luck, omikuji_for}
+use akuma::{Akuma, Offering, summon, rite_get, ritual_kin, ritual_name, ritual_next, finish, offering_fake, offering_release, reply_text, reply_status_of, reply_body_of, reply_header_of, akuma_problems, akuma_kenzoku, akuma_release, cursed}
+
+task switchboard(o: Offering) -> void {
+    when ritual_kin(o) {
+        "omikuji" -> omikuji_answer(o)
+        _ -> { reply_text(o, 200, "luck: " + omikuji_luck(o)) }
+    }
+}
+
+task visit(app: Akuma, target: word) -> Offering {
+    pilot o = offering_fake(app, "GET", target, "")
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    give back o
+}
+
+task main() {
+    pilot app = summon()
+    omikuji_bind(app, "/fortune")
+    rite_get(app, "/", "home")
+    test_assert_word("clean", "", akuma_problems(app))
+    test_assert_word("listed", "omikuji 0.1.0", akuma_kenzoku(app))
+
+    pilot o1 = visit(app, "/fortune?wish=rain")
+    test_assert_int("draw", 200, reply_status_of(o1))
+    test_assert_word("draw body", "your wish for rain: " + omikuji_for("rain"), reply_body_of(o1))
+    offering_release(o1)
+
+    pilot o2 = visit(app, "/")
+    test_assert_word("rite sees the charm", "luck: " + omikuji_for("/"), reply_body_of(o2))
+    test_assert_word("header on the way out", omikuji_for("/"), reply_header_of(o2, "X-Omikuji"))
+    offering_release(o2)
+    test_assert_word("stable", omikuji_for("/x"), omikuji_for("/x"))
+    akuma_release(app)
+    say "omikuji: ok"
+}

@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FREAK_VERSION: v0.16.0
+
+jobs:
+  test:
+    name: freak test (${{ matrix.backend }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [llvm, c]
+    steps:
+      # actions/checkout can't fetch SHA-256 repositories yet, so check out by hand.
+      - name: Check out (SHA-256 repository)
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}"
+          auth=$(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)
+          git -c http.extraheader="AUTHORIZATION: basic ${auth}" fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - name: Install FREAK ${{ env.FREAK_VERSION }}
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/freak.tgz" \
+            "https://github.com/FREAK-lang-dev/Freak-lang/releases/download/${FREAK_VERSION}/freak-linux-x64.tar.gz"
+          tar -xzf "$RUNNER_TEMP/freak.tgz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/freak/bin" >> "$GITHUB_PATH"
+      - run: freak --version
+      - name: Library suites
+        run: |
+          if [ "${{ matrix.backend }}" = c ]; then freak test --c; else freak test; fi
+      - name: Example, WebSocket and browser tests
+        if: matrix.backend == 'c'
+        working-directory: examples/koma-shrine
+        run: |
+          freak test --c
+          freak build --c
+          npm ci --ignore-scripts
+          npx playwright install --with-deps chromium
+          FREAK_SHRINE_PORT=18091 ./src/main > "$RUNNER_TEMP/shrine.log" 2>&1 &
+          shrine_pid=$!
+          trap 'kill "$shrine_pid" 2>/dev/null || true' EXIT
+          export SHRINE_URL=http://127.0.0.1:18091
+          if ! node --experimental-websocket tests/live_test.mjs "$SHRINE_URL" || ! npm run test:browser; then
+            cat "$RUNNER_TEMP/shrine.log"
+            exit 1
+          fi

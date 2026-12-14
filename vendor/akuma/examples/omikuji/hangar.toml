@@ -1,0 +1,20 @@
+[project]
+name = "omikuji"
+version = "0.1.0"
+kind = "lib"
+description = "A tiny example kenzoku (akuma plugin): a fortune rite and a seal that hands every rite its luck."
+license = "MIT"
+
+[modules]
+omikuji = "src/omikuji.fk"
+
+[exports]
+omikuji_bind = "omikuji::omikuji_bind"
+omikuji_answer = "omikuji::omikuji_answer"
+omikuji_luck = "omikuji::omikuji_luck"
+
+[tests]
+omikuji = "tests/omikuji_test.fk"
+
+[dependencies]
+akuma = { path = "../.." }

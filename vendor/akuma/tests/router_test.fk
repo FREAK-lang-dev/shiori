@@ -1,0 +1,116 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite, rite_get, rite_post, rite_any, domain, domain_end, wander, akuma_problems, akuma_release}
+use self::offering::{Offering, offering_fake, ritual_next, ritual_name, finish, offering_release, reply_text, reply_status_of, reply_body_of, reply_header_of, path_word}
+
+-- every rite just names itself (plus its captures) so we can see who answered
+task answer(o: Offering) -> void {
+    pilot name = ritual_name(o)
+    pilot mut text = name
+    if name == "pilot" or name == "pilot_edit" { text = name + ":" + path_word(o, "id") }
+    if name == "files" { text = name + ":" + path_word(o, "rest") }
+    if name == "unit_part" { text = name + ":" + path_word(o, "unit") + "/" + path_word(o, "part") }
+    reply_text(o, 200, text)
+}
+
+task hit(app: Akuma, method: word, target: word) -> Offering {
+    pilot o = offering_fake(app, method, target, "")
+    repeat while ritual_next(o) { answer(o) }
+    finish(o)
+    give back o
+}
+
+task said(app: Akuma, method: word, target: word) -> word {
+    pilot o = hit(app, method, target)
+    pilot out = word_from_int(reply_status_of(o)) + " " + reply_body_of(o)
+    offering_release(o)
+    give back out
+}
+
+task app_under_test() -> Akuma {
+    pilot app = summon()
+    rite_get(app, "/", "root")
+    rite_get(app, "/pilots", "pilots")
+    rite_post(app, "/pilots", "enlist")
+    rite_get(app, "/pilots/:id", "pilot")
+    rite_get(app, "/pilots/new", "pilot_form")
+    rite(app, "patch", "/pilots/:id", "pilot_edit")
+    rite_get(app, "/files/*rest", "files")
+    rite_get(app, "/units/:unit/:part", "unit_part")
+    rite_any(app, "/echo", "echo")
+    domain(app, "/api")
+    domain(app, "/v1")
+    rite_get(app, "/status", "status")
+    domain_end(app)
+    rite_get(app, "/ping", "ping")
+    domain_end(app)
+    rite_get(app, "/after", "after")
+    give back app
+}
+
+task main() {
+    pilot app = app_under_test()
+    test_assert_word("no problems", "", akuma_problems(app))
+
+    test_assert_word("root", "200 root", said(app, "GET", "/"))
+    test_assert_word("static", "200 pilots", said(app, "GET", "/pilots"))
+    test_assert_word("method picks rite", "200 enlist", said(app, "POST", "/pilots"))
+    test_assert_word("param", "200 pilot:7", said(app, "GET", "/pilots/7"))
+    test_assert_word("static beats param", "200 pilot_form", said(app, "GET", "/pilots/new"))
+    test_assert_word("lowercase method in rite()", "200 pilot_edit:9", said(app, "PATCH", "/pilots/9"))
+    test_assert_word("param decoded", "200 pilot:Takeru Shirogane", said(app, "GET", "/pilots/Takeru%20Shirogane"))
+    test_assert_word("utf8 param", "200 pilot:鑑純夏", said(app, "GET", "/pilots/%E9%91%91%E7%B4%94%E5%A4%8F"))
+    test_assert_word("catch-all", "200 files:a/b/c.txt", said(app, "GET", "/files/a/b/c.txt"))
+    test_assert_word("two params", "200 unit_part:a01/legs", said(app, "GET", "/units/a01/legs"))
+    test_assert_word("query ignored by router", "200 pilot:3", said(app, "GET", "/pilots/3?loud=1"))
+    test_assert_word("any", "200 echo", said(app, "DELETE", "/echo"))
+    test_assert_word("nested domain", "200 status", said(app, "GET", "/api/v1/status"))
+    test_assert_word("outer domain", "200 ping", said(app, "GET", "/api/ping"))
+    test_assert_word("after domains", "200 after", said(app, "GET", "/after"))
+
+    test_assert_word("404", "404 nothing lives here. not even a demon.", said(app, "GET", "/nope"))
+    test_assert_word("catch-all needs something", "404 nothing lives here. not even a demon.", said(app, "GET", "/files/"))
+    test_assert_word("trailing slash is a different path", "404 nothing lives here. not even a demon.", said(app, "GET", "/pilots/"))
+    test_assert_word("bad encoding", "400 the offering is malformed. the demon is unimpressed.\nid in the path isn't valid percent-encoded UTF-8", said(app, "GET", "/pilots/%zz"))
+    test_assert_word("encoded NUL", "400 the offering is malformed. the demon is unimpressed.\nid in the path isn't valid percent-encoded UTF-8", said(app, "GET", "/pilots/a%00b"))
+
+    pilot o405 = hit(app, "DELETE", "/pilots/4")
+    test_assert_int("405", 405, reply_status_of(o405))
+    test_assert_word("405 allow", "GET, HEAD, PATCH", reply_header_of(o405, "Allow"))
+    offering_release(o405)
+
+    pilot head = hit(app, "HEAD", "/pilots")
+    test_assert_int("HEAD rides GET", 200, reply_status_of(head))
+    test_assert_word("HEAD has no body", "", reply_body_of(head))
+    offering_release(head)
+
+    pilot lost = summon()
+    rite_get(lost, "/", "root")
+    wander(lost, "lost")
+    test_assert_word("fallback", "200 lost", said(lost, "GET", "/where/am/i"))
+    test_assert_word("fallback not for 405", "405 wrong ritual for this altar.\nPOST isn't one of: GET, HEAD", said(lost, "POST", "/"))
+    akuma_release(lost)
+
+    pilot bad = summon()
+    rite_get(bad, "pilots", "a")
+    rite_get(bad, "/x/:id/:id", "b")
+    rite_get(bad, "/x/*rest/more", "c")
+    rite_get(bad, "/y/:a", "d")
+    rite_get(bad, "/y/:b", "e")
+    rite_any(bad, "/z", "f")
+    rite_post(bad, "/z", "g")
+    rite(bad, "YEET", "/q", "h")
+    rite_get(bad, "/w/:", "i")
+    domain_end(bad)
+    pilot problems = akuma_problems(bad)
+    test_assert("relative path refused", problems.contains("route 'pilots' must start with /"))
+    test_assert("duplicate capture refused", problems.contains("captures 'id' twice"))
+    test_assert("catch-all must be last", problems.contains("must be the last segment"))
+    test_assert("same shape conflicts", problems.contains("two rites fight over GET /y/:b: 'd' and 'e'"))
+    test_assert("ANY conflicts", problems.contains("two rites fight over POST /z"))
+    test_assert("unknown method", problems.contains("'YEET' isn't a ritual"))
+    test_assert("unnamed capture", problems.contains("capture with no name"))
+    test_assert("stray domain_end", problems.contains("domain_end without a domain"))
+    akuma_release(bad)
+
+    akuma_release(app)
+}

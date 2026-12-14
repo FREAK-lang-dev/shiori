@@ -1,0 +1,119 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_get, rite_static, rite_spa, akuma_problems, akuma_release}
+use self::offering::{Offering, offering_fake, fake_header, ritual_next, ritual_name, finish, offering_release, reply_status_of, reply_body_of, reply_header_of, reply_file, reply_omen}
+use self::omen::{Omen, omen, omen_set, omen_set_int, omen_set_raw, omen_render, omen_release}
+
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "manual" -> { reply_file(o, "akuma-torii-fixture/site/notes.txt") }
+        "page" -> {
+            pilot m = omen("<h1>[[ title ]]</h1>[[!banner]]<p>[[name]] #[[ id ]][[missing]]</p>")
+            omen_set(m, "title", "Muv-Luv <Alternative>")
+            omen_set_raw(m, "banner", "<hr>")
+            omen_set(m, "name", "Kasumi & Yashiro")
+            omen_set_int(m, "id", 7)
+            reply_omen(o, 200, m)
+        }
+    }
+}
+
+task run(app: Akuma, target: word, hname: word, hvalue: word) -> Offering {
+    pilot o = offering_fake(app, "GET", target, "")
+    if hname != "" { fake_header(o, hname, hvalue) }
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    give back o
+}
+
+task said(app: Akuma, target: word) -> word {
+    pilot o = run(app, target, "", "")
+    pilot out = word_from_int(reply_status_of(o)) + " " + reply_body_of(o)
+    offering_release(o)
+    give back out
+}
+
+task main() {
+    pilot root = "akuma-torii-fixture"
+    fs::make_dir(root)
+    fs::make_dir(root + "/site")
+    fs::make_dir(root + "/site/docs")
+    fs::make_dir(root + "/app")
+    fs::write(root + "/site/index.html", "<p>home</p>")
+    fs::write(root + "/site/notes.txt", "el psy kongroo")
+    fs::write(root + "/site/style.css", "body { color: red }")
+    fs::write(root + "/site/docs/index.html", "<p>docs</p>")
+    fs::write(root + "/site/.env", "SECRET=1")
+    fs::write(root + "/secret.txt", "nope")
+    fs::write(root + "/app/index.html", "<p>spa</p>")
+    fs::write(root + "/app/main.js", "go()")
+
+    pilot app = summon()
+    rite_static(app, "/assets", root + "/site")
+    rite_spa(app, "/app", root + "/app/")
+    rite_get(app, "/manual", "manual")
+    rite_get(app, "/page", "page")
+    rite_get(app, "/assets/special", "manual")
+    test_assert_word("no problems", "", akuma_problems(app))
+
+    test_assert_word("file", "200 el psy kongroo", said(app, "/assets/notes.txt"))
+    test_assert_word("prefix index", "200 <p>home</p>", said(app, "/assets"))
+    test_assert_word("prefix slash index", "200 <p>home</p>", said(app, "/assets/"))
+    test_assert_word("dir index", "200 <p>docs</p>", said(app, "/assets/docs"))
+    test_assert_word("dir slash index", "200 <p>docs</p>", said(app, "/assets/docs/"))
+    test_assert_word("user rite beats static", "200 el psy kongroo", said(app, "/assets/special"))
+    test_assert_word("missing", "404 nothing lives here. not even a demon.", said(app, "/assets/nope.txt"))
+    test_assert_word("dotfile refused", "404 nothing lives here. not even a demon.", said(app, "/assets/.env"))
+    test_assert_word("dot-dot refused", "404 nothing lives here. not even a demon.", said(app, "/assets/../secret.txt"))
+    test_assert_word("encoded dot-dot refused", "404 nothing lives here. not even a demon.", said(app, "/assets/%2e%2e/secret.txt"))
+    test_assert_word("encoded slash refused", "404 nothing lives here. not even a demon.", said(app, "/assets/docs%2f..%2f..%2fsecret.txt"))
+    test_assert_word("backslash refused", "404 nothing lives here. not even a demon.", said(app, "/assets/..%5csecret.txt"))
+    test_assert_word("double slash refused", "404 nothing lives here. not even a demon.", said(app, "/assets//notes.txt"))
+
+    pilot css = run(app, "/assets/style.css", "", "")
+    test_assert_word("css mime", "text/css; charset=utf-8", reply_header_of(css, "content-type"))
+    pilot tag = reply_header_of(css, "etag")
+    test_assert("etag", tag.starts_with("\"") and tag.length() == 34)
+    test_assert_word("cache control", "no-cache", reply_header_of(css, "cache-control"))
+    offering_release(css)
+    pilot again = run(app, "/assets/style.css", "If-None-Match", tag)
+    test_assert_int("304 on match", 304, reply_status_of(again))
+    test_assert_word("304 empty", "", reply_body_of(again))
+    offering_release(again)
+    pilot weak = run(app, "/assets/style.css", "If-None-Match", "\"zzz\", W/" + tag)
+    test_assert_int("weak match in list", 304, reply_status_of(weak))
+    offering_release(weak)
+
+    test_assert_word("spa file", "200 go()", said(app, "/app/main.js"))
+    test_assert_word("spa fallback", "200 <p>spa</p>", said(app, "/app/pilots/7"))
+    test_assert_word("spa missing asset is 404", "404 nothing lives here. not even a demon.", said(app, "/app/missing.js"))
+
+    test_assert_word("reply_file", "200 el psy kongroo", said(app, "/manual"))
+    pilot txt = run(app, "/manual", "", "")
+    test_assert_word("reply_file mime", "text/plain; charset=utf-8", reply_header_of(txt, "content-type"))
+    offering_release(txt)
+
+    test_assert_word("omen", "200 <h1>Muv-Luv &lt;Alternative&gt;</h1><hr><p>Kasumi &amp; Yashiro #7</p>", said(app, "/page"))
+    pilot html = run(app, "/page", "", "")
+    test_assert_word("omen html type", "text/html; charset=utf-8", reply_header_of(html, "content-type"))
+    offering_release(html)
+    pilot broken = omen("a [[ b")
+    test_assert_word("unclosed tag stays", "a [[ b", omen_render(broken))
+    omen_release(broken)
+
+    pilot bad = summon()
+    rite_static(bad, "assets", root)
+    rite_static(bad, "/x/", root)
+    rite_static(bad, "/y", "")
+    test_assert("static problems", akuma_problems(bad).contains("must start with /") and akuma_problems(bad).contains("needs a directory"))
+    akuma_release(bad)
+
+    fs::delete(root + "/site/index.html")
+    fs::delete(root + "/site/notes.txt")
+    fs::delete(root + "/site/style.css")
+    fs::delete(root + "/site/docs/index.html")
+    fs::delete(root + "/site/.env")
+    fs::delete(root + "/secret.txt")
+    fs::delete(root + "/app/index.html")
+    fs::delete(root + "/app/main.js")
+    akuma_release(app)
+}

@@ -1,0 +1,62 @@
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite, rite_get, rite_post, rite_health, rite_metrics, seal, wander, akuma_routes, akuma_requests_total, akuma_problems, akuma_release}
+use self::offering::{Offering, offering_fake, ritual_next, ritual_name, finish, offering_release, reply_text, reply_status_of, reply_body_of, reply_header_of}
+
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "hello" -> { reply_text(o, 200, "hello") }
+        "boom" -> { }
+    }
+}
+
+task hit(app: Akuma, method: word, target: word) -> word {
+    pilot o = offering_fake(app, method, target, "")
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    pilot out = word_from_int(reply_status_of(o)) + " " + reply_body_of(o)
+    offering_release(o)
+    give back out
+}
+
+task main() {
+    pilot app = summon()
+    seal(app, "log_json")
+    rite_get(app, "/hello", "hello")
+    rite_get(app, "/boom", "boom")
+    rite_health(app, "/healthz")
+    rite_metrics(app, "/metrics")
+    rite(app, "GET", "/akuma", "akuma:sneaky")
+    wander(app, "hello")
+    test_assert("reserved names", akuma_problems(app).contains("reserved"))
+
+    test_assert_word("hello", "200 hello", hit(app, "GET", "/hello"))
+    test_assert_word("boom", "500 the summoning circle cracked. someone smudged the chalk.", hit(app, "GET", "/boom"))
+    test_assert_word("405", "405 wrong ritual for this altar.\nPOST isn't one of: GET, HEAD", hit(app, "POST", "/hello"))
+    pilot redirectless = hit(app, "GET", "/missing")
+    test_assert_int("counted", 4, akuma_requests_total(app))
+
+    pilot health = hit(app, "GET", "/healthz")
+    test_assert("health", health.starts_with("200 {\"status\":\"awake\",\"uptime_ms\":") and health.ends_with(",\"requests\":4}"))
+    pilot metrics = hit(app, "GET", "/metrics")
+    test_assert("metrics total", metrics.contains("akuma_requests_total 5\n"))
+    test_assert("metrics 2xx", metrics.contains("akuma_responses_total\{class=\"2xx\"\} 3\n"))
+    test_assert("metrics 4xx", metrics.contains("akuma_responses_total\{class=\"4xx\"\} 1\n"))
+    test_assert("metrics 5xx", metrics.contains("akuma_responses_total\{class=\"5xx\"\} 1\n"))
+
+    pilot routes = akuma_routes(app)
+    test_assert("routes lists rite", routes.contains("GET     /hello"))
+    test_assert("routes lists health", routes.contains("akuma:health"))
+    test_assert("routes lists fallback", routes.contains("(fallback)"))
+    test_assert("routes lists seals", routes.contains("seal log_json"))
+
+    -- lots of rites: the first-segment skip must not change answers
+    pilot big = summon()
+    for each i in 0..200 { rite_get(big, "/unit" + word_from_int(i) + "/:id", "hello") }
+    rite_get(big, "/:any/fallthrough", "hello")
+    test_assert_word("big table static", "200 hello", hit(big, "GET", "/unit150/3"))
+    test_assert_word("big table param first", "200 hello", hit(big, "GET", "/zzz/fallthrough"))
+    test_assert_word("big table miss", "404 nothing lives here. not even a demon.", hit(big, "GET", "/unit999/3"))
+    akuma_release(big)
+
+    akuma_release(app)
+}

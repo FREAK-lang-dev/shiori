@@ -1,0 +1,153 @@
+-- sando (参道, the path to the shrine): divine_file, clean URLs and the
+-- project-root guard (0.8).
+use std::test::{test_assert, test_assert_int, test_assert_word}
+use self::altar::{Akuma, summon, rite_get, rite_static, rite_spa, wander, static_clean_urls, static_cache, akuma_problems, akuma_release}
+use self::offering::{Offering, offering_fake, ritual_next, ritual_name, finish, offering_release, reply_status_of, reply_body_of, reply_file_of, reply_file, reply_text, curse, divine_file}
+
+task switchboard(o: Offering) -> void {
+    when ritual_name(o) {
+        "page" -> {
+            pilot file = divine_file(o, "akuma-sando-fixture/site", "html,md")
+            if file == "" {
+                curse(o, 404)
+                give back
+            }
+            if file.ends_with(".md") { reply_text(o, 200, "md:" + file) }
+            else { reply_file(o, file) }
+        }
+        "root" -> {
+            pilot file = divine_file(o, ".", "html")
+            reply_text(o, 200, "should not get here")
+        }
+    }
+}
+
+task said(app: Akuma, target: word) -> word {
+    pilot o = offering_fake(app, "GET", target, "")
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    pilot out = word_from_int(reply_status_of(o)) + " " + reply_body_of(o)
+    offering_release(o)
+    give back out
+}
+
+task file_of(app: Akuma, target: word) -> word {
+    pilot o = offering_fake(app, "GET", target, "")
+    repeat while ritual_next(o) { switchboard(o) }
+    finish(o)
+    pilot out = reply_file_of(o)
+    offering_release(o)
+    give back out
+}
+
+task main() {
+    pilot root = "akuma-sando-fixture"
+    fs::make_dir(root)
+    fs::make_dir(root + "/site")
+    fs::make_dir(root + "/site/docs")
+    fs::make_dir(root + "/site/blog")
+    fs::make_dir(root + "/site/notes")
+    fs::make_dir(root + "/proj")
+    fs::write(root + "/site/index.html", "<p>home</p>")
+    fs::write(root + "/site/about.html", "<p>about</p>")
+    fs::write(root + "/site/about", "plain about")
+    fs::write(root + "/site/hello.md", "# hello")
+    fs::write(root + "/site/style.css", "body {}")
+    fs::write(root + "/site/docs/index.html", "<p>docs</p>")
+    fs::write(root + "/site/blog/first.md", "# first")
+    fs::write(root + "/site/notes/index.md", "# notes")
+    fs::write(root + "/site/.env", "SECRET=1")
+    fs::write(root + "/site/.hidden.html", "<p>hidden</p>")
+    fs::write(root + "/secret.html", "nope")
+    fs::write(root + "/proj/hangar.toml", "[project]")
+    pilot missing = "404 nothing lives here. not even a demon."
+
+    -- divine_file from a catch-all rite and from a plain rite
+    pilot app = summon()
+    rite_get(app, "/", "page")
+    rite_get(app, "/*page", "page")
+    rite_get(app, "/oops", "root")
+    test_assert_word("no problems", "", akuma_problems(app))
+    test_assert_word("index", "200 <p>home</p>", said(app, "/"))
+    test_assert_word("exact file wins", "200 plain about", said(app, "/about"))
+    test_assert_word("exact with extension", "200 <p>about</p>", said(app, "/about.html"))
+    test_assert_word("clean md", "200 md:akuma-sando-fixture/site/hello.md", said(app, "/hello"))
+    test_assert_word("nested md", "200 md:akuma-sando-fixture/site/blog/first.md", said(app, "/blog/first"))
+    test_assert_word("folder index", "200 <p>docs</p>", said(app, "/docs"))
+    test_assert_word("folder slash index", "200 <p>docs</p>", said(app, "/docs/"))
+    test_assert_word("folder index.md", "200 md:akuma-sando-fixture/site/notes/index.md", said(app, "/notes/"))
+    test_assert_word("css", "200 body {}", said(app, "/style.css"))
+    test_assert_word("no extension guess for dotted", missing, said(app, "/style"))
+    test_assert_word("missing", missing, said(app, "/nope"))
+    test_assert_word("dotfile", missing, said(app, "/.env"))
+    test_assert_word("hidden clean", missing, said(app, "/.hidden"))
+    test_assert_word("dot-dot", missing, said(app, "/../secret.html"))
+    test_assert_word("encoded dot-dot", missing, said(app, "/%2e%2e/secret"))
+    test_assert_word("encoded slash", missing, said(app, "/docs%2f..%2f..%2fsecret"))
+    test_assert_word("backslash", missing, said(app, "/..%5csecret"))
+    test_assert_word("double slash", missing, said(app, "//about"))
+    test_assert_word("colon", missing, said(app, "/c:about"))
+    pilot oops = said(app, "/oops")
+    test_assert("project root refused", oops.starts_with("500 "))
+    akuma_release(app)
+
+    -- new files show up without a restart
+    pilot live = summon()
+    rite_get(live, "/*page", "page")
+    test_assert_word("before", missing, said(live, "/fresh"))
+    fs::write(root + "/site/fresh.html", "<p>fresh</p>")
+    test_assert_word("after", "200 <p>fresh</p>", said(live, "/fresh"))
+    akuma_release(live)
+
+    -- wander: the whole path
+    pilot lost = summon()
+    wander(lost, "page")
+    test_assert_word("wander clean", "200 <p>about</p>", said(lost, "/about.html"))
+    test_assert_word("wander md", "200 md:akuma-sando-fixture/site/blog/first.md", said(lost, "/blog/first"))
+    test_assert_word("wander index", "200 <p>home</p>", said(lost, "/"))
+    akuma_release(lost)
+
+    -- static_clean_urls for rite_static / rite_spa
+    pilot plain = summon()
+    rite_static(plain, "/s", root + "/site")
+    test_assert_word("static no clean", missing, said(plain, "/s/fresh"))
+    test_assert_word("static file", "200 <p>fresh</p>", said(plain, "/s/fresh.html"))
+    test_assert_word("static index", "200 <p>docs</p>", said(plain, "/s/docs"))
+    akuma_release(plain)
+
+    pilot clean = summon()
+    static_clean_urls(clean)
+    rite_static(clean, "/s", root + "/site")
+    test_assert_word("clean html", "200 <p>fresh</p>", said(clean, "/s/fresh"))
+    test_assert_word("clean exact first", "200 plain about", said(clean, "/s/about"))
+    test_assert_word("clean leaves md alone", missing, said(clean, "/s/hello"))
+    test_assert_word("clean hidden", missing, said(clean, "/s/.hidden"))
+    test_assert_word("clean file of", "akuma-sando-fixture/site/fresh.html", file_of(clean, "/s/fresh"))
+    akuma_release(clean)
+
+    pilot cached = summon()
+    static_cache(cached)
+    static_clean_urls(cached)
+    rite_spa(cached, "/", root + "/site")
+    test_assert_word("spa clean", "200 <p>about</p>", said(cached, "/about.html"))
+    test_assert_word("spa clean bare", "200 <p>fresh</p>", said(cached, "/fresh"))
+    test_assert_word("spa fallback", "200 <p>home</p>", said(cached, "/deep/route"))
+    test_assert_word("spa dotted missing", missing, said(cached, "/deep/app.js"))
+    test_assert_word("spa folder slash", "200 <p>home</p>", said(cached, "/nowhere/"))
+    akuma_release(cached)
+
+    -- static directories that are project roots are setup problems
+    pilot here = summon()
+    rite_static(here, "/", ".")
+    test_assert("dot refused", akuma_problems(here).contains("project root"))
+    akuma_release(here)
+    pilot proj = summon()
+    rite_static(proj, "/", root + "/proj")
+    test_assert("hangar.toml refused", akuma_problems(proj).contains("project root"))
+    akuma_release(proj)
+
+    fs::delete(root + "/site/fresh.html")
+    pilot made = ["site/index.html", "site/about.html", "site/about", "site/hello.md", "site/style.css", "site/docs/index.html", "site/blog/first.md", "site/notes/index.md", "site/.env", "site/.hidden.html", "secret.html", "proj/hangar.toml"]
+    for each i in 0..made.length() { fs::delete(root + "/" + made[i]) }
+    say "sando: all rites passed"
+}
