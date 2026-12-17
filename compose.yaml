@@ -1,0 +1,18 @@
+name: shiori
+services:
+  gallery:
+    build: .
+    ports:
+      - "127.0.0.1:${SHIORI_HOST_PORT:-8091}:8091"
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    pids_limit: 256
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "bash", "-ec", "exec 3<>/dev/tcp/127.0.0.1/8091; printf 'GET /healthz HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3; grep -q '^HTTP/1.[01] 200 ' <&3"]
+      interval: 30s
+      timeout: 5s
+      start_period: 5s
+      retries: 3

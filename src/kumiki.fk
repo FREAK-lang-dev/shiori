@@ -1,4 +1,4 @@
-use kamishibai::{Koma, el, cls, attr, shut, ink, cue, el_ink}
+use kamishibai::{Koma, el, cls, attr, shut, ink, cue, el_ink, bind, hold_word, hold_int, stir_int, cued}
 
 task button(k: Koma, label: word, action: word, outline: bool, disabled: bool) -> void {
     el(k, "button")
@@ -37,6 +37,302 @@ task dialog(k: Koma, id: word, heading: word, body: word) -> void {
     attr(k, "autofocus", "autofocus")
     ink(k, "Close dialog")
     shut(k)
+    shut(k)
+    shut(k)
+}
+
+task field(k: Koma, label: word, hint: word, kind: word) -> void {
+    el(k, "label")
+    cls(k, "km-field")
+    ink(k, label)
+    el(k, "input")
+    attr(k, "type", kind)
+    attr(k, "placeholder", hint)
+    shut(k)
+    shut(k)
+}
+
+task tick_box(k: Koma, label: word, toggle: bool, initial: bool) -> void {
+    el(k, "label")
+    cls(k, "km-check")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    if toggle { attr(k, "role", "switch") }
+    if initial { attr(k, "checked", "checked") }
+    shut(k)
+    ink(k, label)
+    shut(k)
+}
+
+task slider(k: Koma, label: word, initial: int) -> void {
+    el(k, "label")
+    cls(k, "km-field")
+    ink(k, label)
+    el(k, "input")
+    attr(k, "type", "range")
+    attr(k, "value", word_from_int(initial))
+    shut(k)
+    shut(k)
+}
+
+task choice(k: Koma, label: word, options: List<word>) -> void {
+    el(k, "label")
+    cls(k, "km-field")
+    ink(k, label)
+    el(k, "select")
+    for each i in 0..options.length() { el_ink(k, "option", options[i]) }
+    shut(k)
+    shut(k)
+}
+
+task badge(k: Koma, label: word, tone: word) -> void {
+    el(k, "span")
+    cls(k, "km-badge")
+    attr(k, "data-tone", tone)
+    ink(k, label)
+    shut(k)
+}
+
+task avatar(k: Koma, initials: word, name: word) -> void {
+    el(k, "span")
+    cls(k, "km-avatar")
+    attr(k, "role", "img")
+    attr(k, "aria-label", name)
+    attr(k, "title", name)
+    ink(k, initials)
+    shut(k)
+}
+
+task progress(k: Koma, label: word, percent: int) -> void {
+    el(k, "label")
+    cls(k, "km-field")
+    ink(k, label + " · " + word_from_int(percent) + "%")
+    el(k, "progress")
+    attr(k, "max", "100")
+    attr(k, "value", word_from_int(percent))
+    shut(k)
+    shut(k)
+}
+
+task spinner(k: Koma, label: word) -> void {
+    el(k, "span")
+    cls(k, "km-spinner")
+    attr(k, "role", "status")
+    ink(k, label)
+    shut(k)
+}
+
+task alert_box(k: Koma, message: word) -> void {
+    el(k, "div")
+    cls(k, "km-alert")
+    attr(k, "role", "status")
+    ink(k, message)
+    shut(k)
+}
+
+task disclosure(k: Koma, title: word, body: word) -> void {
+    el(k, "details")
+    cls(k, "km-details")
+    el_ink(k, "summary", title)
+    el_ink(k, "p", body)
+    shut(k)
+}
+
+task link_to(k: Koma, label: word, url: word) -> void {
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, label)
+    shut(k)
+}
+
+task pop_button(k: Koma, id: word, label: word) -> void {
+    el(k, "button")
+    cls(k, "km-button")
+    attr(k, "type", "button")
+    attr(k, "popovertarget", id)
+    ink(k, label)
+    shut(k)
+}
+
+task toast(k: Koma, id: word, label: word, message: word) -> void {
+    pop_button(k, id, label)
+    el(k, "div")
+    cls(k, "km-toast")
+    attr(k, "role", "status")
+    attr(k, "popover", "auto")
+    attr(k, "id", id)
+    ink(k, message)
+    shut(k)
+}
+
+task drawer(k: Koma, id: word, label: word, body: word) -> void {
+    pop_button(k, id, label)
+    el(k, "aside")
+    cls(k, "km-drawer")
+    attr(k, "popover", "auto")
+    attr(k, "id", id)
+    el_ink(k, "h3", label)
+    el_ink(k, "p", body)
+    pop_button(k, id, "Close")
+    shut(k)
+}
+
+task tooltip(k: Koma, label: word, tip: word) -> void {
+    el(k, "span")
+    cls(k, "km-tip")
+    attr(k, "tabindex", "0")
+    ink(k, label)
+    el(k, "span")
+    attr(k, "role", "tooltip")
+    ink(k, tip)
+    shut(k)
+    shut(k)
+}
+
+task code_block(k: Koma, sample: word) -> void {
+    el(k, "pre")
+    cls(k, "km-code")
+    el_ink(k, "code", sample)
+    shut(k)
+}
+
+task card(k: Koma, title: word, body: word) -> void {
+    el(k, "article")
+    cls(k, "km-card")
+    el_ink(k, "h3", title)
+    el_ink(k, "p", body)
+    shut(k)
+}
+
+task separator(k: Koma) -> void {
+    el(k, "hr")
+    cls(k, "km-line")
+    shut(k)
+}
+
+task crumb(k: Koma, parent: word, url: word, current: word) -> void {
+    el(k, "nav")
+    cls(k, "km-crumb")
+    attr(k, "aria-label", "Breadcrumb")
+    link_to(k, parent, url)
+    el_ink(k, "span", current)
+    shut(k)
+}
+
+task pair_table(k: Koma, first: word, second: word, keys: List<word>, values: List<word>) -> void {
+    el(k, "table")
+    cls(k, "km-table")
+    el(k, "thead")
+    el(k, "tr")
+    el_ink(k, "th", first)
+    el_ink(k, "th", second)
+    shut(k)
+    shut(k)
+    el(k, "tbody")
+    for each i in 0..keys.length() {
+        if i < values.length() {
+            el(k, "tr")
+            el_ink(k, "td", keys[i])
+            el_ink(k, "td", values[i])
+            shut(k)
+        }
+    }
+    shut(k)
+    shut(k)
+}
+
+-- Pass a unique id for each radio group. Arrow keys move between panels.
+task tabs(k: Koma, id: word, labels: List<word>, bodies: List<word>) -> void {
+    el(k, "div")
+    cls(k, "km-tabs")
+    for each i in 0..labels.length() {
+        if i < bodies.length() {
+            el(k, "label")
+            el(k, "input")
+            attr(k, "type", "radio")
+            attr(k, "name", id)
+            if i == 0 { attr(k, "checked", "checked") }
+            shut(k)
+            ink(k, labels[i])
+            shut(k)
+            el_ink(k, "p", bodies[i])
+        }
+    }
+    shut(k)
+}
+
+task navigation(k: Koma, label: word, vertical: bool, labels: List<word>, urls: List<word>) -> void {
+    el(k, "nav")
+    cls(k, "km-nav")
+    attr(k, "aria-label", label)
+    if vertical { attr(k, "data-vertical", "true") }
+    for each i in 0..labels.length() {
+        if i < urls.length() { link_to(k, labels[i], urls[i]) }
+    }
+    shut(k)
+}
+
+task dropdown(k: Koma, label: word, labels: List<word>, urls: List<word>) -> void {
+    el(k, "details")
+    cls(k, "km-details")
+    el_ink(k, "summary", label)
+    navigation(k, label, true, labels, urls)
+    shut(k)
+}
+
+task pagination(k: Koma, id: word, pages: int) -> int {
+    pilot mut page = hold_int(k, id, 1)
+    if page > 1 and cued(k, id + "-prev") { page = stir_int(k, id, page - 1) }
+    if page < pages and cued(k, id + "-next") { page = stir_int(k, id, page + 1) }
+    el(k, "div")
+    cls(k, "km-pages")
+    button(k, "Prev", id + "-prev", true, page <= 1)
+    el(k, "output")
+    attr(k, "aria-live", "polite")
+    ink(k, word_from_int(page) + " / " + word_from_int(pages))
+    shut(k)
+    button(k, "Next", id + "-next", true, page >= pages)
+    shut(k)
+    give back page
+}
+
+-- Wrap arbitrary children with this opener and a matching shut(k).
+task layout_start(k: Koma, grid: bool) -> void {
+    el(k, "div")
+    if grid { cls(k, "km-grid") }
+    else { cls(k, "km-stack") }
+}
+
+task commands(k: Koma, id: word, labels: List<word>, actions: List<word>) -> void {
+    pop_button(k, id, "Run command")
+    el(k, "div")
+    cls(k, "km-commands")
+    attr(k, "id", id)
+    attr(k, "popover", "auto")
+    pilot term = hold_word(k, id + "-query", "").to_lower()
+    el(k, "input")
+    attr(k, "type", "search")
+    attr(k, "placeholder", "Find a command…")
+    attr(k, "aria-label", "Find a command")
+    attr(k, "autofocus", "autofocus")
+    bind(k, id + "-query")
+    shut(k)
+    pilot mut found = false
+    for each i in 0..labels.length() {
+        if i < actions.length() {
+            el(k, "button")
+            attr(k, "type", "button")
+            attr(k, "popovertarget", id)
+            if labels[i].to_lower().contains(term) { found = true }
+            else { attr(k, "hidden", "hidden") }
+            cue(k, "click", actions[i])
+            ink(k, labels[i])
+            shut(k)
+        }
+    }
+    el(k, "p")
+    if found { attr(k, "hidden", "hidden") }
+    ink(k, "No matching commands")
     shut(k)
     shut(k)
 }

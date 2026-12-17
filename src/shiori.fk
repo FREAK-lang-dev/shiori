@@ -1,6 +1,6 @@
 use akuma::{Akuma, Offering, summon, rite_get, ritual_name, reply_file, reply_text}
-use kamishibai::{Koma, kamishibai_bind, kamishibai_answer, kamishibai_rite, kamishibai_title, kamishibai_head, scene, act, acting, el, cls, attr, shut, el_ink, ink, hold_int, hold_bool, cued, stir_int, stir_bool}
-use self::kumiki::{button, dialog}
+use kamishibai::{Koma, kamishibai_bind, kamishibai_answer, kamishibai_rite, kamishibai_title, kamishibai_head, scene, act, acting, el, cls, attr, shut, el_ink, ink, hold_int, hold_bool, cued, stir_int, stir_bool, hold_word, stir_word, cue, bind}
+use self::kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands}
 
 task build_app() -> Akuma {
     pilot app = summon()
@@ -9,6 +9,8 @@ task build_app() -> Akuma {
     kamishibai_head(show, "<link rel='stylesheet' href='/irodori.css'>")
     scene(show, "/", "gallery")
     rite_get(app, "/irodori.css", "style")
+    rite_get(app, "/dusk.png", "art")
+    rite_get(app, "/icons.svg", "icons")
     rite_get(app, "/source/kumiki.fk", "source")
     rite_get(app, "/healthz", "health")
     give back app
@@ -22,6 +24,8 @@ task dispatch_gallery(req: Offering) -> void {
     }
     when ritual_name(req) {
         "style" -> { reply_file(req, "irodori.css") }
+        "art" -> { reply_file(req, "dusk.png") }
+        "icons" -> { reply_file(req, "icons.svg") }
         "source" -> {
             pilot ticket = fs::read_ticket("src/kumiki.fk")
             if fs::result_ok(ticket) { reply_text(req, 200, fs::result_word(ticket)) }
@@ -40,42 +44,19 @@ task tag(k: Koma, name: word, style: word, value: word) -> void {
     shut(k)
 }
 
-task gallery(k: Koma) -> void {
+task counter(k: Koma) -> void {
     pilot mut count = hold_int(k, "count", 0)
     pilot mut outline = hold_bool(k, "outline", false)
     pilot mut disabled = hold_bool(k, "disabled", false)
-    pilot mut light = hold_bool(k, "light", false)
     if cued(k, "increment") and not disabled { count = stir_int(k, "count", count + 1) }
     if cued(k, "variant") { outline = stir_bool(k, "outline", not outline) }
     if cued(k, "disabled") { disabled = stir_bool(k, "disabled", not disabled) }
-    if cued(k, "theme") { light = stir_bool(k, "light", not light) }
-
-    el(k, "main")
-    cls(k, "lab")
-    if light { attr(k, "data-theme", "light") }
-    el(k, "header")
-    cls(k, "mast")
-    tag(k, "p", "eyebrow", "FREAK LABS / FIELD NOTE 001")
-    tag(k, "h1", "wordmark", "Shiori")
-    el_ink(k, "p", "A live workbench for Kumiki components on Kamishibai.")
-    button(k, "Switch theme", "theme", true, false)
-    shut(k)
-
-    el(k, "div")
-    cls(k, "workbench")
-    el(k, "section")
-    cls(k, "tile")
-    tag(k, "p", "eyebrow", "01 / STATE")
-    el_ink(k, "h2", "Button")
-    el_ink(k, "p", "Change a prop. The same component redraws without a page reload.")
-    el(k, "div")
-    cls(k, "preview")
     button(k, "Add one", "increment", outline, disabled)
     el(k, "output")
     attr(k, "aria-live", "polite")
     attr(k, "id", "count")
-    ink(k, word_from_int(count) + " clicks")
-    shut(k)
+    if count == 1 { ink(k, "1 click") }
+    else { ink(k, word_from_int(count) + " clicks") }
     shut(k)
     el(k, "div")
     cls(k, "controls")
@@ -86,33 +67,318 @@ task gallery(k: Koma) -> void {
     if disabled { disable_label = "Enable preview" }
     button(k, disable_label, "disabled", true, false)
     shut(k)
-    shut(k)
+}
 
-    el(k, "section")
-    cls(k, "tile")
-    tag(k, "p", "eyebrow", "02 / INTERACTION")
-    el_ink(k, "h2", "Dialog")
-    el_ink(k, "p", "Native modal behavior with a Kumiki wrapper. Try Escape or the Close button.")
-    el(k, "div")
-    cls(k, "preview")
-    dialog(k, "sample-dialog", "A small confirmation", "The browser handles the modal, its focus, and Escape. No application JavaScript.")
+task icon(k: Koma, name: word) -> void {
+    el(k, "i")
+    cls(k, "icon " + name)
+    attr(k, "aria-hidden", "true")
     shut(k)
-    shut(k)
-    shut(k)
+}
 
-    el(k, "footer")
-    tag(k, "p", "eyebrow", "IRODORI / TOKEN SWATCHES")
-    el(k, "div")
-    cls(k, "swatches")
-    tag(k, "span", "swatch paper", "Surface")
-    tag(k, "span", "swatch tint", "Accent")
-    tag(k, "span", "swatch line", "Border")
+task category(name: word) -> word {
+    when name {
+        "Button" -> { give back "Inputs" }
+        "Switch" -> { give back "Inputs" }
+        "Text field" -> { give back "Inputs" }
+        "Slider" -> { give back "Inputs" }
+        "Select" -> { give back "Inputs" }
+        "Checkbox" -> { give back "Inputs" }
+        "Date picker" -> { give back "Inputs" }
+        "Color picker" -> { give back "Inputs" }
+        "Badge" -> { give back "Data display" }
+        "Avatar" -> { give back "Data display" }
+        "Table" -> { give back "Data display" }
+        "Code block" -> { give back "Data display" }
+        "Progress" -> { give back "Feedback" }
+        "Toast" -> { give back "Feedback" }
+        "Alert" -> { give back "Feedback" }
+        "Spinner" -> { give back "Feedback" }
+        "Dialog" -> { give back "Overlays" }
+        "Drawer" -> { give back "Overlays" }
+        "Tooltip" -> { give back "Overlays" }
+        "Command palette" -> { give back "Overlays" }
+        "Accordion" -> { give back "Layout" }
+        "Card" -> { give back "Layout" }
+        "Separator" -> { give back "Layout" }
+        "Grid" -> { give back "Layout" }
+        "Stack" -> { give back "Layout" }
+        "Breadcrumbs" -> { give back "Navigation" }
+        "Tabs" -> { give back "Navigation" }
+        "Navbar" -> { give back "Navigation" }
+        "Sidebar" -> { give back "Navigation" }
+        "Pagination" -> { give back "Navigation" }
+        "Dropdown" -> { give back "Navigation" }
+        _ -> { give back "" }
+    }
+}
+
+task gallery(k: Koma) -> void {
+    pilot mut light = hold_bool(k, "light", false)
+    if cued(k, "theme") { light = stir_bool(k, "light", not light) }
+    pilot groups = ["All components", "Inputs", "Data display", "Feedback", "Overlays", "Layout", "Navigation"]
+    pilot mut group = hold_word(k, "group", groups[0])
+    for each i in 0..groups.length() {
+        if cued(k, "group" + word_from_int(i)) { group = stir_word(k, "group", groups[i]) }
+    }
+    pilot query = hold_word(k, "query", "").to_lower()
+    el(k, "main")
+    cls(k, "lab")
+    attr(k, "id", "top")
+    if light { attr(k, "data-theme", "light") }
+    el(k, "header")
+    cls(k, "mast")
+    el(k, "h1")
+    icon(k, "brand")
+    ink(k, "Shiori")
+    shut(k)
+    el(k, "label")
+    cls(k, "search")
+    icon(k, "lens")
+    el(k, "input")
+    attr(k, "type", "search")
+    attr(k, "placeholder", "Search components…")
+    attr(k, "aria-label", "Search components")
+    bind(k, "query")
+    shut(k)
     shut(k)
     el(k, "a")
     attr(k, "href", "/source/kumiki.fk")
     attr(k, "target", "_blank")
     attr(k, "rel", "noopener")
-    ink(k, "View and copy Kumiki source")
+    icon(k, "code")
+    ink(k, "Kumiki source")
+    shut(k)
+    button(k, "Switch theme", "theme", true, false)
+    shut(k)
+
+    el(k, "nav")
+    cls(k, "rail")
+    attr(k, "aria-label", "Filter components")
+    tag(k, "p", "eyebrow", "Library")
+    for each i in 0..groups.length() {
+        el(k, "button")
+        cue(k, "click", "group" + word_from_int(i))
+        if group == groups[i] { attr(k, "aria-pressed", "true") }
+        else { attr(k, "aria-pressed", "false") }
+        icon(k, "g" + word_from_int(i))
+        ink(k, groups[i])
+        shut(k)
+    }
+    separator(k)
+    tag(k, "p", "eyebrow", "Resources")
+    el(k, "a")
+    attr(k, "href", "#tokens")
+    icon(k, "palette")
+    ink(k, "Color tokens")
+    shut(k)
+    el(k, "a")
+    attr(k, "href", "https://freaklang.dev")
+    icon(k, "book")
+    ink(k, "FREAK website")
+    icon(k, "arrow")
+    shut(k)
+    shut(k)
+
+    el(k, "div")
+    cls(k, "page")
+    el(k, "section")
+    cls(k, "hero")
+    tag(k, "p", "eyebrow", "Kumiki UI")
+    el_ink(k, "h2", "Component gallery")
+    el_ink(k, "p", "Live previews and copyable FREAK code.")
+    shut(k)
+    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette"]
+    pilot mut total = 0
+    pilot visible: List<bool> = []
+    for each i in 0..names.length() {
+        visible.push((group == groups[0] or group == category(names[i])) and names[i].to_lower().contains(query))
+        if visible[i] { total += 1 }
+    }
+    el(k, "h2")
+    cls(k, "heading")
+    attr(k, "aria-live", "polite")
+    ink(k, group)
+    badge(k, word_from_int(total), "gray")
+    shut(k)
+    el(k, "div")
+    cls(k, "grid")
+    el(k, "p")
+    if total > 0 { attr(k, "hidden", "hidden") }
+    ink(k, "No matches. Clear the search or choose another category.")
+    shut(k)
+    for each i in 0..names.length() {
+        el(k, "section")
+        cls(k, "tile")
+        if not visible[i] { attr(k, "hidden", "hidden") }
+        el_ink(k, "h3", names[i])
+        pilot id = "example" + word_from_int(i)
+        el(k, "button")
+        cls(k, "snippet")
+        attr(k, "aria-label", "View " + names[i] + " code")
+        attr(k, "popovertarget", id)
+        icon(k, "code")
+        shut(k)
+        el(k, "div")
+        cls(k, "demo")
+        pilot mut sample = ""
+        when names[i] {
+            "Button" -> {
+                counter(k)
+                sample = "button(k, \"Add one\", \"increment\", false, false)"
+            }
+            "Switch" -> {
+                tick_box(k, "Notifications", true, true)
+                sample = "tick_box(k, \"Notifications\", true, true)"
+            }
+            "Badge" -> {
+                badge(k, "Active", "green")
+                badge(k, "Beta", "pink")
+                badge(k, "Draft", "gray")
+                sample = "badge(k, \"Active\", \"green\")\nbadge(k, \"Beta\", \"pink\")\nbadge(k, \"Draft\", \"gray\")"
+            }
+            "Text field" -> {
+                field(k, "Display name", "Enter your name", "text")
+                sample = "field(k, \"Display name\", \"Enter your name\", \"text\")"
+            }
+            "Slider" -> {
+                slider(k, "Volume", 65)
+                sample = "slider(k, \"Volume\", 65)"
+            }
+            "Avatar" -> {
+                avatar(k, "AK", "Akira")
+                avatar(k, "YS", "Yuki")
+                avatar(k, "MK", "Miko")
+                sample = "avatar(k, \"AK\", \"Akira\")\navatar(k, \"YS\", \"Yuki\")\navatar(k, \"MK\", \"Miko\")"
+            }
+            "Dialog" -> {
+                dialog(k, "sample-dialog", "A small confirmation", "Press Escape or use the button to return.")
+                sample = "dialog(k, \"sample-dialog\", \"A small confirmation\", \"Press Escape or use the button to return.\")"
+            }
+            "Progress" -> {
+                progress(k, "Uploading", 72)
+                sample = "progress(k, \"Uploading\", 72)"
+            }
+            "Select" -> {
+                choice(k, "Framework", ["Kamishibai", "Akuma", "Hyakki"])
+                sample = "choice(k, \"Framework\", [\"Kamishibai\", \"Akuma\", \"Hyakki\"])"
+            }
+            "Checkbox" -> {
+                tick_box(k, "Remember me", false, true)
+                sample = "tick_box(k, \"Remember me\", false, true)"
+            }
+            "Date picker" -> {
+                field(k, "Release date", "", "date")
+                sample = "field(k, \"Release date\", \"\", \"date\")"
+            }
+            "Color picker" -> {
+                field(k, "Accent", "", "color")
+                sample = "field(k, \"Accent\", \"\", \"color\")"
+            }
+            "Toast" -> {
+                toast(k, "saved", "Show toast", "✓  Changes saved")
+                sample = "toast(k, \"saved\", \"Show toast\", \"✓  Changes saved\")"
+            }
+            "Alert" -> {
+                alert_box(k, "Your build is ready.")
+                sample = "alert_box(k, \"Your build is ready.\")"
+            }
+            "Spinner" -> {
+                spinner(k, "Loading…")
+                sample = "spinner(k, \"Loading…\")"
+            }
+            "Drawer" -> {
+                drawer(k, "panel", "Open drawer", "This panel uses the native popover API.")
+                sample = "drawer(k, \"panel\", \"Open drawer\", \"This panel uses the native popover API.\")"
+            }
+            "Tooltip" -> {
+                tooltip(k, "Hover or focus", "Built with FREAK")
+                sample = "tooltip(k, \"Hover or focus\", \"Built with FREAK\")"
+            }
+            "Accordion" -> {
+                disclosure(k, "What is Shiori?", "A workbench for Kumiki components.")
+                sample = "disclosure(k, \"What is Shiori?\", \"A workbench for Kumiki components.\")"
+            }
+            "Card" -> {
+                card(k, "Irodori", "Shared color and spacing tokens.")
+                sample = "card(k, \"Irodori\", \"Shared color and spacing tokens.\")"
+            }
+            "Separator" -> {
+                el_ink(k, "span", "Above")
+                separator(k)
+                el_ink(k, "span", "Below")
+                sample = "el_ink(k, \"span\", \"Above\")\nseparator(k)\nel_ink(k, \"span\", \"Below\")"
+            }
+            "Breadcrumbs" -> {
+                crumb(k, "Shiori", "#top", "Library")
+                sample = "crumb(k, \"Shiori\", \"#top\", \"Library\")"
+            }
+            "Table" -> {
+                pair_table(k, "Layer", "Role", ["Kumiki", "Irodori"], ["Components", "Tokens"])
+                sample = "pair_table(k, \"Layer\", \"Role\", [\"Kumiki\", \"Irodori\"], [\"Components\", \"Tokens\"])"
+            }
+            "Code block" -> {
+                code_block(k, "task main() \{\n    say \"Hello!\"\n\}")
+                sample = "code_block(k, \"task main() \\\{\\n    say \\\"Hello!\\\"\\n\\\}\")"
+            }
+            "Tabs" -> {
+                tabs(k, "layers", ["UI", "Style"], ["Kumiki components", "Irodori tokens"])
+                sample = "tabs(k, \"layers\", [\"UI\", \"Style\"], [\"Kumiki components\", \"Irodori tokens\"])"
+            }
+            "Navbar" -> {
+                navigation(k, "Navbar", false, ["Gallery", "Tokens"], ["#top", "#tokens"])
+                sample = "navigation(k, \"Navbar\", false, [\"Gallery\", \"Tokens\"], [\"#top\", \"#tokens\"])"
+            }
+            "Sidebar" -> {
+                navigation(k, "Sidebar", true, ["Gallery", "Tokens"], ["#top", "#tokens"])
+                sample = "navigation(k, \"Sidebar\", true, [\"Gallery\", \"Tokens\"], [\"#top\", \"#tokens\"])"
+            }
+            "Pagination" -> {
+                pagination(k, "pages", 5)
+                sample = "pagination(k, \"pages\", 5)"
+            }
+            "Dropdown" -> {
+                dropdown(k, "Jump to", ["Gallery", "Tokens"], ["#top", "#tokens"])
+                sample = "dropdown(k, \"Jump to\", [\"Gallery\", \"Tokens\"], [\"#top\", \"#tokens\"])"
+            }
+            "Grid" -> {
+                layout_start(k, true)
+                for each j in 1..5 { el_ink(k, "span", word_from_int(j)) }
+                shut(k)
+                sample = "layout_start(k, true)\nfor each j in 1..5 \{ el_ink(k, \"span\", word_from_int(j)) \}\nshut(k)"
+            }
+            "Stack" -> {
+                layout_start(k, false)
+                el_ink(k, "span", "First")
+                el_ink(k, "span", "Second")
+                shut(k)
+                sample = "layout_start(k, false)\nel_ink(k, \"span\", \"First\")\nel_ink(k, \"span\", \"Second\")\nshut(k)"
+            }
+            "Command palette" -> {
+                commands(k, "actions", ["Toggle theme", "Toggle button style"], ["theme", "variant"])
+                sample = "commands(k, \"actions\", [\"Toggle theme\", \"Toggle button style\"], [\"theme\", \"variant\"])"
+            }
+            _ -> {}
+        }
+        shut(k)
+        el(k, "div")
+        cls(k, "example")
+        attr(k, "popover", "auto")
+        attr(k, "id", id)
+        el_ink(k, "h3", names[i] + " · FREAK")
+        code_block(k, sample)
+        link_to(k, "Full Kumiki source", "/source/kumiki.fk")
+        pop_button(k, id, "Close")
+        shut(k)
+        shut(k)
+    }
+    shut(k)
+    el(k, "footer")
+    attr(k, "id", "tokens")
+    el_ink(k, "h2", "Irodori color tokens")
+    tag(k, "span", "swatch paper", "Surface")
+    tag(k, "span", "swatch tint", "Accent")
+    tag(k, "span", "swatch line", "Border")
     shut(k)
     shut(k)
     shut(k)
