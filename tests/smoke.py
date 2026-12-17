@@ -1,4 +1,4 @@
-"""Run against the lab on loopback; Python websockets 16 was used."""
+"""Run against a loopback or HTTPS gallery; Python websockets 16 was used."""
 import json
 import re
 import sys
@@ -40,7 +40,7 @@ disable = el_id("button", "Disable preview</button>")
 theme = el_id("button", "Switch theme</button>")
 output = el_id("output", "0 clicks</output>")
 page = el_id("main", "")
-url = base.replace("http://", "ws://", 1) + "/_ks/ito?resume=1&path=%2F"
+url = base.replace("https://", "wss://", 1).replace("http://", "ws://", 1) + "/_ks/ito?resume=1&path=%2F"
 
 def receive(ws):
     return json.loads(ws.recv(timeout=5))["p"]

@@ -35,3 +35,34 @@ CHROMIUM=/usr/bin/chromium node tests/gallery.cjs
 ```
 
 Leave CHROMIUM unset to use Playwright's own Chromium. The protocol test covers initial HTML, exact CSS and source bytes, health, 404, WebSocket events and tab isolation. The browser test covers filters, retained field values, snippets, native overlays, pagination, keyboard interaction, commands and viewport widths. These checks do not constitute a full accessibility or cross-browser audit.
+
+## Host at shiori.freaklang.dev
+
+Run these commands on the Docker host that runs the freaklang.dev Cloudflare Tunnel. The host needs read access to this private repo. This is a separate Compose project. Leave the main website and Hangar running.
+
+```sh
+docker compose up -d --build --wait gallery
+curl -fsS http://127.0.0.1:8091/healthz
+```
+
+Expect `ok`. Compose publishes only on host loopback. To change the host port, set SHIORI_HOST_PORT in a local .env and use the same port for the tunnel. Inside Docker, SHIORI_CONTAINER=1 enables the container interface. Leave that variable unset outside Docker.
+
+In Cloudflare Zero Trust, open the existing tunnel and add or update the published application route for **shiori.freaklang.dev**. Use HTTP to **127.0.0.1:8091**, with no path restriction. Place it before any wildcard or maintenance fallback. For a locally managed tunnel the ingress entry is:
+
+```yaml
+- hostname: shiori.freaklang.dev
+  service: http://127.0.0.1:8091
+```
+
+Keep the public Host and Origin intact for same-origin WebSocket checks. Allow WebSockets on /_ks/ito. Strip Cookie and Authorization for this exact hostname at the edge, and keep it outside any HTML rewriting or script optimization rules. Bypass caching for this hostname to keep the live client, unversioned assets and examples in sync. The gallery intentionally publishes src/kumiki.fk at /source/kumiki.fk and shows usage snippets. It does not need registry credentials, database access or persistent volumes.
+
+Verify from outside the host after routing:
+
+```sh
+curl -fsS https://shiori.freaklang.dev/healthz
+python3 tests/smoke.py https://shiori.freaklang.dev
+```
+
+Open the gallery and check that Add one works. A page that renders but never updates may indicate a blocked WebSocket upgrade or a rewritten Host header. Inspect the gallery with `docker compose logs --tail=50 gallery`.
+
+For first-deployment rollback, restore the previous tunnel route, then run `docker compose down` from this repository. For updates, record the working revision before pulling and redeploy that revision with the same Compose command if needed.

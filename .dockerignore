@@ -1,0 +1,10 @@
+*
+!hangar.toml
+!vendor.sha256
+!vendor/
+!vendor/**
+!src/
+!src/*.fk
+!irodori.css
+!dusk.png
+!icons.svg
