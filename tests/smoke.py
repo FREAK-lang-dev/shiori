@@ -57,12 +57,12 @@ def click(ws, seq, element):
 with connect(url, origin=base, open_timeout=5) as a, connect(url, origin=base, open_timeout=5) as b:
     start(a)
     start(b)
-    assert ["x", output, 0, "1 clicks"] in click(a, 1, increment)
+    assert ["x", output, 0, "1 click"] in click(a, 1, increment)
     assert ["x", output, 0, "2 clicks"] in click(a, 2, increment)
     assert ["a", increment, "data-variant", "outline"] in click(a, 3, variant)
     patch = click(a, 4, disable)
     assert ["a", increment, "disabled", "disabled"] in patch and ["ra", increment, "data-ks-e"] in patch
     assert ["a", page, "data-theme", "light"] in click(a, 5, theme)
-    assert ["x", output, 0, "1 clicks"] in click(b, 1, increment)
+    assert ["x", output, 0, "1 click"] in click(b, 1, increment)
 
 print("PASS: prerender, dialog markup, exact CSS/source bytes, health, 404, live clicks/props/theme, isolated tabs")
