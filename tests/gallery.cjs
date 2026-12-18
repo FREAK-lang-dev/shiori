@@ -18,11 +18,11 @@ async function test(browser) {
   const wait = (selector, options) => page.locator(selector).first().waitFor(options)
   const search = page.getByRole('searchbox', { name: 'Search components' })
   const cards = page.locator('.tile:visible')
-  assert.equal(await cards.count(), 100)
+  assert.equal(await cards.count(), 112)
   await click('Add one')
   await wait('#count:text("1 click")')
   await page.locator('.studio summary').click()
-  for (const name of ['Mint', 'Square', 'Large']) await page.getByText(name, {exact:true}).first().click()
+  for (const name of ['Mint', 'Square', 'Large']) await page.locator('.studio').getByText(name, {exact:true}).click()
   const style = () => button('Add one').evaluate(el => {
     const s = getComputedStyle(el)
     return [s.backgroundColor, s.borderRadius, s.fontSize]
@@ -52,14 +52,14 @@ async function test(browser) {
   const toggle = page.getByRole('switch', {name:'Notifications'})
   await toggle.click()
   const categories = new Set()
-  for (const name of ['Inputs', 'Data display', 'Feedback', 'Overlays', 'Layout', 'Navigation', 'Interactive', 'Insights', 'Forms', 'Social']) {
+  for (const name of ['Inputs', 'Data display', 'Feedback', 'Overlays', 'Layout', 'Navigation', 'Interactive', 'Insights', 'Forms', 'Social', 'Builder kit']) {
     await click(name)
     await wait('.heading:text("' + name + '")')
     const names = await page.locator('.tile:visible > h3').allTextContents()
     assert.ok(names.length)
     names.forEach(title => categories.add(title))
   }
-  assert.equal(categories.size, 100)
+  assert.equal(categories.size, 112)
   await click('Inputs')
   await wait('.heading:text("Inputs")')
   assert.equal(await cards.count(), 16)
@@ -70,13 +70,13 @@ async function test(browser) {
   await wait('.grid p:text("No matches")')
   await search.clear()
   await click('All components')
-  await wait('.heading .km-badge:text-is("100")')
+  await wait('.heading .km-badge:text-is("112")')
   await click('Switch theme')
   await wait('main[data-theme=light]')
   assert.equal(await field.inputValue(), 'Shiori')
   assert.equal(await toggle.isChecked(), false)
   const titles = await page.locator('.tile:visible > h3').allTextContents()
-  assert.equal(titles.length, 100)
+  assert.equal(titles.length, 112)
   for (const title of titles) {
     await click('View ' + title + ' code')
     assert.ok(await page.locator('.example:popover-open code').textContent())
