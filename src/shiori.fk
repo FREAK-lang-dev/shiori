@@ -1,15 +1,16 @@
 use akuma::{Akuma, Offering, summon, rite_get, ritual_name, reply_file, reply_text}
 use kamishibai::{Koma, kamishibai_bind, kamishibai_answer, kamishibai_rite, kamishibai_title, kamishibai_head, scene, act, acting, el, cls, attr, shut, el_ink, ink, hold_int, hold_bool, cued, stir_int, stir_bool, hold_word, stir_word, cue, bind}
-use self::kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands}
+use self::kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches}
 
 task build_app() -> Akuma {
     pilot app = summon()
     pilot show = kamishibai_bind(app)
     kamishibai_title(show, "Shiori / Component Lab")
-    kamishibai_head(show, "<link rel='stylesheet' href='/irodori.css'>")
+    kamishibai_head(show, "<link rel='icon' type='image/svg+xml' href='/favicon.svg'><link rel='stylesheet' href='/irodori.css'>")
     scene(show, "/", "gallery")
     rite_get(app, "/irodori.css", "style")
     rite_get(app, "/dusk.png", "art")
+    rite_get(app, "/favicon.svg", "favicon")
     rite_get(app, "/icons.svg", "icons")
     rite_get(app, "/source/kumiki.fk", "source")
     rite_get(app, "/healthz", "health")
@@ -25,6 +26,7 @@ task dispatch_gallery(req: Offering) -> void {
     when ritual_name(req) {
         "style" -> { reply_file(req, "irodori.css") }
         "art" -> { reply_file(req, "dusk.png") }
+        "favicon" -> { reply_file(req, "favicon.svg") }
         "icons" -> { reply_file(req, "icons.svg") }
         "source" -> {
             pilot ticket = fs::read_ticket("src/kumiki.fk")
@@ -78,6 +80,23 @@ task icon(k: Koma, name: word) -> void {
 
 task category(name: word) -> word {
     when name {
+        "Stepper" -> { give back "Inputs" }
+        "Metric" -> { give back "Data display" }
+        "Palette" -> { give back "Inputs" }
+        "Radio group" -> { give back "Inputs" }
+        "Text area" -> { give back "Inputs" }
+        "Meter" -> { give back "Feedback" }
+        "Profile" -> { give back "Data display" }
+        "Shortcut" -> { give back "Data display" }
+        "Timeline" -> { give back "Navigation" }
+        "Skeleton" -> { give back "Feedback" }
+        "Quote" -> { give back "Data display" }
+        "Notice" -> { give back "Feedback" }
+        "Checklist" -> { give back "Inputs" }
+        "Time picker" -> { give back "Inputs" }
+        "File picker" -> { give back "Inputs" }
+        "Rating" -> { give back "Inputs" }
+        "Task list" -> { give back "Layout" }
         "Button" -> { give back "Inputs" }
         "Switch" -> { give back "Inputs" }
         "Text field" -> { give back "Inputs" }
@@ -128,6 +147,11 @@ task gallery(k: Koma) -> void {
     if light { attr(k, "data-theme", "light") }
     el(k, "header")
     cls(k, "mast")
+    el(k, "a")
+    cls(k, "home")
+    attr(k, "href", "https://freaklang.dev/")
+    ink(k, "← FREAK")
+    shut(k)
     el(k, "h1")
     icon(k, "brand")
     ink(k, "Shiori")
@@ -188,7 +212,20 @@ task gallery(k: Koma) -> void {
     el_ink(k, "h2", "Component gallery")
     el_ink(k, "p", "Live previews and copyable FREAK code.")
     shut(k)
-    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette"]
+    el(k, "details")
+    cls(k, "studio")
+    el_ink(k, "summary", "Customize previews")
+    el(k, "form")
+    radios(k, "accent", "Accent", ["Rose", "Mint", "Iris", "Gold"], 0)
+    radios(k, "shape", "Corners", ["Soft", "Square", "Pill"], 0)
+    radios(k, "scale", "Size", ["Small", "Medium", "Large"], 1)
+    el(k, "button")
+    attr(k, "type", "reset")
+    ink(k, "Reset")
+    shut(k)
+    shut(k)
+    shut(k)
+    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette", "Stepper", "Metric", "Palette", "Radio group", "Text area", "Meter", "Profile", "Shortcut", "Timeline", "Skeleton", "Quote", "Notice", "Checklist", "Time picker", "File picker", "Rating", "Task list"]
     pilot mut total = 0
     pilot visible: List<bool> = []
     for each i in 0..names.length() {
@@ -357,6 +394,78 @@ task gallery(k: Koma) -> void {
             "Command palette" -> {
                 commands(k, "actions", ["Toggle theme", "Toggle button style"], ["theme", "variant"])
                 sample = "commands(k, \"actions\", [\"Toggle theme\", \"Toggle button style\"], [\"theme\", \"variant\"])"
+            }
+            "Stepper" -> {
+                stepper(k, "quantity", 2, 1, 5)
+                sample = "stepper(k, \"quantity\", 2, 1, 5)"
+            }
+            "Metric" -> {
+                metric(k, "Downloads", "12,480", "+18%")
+                sample = "metric(k, \"Downloads\", \"12,480\", \"+18%\")"
+            }
+            "Palette" -> {
+                swatches(k, ["#ff9fbb", "#ffdfae", "#9ee1d3", "#c5b5ff"])
+                sample = "swatches(k, [\"#ff9fbb\", \"#ffdfae\", \"#9ee1d3\", \"#c5b5ff\"])"
+            }
+            "Radio group" -> {
+                radios(k, "plan", "Plan", ["Free", "Pro", "Team"], 1)
+                sample = "radios(k, \"plan\", \"Plan\", [\"Free\", \"Pro\", \"Team\"], 1)"
+            }
+            "Text area" -> {
+                memo(k, "Notes", "Write something…", 3)
+                sample = "memo(k, \"Notes\", \"Write something…\", 3)"
+            }
+            "Meter" -> {
+                meter_bar(k, "Storage", 37, 50)
+                sample = "meter_bar(k, \"Storage\", 37, 50)"
+            }
+            "Profile" -> {
+                profile(k, "YS", "Yuki Sato", "Design engineer")
+                sample = "profile(k, \"YS\", \"Yuki Sato\", \"Design engineer\")"
+            }
+            "Shortcut" -> {
+                shortcut(k, "Find", ["Ctrl", "K"])
+                sample = "shortcut(k, \"Find\", [\"Ctrl\", \"K\"])"
+            }
+            "Timeline" -> {
+                timeline(k, ["Design", "Build", "Ship"], 1)
+                sample = "timeline(k, [\"Design\", \"Build\", \"Ship\"], 1)"
+            }
+            "Skeleton" -> {
+                skeleton(k, "Loading profile", 3)
+                sample = "skeleton(k, \"Loading profile\", 3)"
+            }
+            "Quote" -> {
+                quotation(k, "Make the tools you wish you had.", "Shiori")
+                sample = "quotation(k, \"Make the tools you wish you had.\", \"Shiori\")"
+            }
+            "Notice" -> {
+                notice(k, "update", "Update available")
+                sample = "notice(k, \"update\", \"Update available\")"
+            }
+            "Checklist" -> {
+                checklist(k, ["Run tests", "Review changes", "Deploy"])
+                sample = "checklist(k, [\"Run tests\", \"Review changes\", \"Deploy\"])"
+            }
+            "Time picker" -> {
+                field(k, "Start time", "", "time")
+                sample = "field(k, \"Start time\", \"\", \"time\")"
+            }
+            "File picker" -> {
+                field(k, "Local file", "", "file")
+                sample = "field(k, \"Local file\", \"\", \"file\")"
+            }
+            "Rating" -> {
+                radios(k, "rating", "Rate out of five", ["1", "2", "3", "4", "5"], 3)
+                sample = "radios(k, \"rating\", \"Rate out of five\", [\"1\", \"2\", \"3\", \"4\", \"5\"], 3)"
+            }
+            "Task list" -> {
+                layout_start(k, false)
+                progress(k, "Milestone", 50)
+                separator(k)
+                checklist(k, ["Docs", "Tests"])
+                shut(k)
+                sample = "layout_start(k, false)\nprogress(k, \"Milestone\", 50)\nseparator(k)\nchecklist(k, [\"Docs\", \"Tests\"])\nshut(k)"
             }
             _ -> {}
         }

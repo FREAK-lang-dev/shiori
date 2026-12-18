@@ -1,6 +1,8 @@
 # Shiori Component Gallery
 
-A local FREAK workbench with 31 examples across inputs, data display, feedback, overlays, layout and navigation. Search by component name, choose a category, and use the code icon on any preview to see its FREAK call. **Kumiki source** opens the complete component module.
+A local FREAK workbench with 48 examples across inputs, data display, feedback, overlays, layout and navigation. Search by component name, choose a category, and use the code icon on any preview to see its FREAK call. **Kumiki source** opens the complete component module.
+
+Use **Customize previews** to mix four accents, three corner styles and three sizes. Reset restores the default styling without clearing form fields. These settings are local to the tab and do not rewrite the FREAK usage snippets.
 
 ## Start
 

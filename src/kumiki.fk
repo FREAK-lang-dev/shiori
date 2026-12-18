@@ -336,3 +336,133 @@ task commands(k: Koma, id: word, labels: List<word>, actions: List<word>) -> voi
     shut(k)
     shut(k)
 }
+
+task memo(k: Koma, label: word, hint: word, rows: int) -> void {
+    el(k, "label")
+    cls(k, "km-field")
+    ink(k, label)
+    el(k, "textarea")
+    attr(k, "rows", word_from_int(rows))
+    attr(k, "placeholder", hint)
+    shut(k)
+    shut(k)
+}
+
+task radios(k: Koma, id: word, label: word, options: List<word>, selected: int) -> void {
+    el(k, "fieldset")
+    cls(k, "km-radios")
+    el_ink(k, "legend", label)
+    for each i in 0..options.length() {
+        el(k, "label")
+        el(k, "input")
+        attr(k, "type", "radio")
+        attr(k, "name", id)
+        attr(k, "value", options[i])
+        if i == selected { attr(k, "checked", "checked") }
+        shut(k)
+        ink(k, options[i])
+        shut(k)
+    }
+    shut(k)
+}
+
+task stepper(k: Koma, id: word, initial: int, low: int, high: int) -> int {
+    pilot mut n = hold_int(k, id, initial)
+    if n < high and cued(k, id + "-up") { n = stir_int(k, id, n + 1) }
+    if n > low and cued(k, id + "-down") { n = stir_int(k, id, n - 1) }
+    button(k, "Decrease", id + "-down", true, n <= low)
+    el_ink(k, "output", word_from_int(n))
+    button(k, "Increase", id + "-up", true, n >= high)
+    give back n
+}
+
+task meter_bar(k: Koma, label: word, value: int, maximum: int) -> void {
+    el(k, "label")
+    cls(k, "km-field")
+    ink(k, label + " · " + word_from_int(value) + " / " + word_from_int(maximum))
+    el(k, "meter")
+    attr(k, "value", word_from_int(value))
+    attr(k, "max", word_from_int(maximum))
+    shut(k)
+    shut(k)
+}
+
+task metric(k: Koma, label: word, value: word, delta: word) -> void {
+    el(k, "div")
+    cls(k, "km-metric")
+    el_ink(k, "small", label)
+    el_ink(k, "strong", value)
+    el_ink(k, "span", delta)
+    shut(k)
+}
+
+task shortcut(k: Koma, label: word, keys: List<word>) -> void {
+    el_ink(k, "span", label)
+    for each i in 0..keys.length() { el_ink(k, "kbd", keys[i]) }
+}
+
+task timeline(k: Koma, labels: List<word>, current: int) -> void {
+    el(k, "ol")
+    cls(k, "km-timeline")
+    for each i in 0..labels.length() {
+        el(k, "li")
+        if i == current { attr(k, "aria-current", "step") }
+        ink(k, labels[i])
+        shut(k)
+    }
+    shut(k)
+}
+
+task skeleton(k: Koma, label: word, rows: int) -> void {
+    el(k, "div")
+    cls(k, "km-skeleton")
+    attr(k, "role", "img")
+    attr(k, "aria-label", label)
+    for each i in 0..rows { el_ink(k, "span", "") }
+    shut(k)
+}
+
+task profile(k: Koma, initials: word, name: word, subtitle: word) -> void {
+    avatar(k, initials, name)
+    el(k, "div")
+    el_ink(k, "strong", name)
+    el_ink(k, "p", subtitle)
+    shut(k)
+}
+
+task quotation(k: Koma, body: word, source: word) -> void {
+    el(k, "blockquote")
+    cls(k, "km-quote")
+    ink(k, body)
+    el_ink(k, "cite", source)
+    shut(k)
+}
+
+task notice(k: Koma, id: word, body: word) -> void {
+    pilot mut closed = hold_int(k, id, 0)
+    if cued(k, id) { closed = stir_int(k, id, 1 - closed) }
+    el(k, "div")
+    if closed == 1 { attr(k, "hidden", "hidden") }
+    alert_box(k, body)
+    shut(k)
+    pilot mut label = "Dismiss"
+    if closed == 1 { label = "Restore" }
+    button(k, label, id, true, false)
+}
+
+task checklist(k: Koma, labels: List<word>) -> void {
+    layout_start(k, false)
+    for each i in 0..labels.length() { tick_box(k, labels[i], false, false) }
+    shut(k)
+}
+
+task swatches(k: Koma, colors: List<word>) -> void {
+    for each i in 0..colors.length() {
+        el(k, "input")
+        cls(k, "km-color")
+        attr(k, "type", "color")
+        attr(k, "aria-label", "Swatch " + word_from_int(i + 1))
+        attr(k, "value", colors[i])
+        shut(k)
+    }
+}
