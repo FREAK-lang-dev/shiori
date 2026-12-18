@@ -1,15 +1,16 @@
 use akuma::{Akuma, Offering, summon, rite_get, ritual_name, reply_file, reply_text}
 use kamishibai::{Koma, kamishibai_bind, kamishibai_answer, kamishibai_rite, kamishibai_title, kamishibai_head, scene, act, acting, el, cls, attr, shut, el_ink, ink, hold_int, hold_bool, cued, stir_int, stir_bool, hold_word, stir_word, cue, bind}
-use self::kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands}
+use self::kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches, columns, reaction, carousel, live_meter, reveal, suggest, multi_select, chat_line, poster, feed_item, key_value, frame_start, ring_gauge, ticket_stub, split_bar, stamp, toggled_text, terminal_line, marquee_stat, sticky_note, route_map, rank_bar, label_input, status_light}
 
 task build_app() -> Akuma {
     pilot app = summon()
     pilot show = kamishibai_bind(app)
     kamishibai_title(show, "Shiori / Component Lab")
-    kamishibai_head(show, "<link rel='stylesheet' href='/irodori.css'>")
+    kamishibai_head(show, "<link rel='icon' type='image/svg+xml' href='/favicon.svg'><link rel='stylesheet' href='/irodori.css'>")
     scene(show, "/", "gallery")
     rite_get(app, "/irodori.css", "style")
     rite_get(app, "/dusk.png", "art")
+    rite_get(app, "/favicon.svg", "favicon")
     rite_get(app, "/icons.svg", "icons")
     rite_get(app, "/source/kumiki.fk", "source")
     rite_get(app, "/healthz", "health")
@@ -25,6 +26,7 @@ task dispatch_gallery(req: Offering) -> void {
     when ritual_name(req) {
         "style" -> { reply_file(req, "irodori.css") }
         "art" -> { reply_file(req, "dusk.png") }
+        "favicon" -> { reply_file(req, "favicon.svg") }
         "icons" -> { reply_file(req, "icons.svg") }
         "source" -> {
             pilot ticket = fs::read_ticket("src/kumiki.fk")
@@ -78,6 +80,87 @@ task icon(k: Koma, name: word) -> void {
 
 task category(name: word) -> word {
     when name {
+        "Status light" -> { give back "Builder kit" }
+        "Unit input" -> { give back "Builder kit" }
+        "Segmented meter" -> { give back "Builder kit" }
+        "Route" -> { give back "Builder kit" }
+        "Sticky note" -> { give back "Builder kit" }
+        "Big number" -> { give back "Builder kit" }
+        "Terminal" -> { give back "Builder kit" }
+        "Spoiler" -> { give back "Builder kit" }
+        "Seal" -> { give back "Builder kit" }
+        "Split bar" -> { give back "Builder kit" }
+        "Ticket" -> { give back "Builder kit" }
+        "Ring gauge" -> { give back "Builder kit" }
+        "Reaction" -> { give back "Interactive" }
+        "Carousel" -> { give back "Interactive" }
+        "Live range" -> { give back "Interactive" }
+        "Flashcard" -> { give back "Interactive" }
+        "Autocomplete" -> { give back "Interactive" }
+        "Multi-select" -> { give back "Interactive" }
+        "Feedback poll" -> { give back "Interactive" }
+        "Disclosure tree" -> { give back "Interactive" }
+        "Setup wizard" -> { give back "Interactive" }
+        "Font controls" -> { give back "Interactive" }
+        "Share menu" -> { give back "Interactive" }
+        "Help center" -> { give back "Interactive" }
+        "Playback settings" -> { give back "Interactive" }
+        "Column chart" -> { give back "Insights" }
+        "Usage summary" -> { give back "Insights" }
+        "Price breakdown" -> { give back "Insights" }
+        "Metric comparison" -> { give back "Insights" }
+        "Resource monitor" -> { give back "Insights" }
+        "Leaderboard" -> { give back "Insights" }
+        "Service status" -> { give back "Insights" }
+        "Report card" -> { give back "Insights" }
+        "Version history" -> { give back "Insights" }
+        "Release checklist" -> { give back "Insights" }
+        "Plan comparison" -> { give back "Insights" }
+        "Tracking receipt" -> { give back "Insights" }
+        "Color legend" -> { give back "Insights" }
+        "Date range" -> { give back "Forms" }
+        "Appointment" -> { give back "Forms" }
+        "Address block" -> { give back "Forms" }
+        "Contact method" -> { give back "Forms" }
+        "Monthly budget" -> { give back "Forms" }
+        "Weekly planner" -> { give back "Forms" }
+        "Reminder" -> { give back "Forms" }
+        "Issue report" -> { give back "Forms" }
+        "Event RSVP" -> { give back "Forms" }
+        "Search filters" -> { give back "Forms" }
+        "Repository picker" -> { give back "Forms" }
+        "Export settings" -> { give back "Forms" }
+        "Notification rules" -> { give back "Forms" }
+        "Conversation" -> { give back "Social" }
+        "Team roster" -> { give back "Social" }
+        "Post preview" -> { give back "Social" }
+        "Comment" -> { give back "Social" }
+        "Presence" -> { give back "Social" }
+        "Invite panel" -> { give back "Social" }
+        "Profile editor" -> { give back "Social" }
+        "Event card" -> { give back "Social" }
+        "Discussion topics" -> { give back "Social" }
+        "Image caption" -> { give back "Social" }
+        "Team invite" -> { give back "Social" }
+        "Message composer" -> { give back "Social" }
+        "Reaction bar" -> { give back "Social" }
+        "Stepper" -> { give back "Inputs" }
+        "Metric" -> { give back "Data display" }
+        "Palette" -> { give back "Inputs" }
+        "Radio group" -> { give back "Inputs" }
+        "Text area" -> { give back "Inputs" }
+        "Meter" -> { give back "Feedback" }
+        "Profile" -> { give back "Data display" }
+        "Shortcut" -> { give back "Data display" }
+        "Timeline" -> { give back "Navigation" }
+        "Skeleton" -> { give back "Feedback" }
+        "Quote" -> { give back "Data display" }
+        "Notice" -> { give back "Feedback" }
+        "Checklist" -> { give back "Inputs" }
+        "Time picker" -> { give back "Inputs" }
+        "File picker" -> { give back "Inputs" }
+        "Rating" -> { give back "Inputs" }
+        "Task list" -> { give back "Layout" }
         "Button" -> { give back "Inputs" }
         "Switch" -> { give back "Inputs" }
         "Text field" -> { give back "Inputs" }
@@ -113,10 +196,165 @@ task category(name: word) -> word {
     }
 }
 
+-- Quote text as a FREAK word literal, including interpolation delimiters.
+task literal_text(value: word) -> word {
+    pilot escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
+    give back "\"" + escaped.replace("\{", "\\\{").replace("\}", "\\\}").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t") + "\""
+}
+
+task picker(k: Koma, id: word, title: word, choices: List<word>) -> word {
+    pilot chosen = hold_word(k, id, choices[0])
+    el(k, "label")
+    cls(k, "km-field")
+    ink(k, title)
+    el(k, "select")
+    bind(k, id)
+    pilot mut valid = choices[0]
+    for each i in 0..choices.length() {
+        el_ink(k, "option", choices[i])
+        if choices[i] == chosen { valid = chosen }
+    }
+    shut(k)
+    shut(k)
+    give back valid
+}
+
+task edit_text(k: Koma, id: word, title: word, initial: word, hide: bool) -> word {
+    pilot value = hold_word(k, id, initial)
+    el(k, "label")
+    cls(k, "km-field")
+    if hide { attr(k, "hidden", "hidden") }
+    ink(k, title)
+    el(k, "input")
+    attr(k, "type", "text")
+    attr(k, "maxlength", "80")
+    bind(k, id)
+    shut(k)
+    shut(k)
+    give back value
+}
+
+task builder(k: Koma) -> void {
+    el(k, "details")
+    cls(k, "builder")
+    el_ink(k, "summary", "Visual builder")
+    el(k, "div")
+    cls(k, "workshop")
+    el(k, "div")
+    cls(k, "inspector")
+    pilot kind = picker(k, "build-kind", "Component", ["Ring gauge", "Ticket", "Split bar", "Seal", "Spoiler", "Terminal", "Big number", "Sticky note", "Route", "Segmented meter", "Unit input", "Status light", "Card", "Quote", "Accordion", "Progress", "Tooltip", "Key value"])
+    pilot palette = picker(k, "build-tone", "Palette", ["Rose", "Mint", "Iris", "Gold"])
+    pilot corners = picker(k, "build-edge", "Corners", ["Soft", "Sharp", "Round"])
+    pilot title = edit_text(k, "build-title", "Label", "Launch", false)
+    pilot numeric = kind == "Ring gauge" or kind == "Segmented meter" or kind == "Progress" or kind == "Split bar"
+    pilot detail = edit_text(k, "build-detail", "Detail", "Ready", numeric and kind != "Split bar")
+    pilot raw = hold_word(k, "build-percent", "72")
+    pilot mut percent = raw.to_int()
+    if percent < 0 or percent > 100 { percent = 72 }
+    el(k, "label")
+    cls(k, "km-field")
+    if not numeric { attr(k, "hidden", "hidden") }
+    ink(k, "Value · " + word_from_int(percent) + "%")
+    el(k, "input")
+    attr(k, "type", "range")
+    bind(k, "build-percent")
+    shut(k)
+    shut(k)
+    shut(k)
+    el(k, "div")
+    cls(k, "canvas")
+    tag(k, "p", "eyebrow", "Live preview")
+    frame_start(k, palette, corners)
+    pilot args = literal_text(title) + ", " + literal_text(detail)
+    pilot number_args = literal_text(title) + ", " + word_from_int(percent)
+    pilot mut call = ""
+    when kind {
+        "Ring gauge" -> {
+            ring_gauge(k, title, percent)
+            call = "ring_gauge(k, " + number_args + ")"
+        }
+        "Ticket" -> {
+            ticket_stub(k, title, detail)
+            call = "ticket_stub(k, " + args + ")"
+        }
+        "Split bar" -> {
+            split_bar(k, title, detail, percent)
+            call = "split_bar(k, " + args + ", " + word_from_int(percent) + ")"
+        }
+        "Seal" -> {
+            stamp(k, title, detail)
+            call = "stamp(k, " + args + ")"
+        }
+        "Spoiler" -> {
+            toggled_text(k, title, detail)
+            call = "toggled_text(k, " + args + ")"
+        }
+        "Terminal" -> {
+            terminal_line(k, title, detail)
+            call = "terminal_line(k, " + args + ")"
+        }
+        "Big number" -> {
+            marquee_stat(k, title, detail)
+            call = "marquee_stat(k, " + args + ")"
+        }
+        "Sticky note" -> {
+            sticky_note(k, title, detail)
+            call = "sticky_note(k, " + args + ")"
+        }
+        "Route" -> {
+            route_map(k, title, detail)
+            call = "route_map(k, " + args + ")"
+        }
+        "Segmented meter" -> {
+            rank_bar(k, title, percent)
+            call = "rank_bar(k, " + number_args + ")"
+        }
+        "Unit input" -> {
+            label_input(k, title, detail)
+            call = "label_input(k, " + args + ")"
+        }
+        "Status light" -> {
+            status_light(k, title, detail)
+            call = "status_light(k, " + args + ")"
+        }
+        "Card" -> {
+            card(k, title, detail)
+            call = "card(k, " + args + ")"
+        }
+        "Quote" -> {
+            quotation(k, title, detail)
+            call = "quotation(k, " + args + ")"
+        }
+        "Accordion" -> {
+            disclosure(k, title, detail)
+            call = "disclosure(k, " + args + ")"
+        }
+        "Progress" -> {
+            progress(k, title, percent)
+            call = "progress(k, " + number_args + ")"
+        }
+        "Tooltip" -> {
+            tooltip(k, title, detail)
+            call = "tooltip(k, " + args + ")"
+        }
+        "Key value" -> {
+            key_value(k, title, detail)
+            call = "key_value(k, " + args + ")"
+        }
+        _ -> {}
+    }
+    shut(k)
+    tag(k, "p", "eyebrow", "FREAK · select to copy")
+    code_block(k, "frame_start(k, " + literal_text(palette) + ", " + literal_text(corners) + ")\n" + call + "\nshut(k)")
+    shut(k)
+    shut(k)
+    shut(k)
+}
+
 task gallery(k: Koma) -> void {
     pilot mut light = hold_bool(k, "light", false)
     if cued(k, "theme") { light = stir_bool(k, "light", not light) }
-    pilot groups = ["All components", "Inputs", "Data display", "Feedback", "Overlays", "Layout", "Navigation"]
+    pilot groups = ["All components", "Inputs", "Data display", "Feedback", "Overlays", "Layout", "Navigation", "Interactive", "Insights", "Forms", "Social", "Builder kit"]
     pilot mut group = hold_word(k, "group", groups[0])
     for each i in 0..groups.length() {
         if cued(k, "group" + word_from_int(i)) { group = stir_word(k, "group", groups[i]) }
@@ -128,6 +366,11 @@ task gallery(k: Koma) -> void {
     if light { attr(k, "data-theme", "light") }
     el(k, "header")
     cls(k, "mast")
+    el(k, "a")
+    cls(k, "home")
+    attr(k, "href", "https://freaklang.dev/")
+    ink(k, "← FREAK")
+    shut(k)
     el(k, "h1")
     icon(k, "brand")
     ink(k, "Shiori")
@@ -188,7 +431,21 @@ task gallery(k: Koma) -> void {
     el_ink(k, "h2", "Component gallery")
     el_ink(k, "p", "Live previews and copyable FREAK code.")
     shut(k)
-    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette"]
+    builder(k)
+    el(k, "details")
+    cls(k, "studio")
+    el_ink(k, "summary", "Customize previews")
+    el(k, "form")
+    radios(k, "accent", "Accent", ["Rose", "Mint", "Iris", "Gold"], 0)
+    radios(k, "shape", "Corners", ["Soft", "Square", "Pill"], 0)
+    radios(k, "scale", "Size", ["Small", "Medium", "Large"], 1)
+    el(k, "button")
+    attr(k, "type", "reset")
+    ink(k, "Reset")
+    shut(k)
+    shut(k)
+    shut(k)
+    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette", "Stepper", "Metric", "Palette", "Radio group", "Text area", "Meter", "Profile", "Shortcut", "Timeline", "Skeleton", "Quote", "Notice", "Checklist", "Time picker", "File picker", "Rating", "Task list", "Reaction", "Carousel", "Live range", "Flashcard", "Autocomplete", "Multi-select", "Feedback poll", "Disclosure tree", "Setup wizard", "Font controls", "Share menu", "Help center", "Playback settings", "Column chart", "Usage summary", "Price breakdown", "Metric comparison", "Resource monitor", "Leaderboard", "Service status", "Report card", "Version history", "Release checklist", "Plan comparison", "Tracking receipt", "Color legend", "Date range", "Appointment", "Address block", "Contact method", "Monthly budget", "Weekly planner", "Reminder", "Issue report", "Event RSVP", "Search filters", "Repository picker", "Export settings", "Notification rules", "Conversation", "Team roster", "Post preview", "Comment", "Presence", "Invite panel", "Profile editor", "Event card", "Discussion topics", "Image caption", "Team invite", "Message composer", "Reaction bar", "Ring gauge", "Ticket", "Split bar", "Seal", "Spoiler", "Terminal", "Big number", "Sticky note", "Route", "Segmented meter", "Unit input", "Status light"]
     pilot mut total = 0
     pilot visible: List<bool> = []
     for each i in 0..names.length() {
@@ -357,6 +614,394 @@ task gallery(k: Koma) -> void {
             "Command palette" -> {
                 commands(k, "actions", ["Toggle theme", "Toggle button style"], ["theme", "variant"])
                 sample = "commands(k, \"actions\", [\"Toggle theme\", \"Toggle button style\"], [\"theme\", \"variant\"])"
+            }
+            "Stepper" -> {
+                stepper(k, "quantity", 2, 1, 5)
+                sample = "stepper(k, \"quantity\", 2, 1, 5)"
+            }
+            "Metric" -> {
+                metric(k, "Downloads", "12,480", "+18%")
+                sample = "metric(k, \"Downloads\", \"12,480\", \"+18%\")"
+            }
+            "Palette" -> {
+                swatches(k, ["#ff9fbb", "#ffdfae", "#9ee1d3", "#c5b5ff"])
+                sample = "swatches(k, [\"#ff9fbb\", \"#ffdfae\", \"#9ee1d3\", \"#c5b5ff\"])"
+            }
+            "Radio group" -> {
+                radios(k, "plan", "Plan", ["Free", "Pro", "Team"], 1)
+                sample = "radios(k, \"plan\", \"Plan\", [\"Free\", \"Pro\", \"Team\"], 1)"
+            }
+            "Text area" -> {
+                memo(k, "Notes", "Write something…", 3)
+                sample = "memo(k, \"Notes\", \"Write something…\", 3)"
+            }
+            "Meter" -> {
+                meter_bar(k, "Storage", 37, 50)
+                sample = "meter_bar(k, \"Storage\", 37, 50)"
+            }
+            "Profile" -> {
+                profile(k, "YS", "Yuki Sato", "Design engineer")
+                sample = "profile(k, \"YS\", \"Yuki Sato\", \"Design engineer\")"
+            }
+            "Shortcut" -> {
+                shortcut(k, "Find", ["Ctrl", "K"])
+                sample = "shortcut(k, \"Find\", [\"Ctrl\", \"K\"])"
+            }
+            "Timeline" -> {
+                timeline(k, ["Design", "Build", "Ship"], 1)
+                sample = "timeline(k, [\"Design\", \"Build\", \"Ship\"], 1)"
+            }
+            "Skeleton" -> {
+                skeleton(k, "Loading profile", 3)
+                sample = "skeleton(k, \"Loading profile\", 3)"
+            }
+            "Quote" -> {
+                quotation(k, "Make the tools you wish you had.", "Shiori")
+                sample = "quotation(k, \"Make the tools you wish you had.\", \"Shiori\")"
+            }
+            "Notice" -> {
+                notice(k, "update", "Update available")
+                sample = "notice(k, \"update\", \"Update available\")"
+            }
+            "Checklist" -> {
+                checklist(k, ["Run tests", "Review changes", "Deploy"])
+                sample = "checklist(k, [\"Run tests\", \"Review changes\", \"Deploy\"])"
+            }
+            "Time picker" -> {
+                field(k, "Start time", "", "time")
+                sample = "field(k, \"Start time\", \"\", \"time\")"
+            }
+            "File picker" -> {
+                field(k, "Local file", "", "file")
+                sample = "field(k, \"Local file\", \"\", \"file\")"
+            }
+            "Rating" -> {
+                radios(k, "rating", "Rate out of five", ["1", "2", "3", "4", "5"], 3)
+                sample = "radios(k, \"rating\", \"Rate out of five\", [\"1\", \"2\", \"3\", \"4\", \"5\"], 3)"
+            }
+            "Task list" -> {
+                layout_start(k, false)
+                progress(k, "Milestone", 50)
+                separator(k)
+                checklist(k, ["Docs", "Tests"])
+                shut(k)
+                sample = "layout_start(k, false)\nprogress(k, \"Milestone\", 50)\nseparator(k)\nchecklist(k, [\"Docs\", \"Tests\"])\nshut(k)"
+            }
+            "Reaction" -> {
+                reaction(k, "love", "♥ Like", 42)
+                sample = "reaction(k, \"love\", \"♥ Like\", 42)"
+            }
+            "Carousel" -> {
+                carousel(k, "tour", ["01 · Choose a component", "02 · Customize it", "03 · Copy the code"])
+                sample = "carousel(k, \"tour\", [\"01 · Choose a component\", \"02 · Customize it\", \"03 · Copy the code\"])"
+            }
+            "Live range" -> {
+                live_meter(k, "opacity", "Opacity", 75)
+                sample = "live_meter(k, \"opacity\", \"Opacity\", 75)"
+            }
+            "Flashcard" -> {
+                reveal(k, "quiz", "What renders Kumiki?", "Kamishibai")
+                sample = "reveal(k, \"quiz\", \"What renders Kumiki?\", \"Kamishibai\")"
+            }
+            "Autocomplete" -> {
+                suggest(k, "cities", "Destination", ["Kyoto", "Kobe", "Osaka", "Tokyo"])
+                sample = "suggest(k, \"cities\", \"Destination\", [\"Kyoto\", \"Kobe\", \"Osaka\", \"Tokyo\"])"
+            }
+            "Multi-select" -> {
+                multi_select(k, "Platforms", ["Linux", "Windows", "macOS", "Android"])
+                sample = "multi_select(k, \"Platforms\", [\"Linux\", \"Windows\", \"macOS\", \"Android\"])"
+            }
+            "Feedback poll" -> {
+                radios(k, "poll", "How was your visit?", ["Great", "Okay", "Rough"], 0)
+                toast(k, "thanks", "Preview reply", "Thanks for your feedback!")
+                sample = "radios(k, \"poll\", \"How was your visit?\", [\"Great\", \"Okay\", \"Rough\"], 0)\ntoast(k, \"thanks\", \"Preview reply\", \"Thanks for your feedback!\")"
+            }
+            "Disclosure tree" -> {
+                layout_start(k, false)
+                disclosure(k, "src/", "main.fk · kumiki.fk")
+                disclosure(k, "tests/", "smoke.py · gallery.cjs")
+                shut(k)
+                sample = "layout_start(k, false)\ndisclosure(k, \"src/\", \"main.fk · kumiki.fk\")\ndisclosure(k, \"tests/\", \"smoke.py · gallery.cjs\")\nshut(k)"
+            }
+            "Setup wizard" -> {
+                tabs(k, "wizard", ["1. Install", "2. Build", "3. Run"], ["Install FREAK", "freak build --c", "./src/main"])
+                sample = "tabs(k, \"wizard\", [\"1. Install\", \"2. Build\", \"3. Run\"], [\"Install FREAK\", \"freak build --c\", \"./src/main\"])"
+            }
+            "Font controls" -> {
+                choice(k, "Typeface", ["Sans", "Serif", "Mono"])
+                tick_box(k, "Italic", false, false)
+                tick_box(k, "Bold", false, true)
+                sample = "choice(k, \"Typeface\", [\"Sans\", \"Serif\", \"Mono\"])\ntick_box(k, \"Italic\", false, false)\ntick_box(k, \"Bold\", false, true)"
+            }
+            "Share menu" -> {
+                dropdown(k, "Open resource", ["Kumiki source", "Irodori styles"], ["/source/kumiki.fk", "/irodori.css"])
+                sample = "dropdown(k, \"Open resource\", [\"Kumiki source\", \"Irodori styles\"], [\"/source/kumiki.fk\", \"/irodori.css\"])"
+            }
+            "Help center" -> {
+                layout_start(k, false)
+                disclosure(k, "How do I copy code?", "Open the code icon and select the snippet.")
+                link_to(k, "Read the source", "/source/kumiki.fk")
+                shut(k)
+                sample = "layout_start(k, false)\ndisclosure(k, \"How do I copy code?\", \"Open the code icon and select the snippet.\")\nlink_to(k, \"Read the source\", \"/source/kumiki.fk\")\nshut(k)"
+            }
+            "Playback settings" -> {
+                live_meter(k, "sound", "Sound level", 60)
+                radios(k, "speed", "Speed", ["0.5×", "1×", "2×"], 1)
+                sample = "live_meter(k, \"sound\", \"Sound level\", 60)\nradios(k, \"speed\", \"Speed\", [\"0.5×\", \"1×\", \"2×\"], 1)"
+            }
+            "Column chart" -> {
+                columns(k, "Activity · last 7 days", [24, 58, 38, 90, 62, 75, 96])
+                sample = "columns(k, \"Activity · last 7 days\", [24, 58, 38, 90, 62, 75, 96])"
+            }
+            "Usage summary" -> {
+                key_value(k, "Build minutes", "78 / 100")
+                progress(k, "Monthly quota", 78)
+                sample = "key_value(k, \"Build minutes\", \"78 / 100\")\nprogress(k, \"Monthly quota\", 78)"
+            }
+            "Price breakdown" -> {
+                key_value(k, "Subtotal", "$24")
+                key_value(k, "Tax", "$2")
+                separator(k)
+                key_value(k, "Total", "$26")
+                sample = "key_value(k, \"Subtotal\", \"$24\")\nkey_value(k, \"Tax\", \"$2\")\nseparator(k)\nkey_value(k, \"Total\", \"$26\")"
+            }
+            "Metric comparison" -> {
+                layout_start(k, true)
+                metric(k, "Visits", "2,310", "+9%")
+                metric(k, "Signups", "124", "+4%")
+                shut(k)
+                sample = "layout_start(k, true)\nmetric(k, \"Visits\", \"2,310\", \"+9%\")\nmetric(k, \"Signups\", \"124\", \"+4%\")\nshut(k)"
+            }
+            "Resource monitor" -> {
+                meter_bar(k, "CPU", 26, 100)
+                meter_bar(k, "RAM · GB", 9, 16)
+                sample = "meter_bar(k, \"CPU\", 26, 100)\nmeter_bar(k, \"RAM · GB\", 9, 16)"
+            }
+            "Leaderboard" -> {
+                pair_table(k, "Player", "Score", ["1  Rei", "2  Yuki", "3  Hana"], ["980", "845", "720"])
+                sample = "pair_table(k, \"Player\", \"Score\", [\"1  Rei\", \"2  Yuki\", \"3  Hana\"], [\"980\", \"845\", \"720\"])"
+            }
+            "Service status" -> {
+                badge(k, "Operational", "green")
+                key_value(k, "Region", "Tokyo")
+                key_value(k, "Latency", "24 ms")
+                sample = "badge(k, \"Operational\", \"green\")\nkey_value(k, \"Region\", \"Tokyo\")\nkey_value(k, \"Latency\", \"24 ms\")"
+            }
+            "Report card" -> {
+                metric(k, "Performance", "94 / 100", "+6 points")
+                columns(k, "Last five runs", [62, 81, 76, 88, 94])
+                sample = "metric(k, \"Performance\", \"94 / 100\", \"+6 points\")\ncolumns(k, \"Last five runs\", [62, 81, 76, 88, 94])"
+            }
+            "Version history" -> {
+                feed_item(k, "v1.2", "Today", "New palettes")
+                feed_item(k, "v1.1", "Yesterday", "Dark theme")
+                sample = "feed_item(k, \"v1.2\", \"Today\", \"New palettes\")\nfeed_item(k, \"v1.1\", \"Yesterday\", \"Dark theme\")"
+            }
+            "Release checklist" -> {
+                timeline(k, ["Build complete", "Testing", "Publish"], 1)
+                progress(k, "Release", 55)
+                sample = "timeline(k, [\"Build complete\", \"Testing\", \"Publish\"], 1)\nprogress(k, \"Release\", 55)"
+            }
+            "Plan comparison" -> {
+                pair_table(k, "Feature", "Free / Pro", ["Projects", "Storage"], ["3 / 50", "1 GB / 20 GB"])
+                sample = "pair_table(k, \"Feature\", \"Free / Pro\", [\"Projects\", \"Storage\"], [\"3 / 50\", \"1 GB / 20 GB\"])"
+            }
+            "Tracking receipt" -> {
+                code_block(k, "FK-904-115")
+                key_value(k, "Carrier", "Air")
+                badge(k, "In transit", "pink")
+                sample = "code_block(k, \"FK-904-115\")\nkey_value(k, \"Carrier\", \"Air\")\nbadge(k, \"In transit\", \"pink\")"
+            }
+            "Color legend" -> {
+                badge(k, "Passed · 18", "green")
+                badge(k, "Failed · 2", "pink")
+                badge(k, "Skipped · 1", "gray")
+                sample = "badge(k, \"Passed · 18\", \"green\")\nbadge(k, \"Failed · 2\", \"pink\")\nbadge(k, \"Skipped · 1\", \"gray\")"
+            }
+            "Date range" -> {
+                field(k, "Arrival", "", "date")
+                field(k, "Departure", "", "date")
+                sample = "field(k, \"Arrival\", \"\", \"date\")\nfield(k, \"Departure\", \"\", \"date\")"
+            }
+            "Appointment" -> {
+                field(k, "Appointment", "", "datetime-local")
+                choice(k, "Length", ["15 min", "30 min", "1 hour"])
+                sample = "field(k, \"Appointment\", \"\", \"datetime-local\")\nchoice(k, \"Length\", [\"15 min\", \"30 min\", \"1 hour\"])"
+            }
+            "Address block" -> {
+                field(k, "Street", "12 Pine Street", "text")
+                field(k, "Postal code", "10001", "text")
+                sample = "field(k, \"Street\", \"12 Pine Street\", \"text\")\nfield(k, \"Postal code\", \"10001\", \"text\")"
+            }
+            "Contact method" -> {
+                radios(k, "method", "Contact by", ["Email", "SMS"], 0)
+                tick_box(k, "Weekdays only", true, true)
+                sample = "radios(k, \"method\", \"Contact by\", [\"Email\", \"SMS\"], 0)\ntick_box(k, \"Weekdays only\", true, true)"
+            }
+            "Monthly budget" -> {
+                field(k, "Budget", "250", "number")
+                choice(k, "Currency", ["USD", "EUR", "JPY"])
+                sample = "field(k, \"Budget\", \"250\", \"number\")\nchoice(k, \"Currency\", [\"USD\", \"EUR\", \"JPY\"])"
+            }
+            "Weekly planner" -> {
+                field(k, "Week", "", "week")
+                memo(k, "Goals", "Plan the week", 2)
+                sample = "field(k, \"Week\", \"\", \"week\")\nmemo(k, \"Goals\", \"Plan the week\", 2)"
+            }
+            "Reminder" -> {
+                field(k, "Remind at", "", "time")
+                tick_box(k, "Repeat daily", true, false)
+                sample = "field(k, \"Remind at\", \"\", \"time\")\ntick_box(k, \"Repeat daily\", true, false)"
+            }
+            "Issue report" -> {
+                choice(k, "Severity", ["Minor", "Major", "Critical"])
+                memo(k, "Reproduction", "Steps to reproduce", 2)
+                sample = "choice(k, \"Severity\", [\"Minor\", \"Major\", \"Critical\"])\nmemo(k, \"Reproduction\", \"Steps to reproduce\", 2)"
+            }
+            "Event RSVP" -> {
+                radios(k, "attend", "Attending?", ["Yes", "No", "Maybe"], 2)
+                tick_box(k, "Bring a guest", false, false)
+                sample = "radios(k, \"attend\", \"Attending?\", [\"Yes\", \"No\", \"Maybe\"], 2)\ntick_box(k, \"Bring a guest\", false, false)"
+            }
+            "Search filters" -> {
+                field(k, "Keywords", "Find packages", "search")
+                tick_box(k, "Verified only", true, true)
+                sample = "field(k, \"Keywords\", \"Find packages\", \"search\")\ntick_box(k, \"Verified only\", true, true)"
+            }
+            "Repository picker" -> {
+                suggest(k, "repos", "Repository", ["Shiori", "Kamishibai", "Akuma"])
+                choice(k, "Branch", ["main", "develop"])
+                sample = "suggest(k, \"repos\", \"Repository\", [\"Shiori\", \"Kamishibai\", \"Akuma\"])\nchoice(k, \"Branch\", [\"main\", \"develop\"])"
+            }
+            "Export settings" -> {
+                choice(k, "Format", ["SVG", "PNG", "WebP"])
+                tick_box(k, "Transparent", true, true)
+                sample = "choice(k, \"Format\", [\"SVG\", \"PNG\", \"WebP\"])\ntick_box(k, \"Transparent\", true, true)"
+            }
+            "Notification rules" -> {
+                layout_start(k, false)
+                tick_box(k, "Mentions", true, true)
+                tick_box(k, "Replies", true, true)
+                tick_box(k, "Digest", true, false)
+                shut(k)
+                sample = "layout_start(k, false)\ntick_box(k, \"Mentions\", true, true)\ntick_box(k, \"Replies\", true, true)\ntick_box(k, \"Digest\", true, false)\nshut(k)"
+            }
+            "Conversation" -> {
+                chat_line(k, "Rei", "Ready to ship?", false)
+                chat_line(k, "You", "Tests passed!", true)
+                sample = "chat_line(k, \"Rei\", \"Ready to ship?\", false)\nchat_line(k, \"You\", \"Tests passed!\", true)"
+            }
+            "Team roster" -> {
+                profile(k, "AK", "Akira", "Owner")
+                separator(k)
+                profile(k, "MK", "Miko", "Editor")
+                sample = "profile(k, \"AK\", \"Akira\", \"Owner\")\nseparator(k)\nprofile(k, \"MK\", \"Miko\", \"Editor\")"
+            }
+            "Post preview" -> {
+                poster(k, "/dusk.png", "Temple at sunset", "Evening in Kyoto")
+                reaction(k, "post", "♥", 81)
+                sample = "poster(k, \"/dusk.png\", \"Temple at sunset\", \"Evening in Kyoto\")\nreaction(k, \"post\", \"♥\", 81)"
+            }
+            "Comment" -> {
+                feed_item(k, "Yuki", "2 min ago", "Love the mint palette!")
+                reaction(k, "helpful", "Helpful", 5)
+                sample = "feed_item(k, \"Yuki\", \"2 min ago\", \"Love the mint palette!\")\nreaction(k, \"helpful\", \"Helpful\", 5)"
+            }
+            "Presence" -> {
+                avatar(k, "RY", "Ryan")
+                badge(k, "Online", "green")
+                el_ink(k, "small", "In the studio")
+                sample = "avatar(k, \"RY\", \"Ryan\")\nbadge(k, \"Online\", \"green\")\nel_ink(k, \"small\", \"In the studio\")"
+            }
+            "Invite panel" -> {
+                field(k, "Invite by email", "team@example.com", "email")
+                choice(k, "Role", ["Viewer", "Editor"])
+                sample = "field(k, \"Invite by email\", \"team@example.com\", \"email\")\nchoice(k, \"Role\", [\"Viewer\", \"Editor\"])"
+            }
+            "Profile editor" -> {
+                avatar(k, "FK", "Profile")
+                field(k, "Nickname", "Freak", "text")
+                memo(k, "Bio", "About you", 2)
+                sample = "avatar(k, \"FK\", \"Profile\")\nfield(k, \"Nickname\", \"Freak\", \"text\")\nmemo(k, \"Bio\", \"About you\", 2)"
+            }
+            "Event card" -> {
+                feed_item(k, "Design night", "Friday", "18:00 · Studio A")
+                tick_box(k, "Interested", false, false)
+                sample = "feed_item(k, \"Design night\", \"Friday\", \"18:00 · Studio A\")\ntick_box(k, \"Interested\", false, false)"
+            }
+            "Discussion topics" -> {
+                navigation(k, "Topics", true, ["Library", "Color tokens"], ["#top", "#tokens"])
+                badge(k, "2 topics", "gray")
+                sample = "navigation(k, \"Topics\", true, [\"Library\", \"Color tokens\"], [\"#top\", \"#tokens\"])\nbadge(k, \"2 topics\", \"gray\")"
+            }
+            "Image caption" -> {
+                poster(k, "/dusk.png", "Pixel art sunset", "Dusk · 360 × 96")
+                memo(k, "Caption", "Describe the scene", 2)
+                sample = "poster(k, \"/dusk.png\", \"Pixel art sunset\", \"Dusk · 360 × 96\")\nmemo(k, \"Caption\", \"Describe the scene\", 2)"
+            }
+            "Team invite" -> {
+                profile(k, "SH", "Shiori team", "3 members")
+                notice(k, "invite", "Invitation pending")
+                sample = "profile(k, \"SH\", \"Shiori team\", \"3 members\")\nnotice(k, \"invite\", \"Invitation pending\")"
+            }
+            "Message composer" -> {
+                memo(k, "Message", "Type a reply", 2)
+                tick_box(k, "Notify thread", false, true)
+                sample = "memo(k, \"Message\", \"Type a reply\", 2)\ntick_box(k, \"Notify thread\", false, true)"
+            }
+            "Reaction bar" -> {
+                reaction(k, "star", "★", 16)
+                reaction(k, "heart", "♥", 8)
+                reaction(k, "plus", "+1", 4)
+                sample = "reaction(k, \"star\", \"★\", 16)\nreaction(k, \"heart\", \"♥\", 8)\nreaction(k, \"plus\", \"+1\", 4)"
+            }
+            "Ring gauge" -> {
+                ring_gauge(k, "Build", 78)
+                sample = "ring_gauge(k, \"Build\", 78)"
+            }
+            "Ticket" -> {
+                ticket_stub(k, "Kyoto", "B12")
+                sample = "ticket_stub(k, \"Kyoto\", \"B12\")"
+            }
+            "Split bar" -> {
+                split_bar(k, "Web", "App", 61)
+                sample = "split_bar(k, \"Web\", \"App\", 61)"
+            }
+            "Seal" -> {
+                stamp(k, "Verified", "Shiori")
+                sample = "stamp(k, \"Verified\", \"Shiori\")"
+            }
+            "Spoiler" -> {
+                toggled_text(k, "Show ending", "The tests passed.")
+                sample = "toggled_text(k, \"Show ending\", \"The tests passed.\")"
+            }
+            "Terminal" -> {
+                terminal_line(k, "$", "freak build")
+                sample = "terminal_line(k, \"$\", \"freak build\")"
+            }
+            "Big number" -> {
+                marquee_stat(k, "Contributors", "420")
+                sample = "marquee_stat(k, \"Contributors\", \"420\")"
+            }
+            "Sticky note" -> {
+                sticky_note(k, "Remember", "Ship before Friday")
+                sample = "sticky_note(k, \"Remember\", \"Ship before Friday\")"
+            }
+            "Route" -> {
+                route_map(k, "Tokyo", "Osaka")
+                sample = "route_map(k, \"Tokyo\", \"Osaka\")"
+            }
+            "Segmented meter" -> {
+                rank_bar(k, "Battery", 85)
+                sample = "rank_bar(k, \"Battery\", 85)"
+            }
+            "Unit input" -> {
+                label_input(k, "Width", "px")
+                sample = "label_input(k, \"Width\", \"px\")"
+            }
+            "Status light" -> {
+                status_light(k, "Online", "12 ms")
+                sample = "status_light(k, \"Online\", \"12 ms\")"
             }
             _ -> {}
         }
