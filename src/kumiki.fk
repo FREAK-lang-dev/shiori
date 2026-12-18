@@ -466,3 +466,249 @@ task swatches(k: Koma, colors: List<word>) -> void {
         shut(k)
     }
 }
+
+-- Values use a fixed 0..100 scale. Each bar exposes its numeric value.
+task columns(k: Koma, label: word, values: List<int>) -> void {
+    el(k, "figure")
+    cls(k, "km-columns")
+    el_ink(k, "figcaption", label)
+    for each i in 0..values.length() {
+        el(k, "progress")
+        attr(k, "max", "100")
+        attr(k, "value", word_from_int(values[i]))
+        attr(k, "aria-label", label + " " + word_from_int(i + 1))
+        shut(k)
+    }
+    shut(k)
+}
+
+task reaction(k: Koma, id: word, label: word, initial: int) -> void {
+    pilot mut active = hold_int(k, id, 0)
+    if cued(k, id) { active = stir_int(k, id, 1 - active) }
+    el(k, "button")
+    cls(k, "km-reaction")
+    attr(k, "type", "button")
+    if active == 1 { attr(k, "aria-pressed", "true") }
+    else { attr(k, "aria-pressed", "false") }
+    cue(k, "click", id)
+    ink(k, label + " " + word_from_int(initial + active))
+    shut(k)
+}
+
+task carousel(k: Koma, id: word, slides: List<word>) -> void {
+    if slides.length() == 0 { give back }
+    pilot mut index = hold_int(k, id, 0)
+    if cued(k, id) { index = stir_int(k, id, (index + 1) % slides.length()) }
+    el(k, "output")
+    cls(k, "km-slide")
+    ink(k, slides[index])
+    shut(k)
+    button(k, "Next slide", id, true, false)
+}
+
+task live_meter(k: Koma, id: word, label: word, initial: int) -> void {
+    pilot value = hold_word(k, id, word_from_int(initial))
+    el(k, "label")
+    cls(k, "km-field")
+    ink(k, label)
+    el(k, "input")
+    attr(k, "type", "range")
+    bind(k, id)
+    shut(k)
+    shut(k)
+    el_ink(k, "output", value + "%")
+}
+
+
+task suggest(k: Koma, id: word, label: word, options: List<word>) -> void {
+    el(k, "label")
+    cls(k, "km-field")
+    ink(k, label)
+    el(k, "input")
+    attr(k, "type", "text")
+    attr(k, "list", id)
+    shut(k)
+    shut(k)
+    el(k, "datalist")
+    attr(k, "id", id)
+    for each i in 0..options.length() {
+        el(k, "option")
+        attr(k, "value", options[i])
+        shut(k)
+    }
+    shut(k)
+}
+
+task multi_select(k: Koma, label: word, options: List<word>) -> void {
+    el(k, "label")
+    cls(k, "km-field km-multi")
+    ink(k, label)
+    el(k, "select")
+    attr(k, "multiple", "multiple")
+    attr(k, "size", "3")
+    for each i in 0..options.length() { el_ink(k, "option", options[i]) }
+    shut(k)
+    shut(k)
+}
+
+task chat_line(k: Koma, speaker: word, message: word, mine: bool) -> void {
+    el(k, "div")
+    cls(k, "km-bubble")
+    if mine { attr(k, "data-mine", "true") }
+    el_ink(k, "small", speaker)
+    el_ink(k, "p", message)
+    shut(k)
+}
+
+task poster(k: Koma, url: word, description: word, caption: word) -> void {
+    el(k, "figure")
+    cls(k, "km-poster")
+    el(k, "img")
+    attr(k, "src", url)
+    attr(k, "alt", description)
+    shut(k)
+    el_ink(k, "figcaption", caption)
+    shut(k)
+}
+
+task reveal(k: Koma, id: word, question: word, answer: word) -> void {
+    pilot mut side = hold_int(k, id, 0)
+    if cued(k, id) { side = stir_int(k, id, 1 - side) }
+    pilot mut text = question
+    pilot mut label = "Reveal"
+    if side == 1 {
+        text = answer
+        label = "Flip back"
+    }
+    el_ink(k, "output", text)
+    button(k, label, id, true, false)
+}
+
+task feed_item(k: Koma, title: word, stamp: word, body: word) -> void {
+    el(k, "article")
+    cls(k, "km-feed")
+    el_ink(k, "strong", title)
+    el_ink(k, "small", stamp)
+    el_ink(k, "p", body)
+    shut(k)
+}
+
+task key_value(k: Koma, label: word, value: word) -> void {
+    el(k, "dl")
+    cls(k, "km-pair")
+    el_ink(k, "dt", label)
+    el_ink(k, "dd", value)
+    shut(k)
+}
+
+-- Scope a palette and silhouette to one component. Close with shut(k).
+task frame_start(k: Koma, palette: word, corners: word) -> void {
+    el(k, "div")
+    cls(k, "km-frame")
+    attr(k, "data-palette", palette)
+    attr(k, "data-corners", corners)
+}
+
+task ring_gauge(k: Koma, label: word, value: int) -> void {
+    el(k, "figure")
+    cls(k, "km-ring")
+    attr(k, "style", "--fill:" + word_from_int(value) + "%")
+    el_ink(k, "strong", word_from_int(value) + "%")
+    el_ink(k, "figcaption", label)
+    shut(k)
+}
+
+task split_bar(k: Koma, left: word, right: word, percent: int) -> void {
+    el(k, "div")
+    cls(k, "km-split")
+    attr(k, "style", "--fill:" + word_from_int(percent) + "%")
+    el_ink(k, "span", left + " " + word_from_int(percent) + "%")
+    el_ink(k, "span", right + " " + word_from_int(100 - percent) + "%")
+    shut(k)
+}
+
+task ticket_stub(k: Koma, title: word, seat: word) -> void {
+    el(k, "article")
+    cls(k, "km-ticket")
+    el_ink(k, "strong", title)
+    el_ink(k, "span", seat)
+    shut(k)
+}
+
+task stamp(k: Koma, title: word, subtitle: word) -> void {
+    el(k, "div")
+    cls(k, "km-stamp")
+    el_ink(k, "strong", title)
+    el_ink(k, "small", subtitle)
+    shut(k)
+}
+
+task toggled_text(k: Koma, title: word, body: word) -> void {
+    el(k, "details")
+    cls(k, "km-spoiler")
+    el_ink(k, "summary", title)
+    el_ink(k, "p", body)
+    shut(k)
+}
+
+task terminal_line(k: Koma, prompt: word, command: word) -> void {
+    el(k, "div")
+    cls(k, "km-terminal")
+    el_ink(k, "strong", prompt)
+    el_ink(k, "code", command)
+    shut(k)
+}
+
+task marquee_stat(k: Koma, label: word, value: word) -> void {
+    el(k, "div")
+    cls(k, "km-big")
+    el_ink(k, "strong", value)
+    el_ink(k, "small", label)
+    shut(k)
+}
+
+task sticky_note(k: Koma, title: word, body: word) -> void {
+    el(k, "aside")
+    cls(k, "km-note")
+    el_ink(k, "strong", title)
+    el_ink(k, "p", body)
+    shut(k)
+}
+
+task route_map(k: Koma, origin: word, destination: word) -> void {
+    el(k, "div")
+    cls(k, "km-route")
+    el_ink(k, "span", origin)
+    el_ink(k, "span", "→")
+    el_ink(k, "span", destination)
+    shut(k)
+}
+
+task rank_bar(k: Koma, label: word, value: int) -> void {
+    el(k, "div")
+    cls(k, "km-rank")
+    el_ink(k, "strong", label + " · " + word_from_int(value) + "%")
+    el(k, "div")
+    attr(k, "style", "--fill:" + word_from_int(value) + "%")
+    shut(k)
+    shut(k)
+}
+
+task label_input(k: Koma, label: word, unit: word) -> void {
+    el(k, "label")
+    cls(k, "km-unit")
+    ink(k, label)
+    el(k, "input")
+    attr(k, "type", "number")
+    shut(k)
+    el_ink(k, "span", unit)
+    shut(k)
+}
+
+task status_light(k: Koma, label: word, detail: word) -> void {
+    el(k, "div")
+    cls(k, "km-signal")
+    el_ink(k, "strong", label)
+    el_ink(k, "small", detail)
+    shut(k)
+}
