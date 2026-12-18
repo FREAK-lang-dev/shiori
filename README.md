@@ -1,6 +1,8 @@
 # Shiori Component Gallery
 
-A local FREAK workbench with 100 examples across ten categories. Search by component name, choose a category, and use the code icon on any preview to see its FREAK call. **Kumiki source** opens the complete component module.
+A local FREAK workbench with 112 examples across eleven categories. Search by component name, choose a category, and use the code icon on any preview to see its FREAK call. **Kumiki source** opens the complete component module.
+
+Open **Visual builder** to edit one of 18 components. Choose a palette and corners, then change the label, detail or percentage. The preview and FREAK snippet update over the WebSocket. Select the snippet and copy it into a Kamishibai rendering task with a Koma named k, the matching Kumiki imports (including frame_start), shut from Kamishibai and irodori.css. The builder emits calls only and never executes submitted text.
 
 Use **Customize previews** to mix four accents, three corner styles and three sizes. Reset restores the default styling without clearing form fields. These settings are local to the tab and do not rewrite the FREAK usage snippets.
 
@@ -31,11 +33,12 @@ The vendored sources are Kamishibai 0.3.0, Akuma 0.10.0 and Hyakki 0.1.0, with t
 
 ## Checks
 
-With the server running, use Python with websockets 16 and Node with Playwright available. Both tests accept a loopback base URL as the first argument.
+With FREAK on PATH and the server running, use Python with websockets 16 and Node with Playwright available. All three tests accept a loopback base URL as the first argument.
 
 ```sh
 python3 tests/smoke.py
 CHROMIUM=/usr/bin/chromium node tests/gallery.cjs
+CHROMIUM=/usr/bin/chromium node tests/builder.cjs
 ```
 
 Leave CHROMIUM unset to use Playwright's own Chromium. The protocol test covers initial HTML, exact CSS and source bytes, health, 404, WebSocket events and tab isolation. The browser test covers filters, retained field values, snippets, native overlays, pagination, keyboard interaction, commands and viewport widths. These checks do not constitute a full accessibility or cross-browser audit.

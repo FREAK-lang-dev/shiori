@@ -234,3 +234,51 @@ footer h2 { margin:0 auto 0 0 }
 .km-feed small,.km-pair dd { margin-left:auto }
 .km-pair dt { color:var(--muted) }
 .km-pair dd { font-variant-numeric:tabular-nums }
+
+/* Visual builder */
+.g11 { --y:-5em }
+.builder { background:var(--surface); margin-top:20px; border:1px solid var(--border); border-radius:14px }
+.builder summary { padding:16px 20px; font-weight:650; color:var(--accent) }
+.builder summary::after { content:" </> "; float:right; font-family:monospace }
+.workshop { display:grid; grid-template-columns:minmax(210px,30%) minmax(0,1fr); border-top:1px solid var(--border) }
+.inspector,.canvas { padding:20px; min-width:0; display:grid; align-content:start; gap:14px }
+.inspector { border-right:1px solid var(--border) }
+.inspector .km-field { width:100%; gap:5px }
+.canvas { grid-template-columns:minmax(0,1fr); color:var(--muted) }
+.canvas pre { white-space:pre-wrap; overflow-wrap:anywhere; user-select:all; line-height:1.75 }
+.canvas .km-frame { min-height:210px; padding:24px; border-radius:12px; border:1px solid var(--border); background:radial-gradient(var(--border) 1px, transparent 1px) center/16px 16px,var(--bg) }
+.km-frame { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:12px; color:var(--text); overflow-wrap:anywhere; --corner:12px; --accent:#ff9fbb }
+.km-frame[data-palette=Mint] { --accent:#87e8cb }
+.km-frame[data-palette=Iris] { --accent:#c6afff }
+.km-frame[data-palette=Gold] { --accent:#ffd17d }
+[data-theme=light] .km-frame[data-palette=Rose] { --accent:#a12351 }
+[data-theme=light] .km-frame[data-palette=Mint] { --accent:#086350 }
+[data-theme=light] .km-frame[data-palette=Iris] { --accent:#6333b0 }
+[data-theme=light] .km-frame[data-palette=Gold] { --accent:#825004 }
+.km-frame[data-corners=Sharp] { --corner:0 }
+.km-frame[data-corners=Round] { --corner:30px }
+.km-frame > * { min-width:0; max-width:min(100%,360px); --wash:color-mix(in srgb,var(--accent) 15%,var(--surface)) }
+.km-frame :is(.km-card,.km-details,.km-pair,.km-tip) { color:var(--accent); background:var(--surface); border-radius:var(--corner); padding:16px }
+.km-ring { margin:0; display:grid; justify-items:center; gap:10px; text-align:center }
+.km-ring strong { width:112px; height:112px; display:grid; place-items:center; border-radius:50%; font-size:23px; background:radial-gradient(closest-side,var(--surface) 80%,transparent 82%),conic-gradient(var(--accent) var(--fill),var(--border) 0) }
+.km-split,.km-rank { width:100% }
+.km-split { display:flex; flex-wrap:wrap; justify-content:space-between; gap:10px }
+.km-split::after,.km-rank div { content:""; display:block; width:100%; height:14px; background:linear-gradient(to right,var(--accent) var(--fill),var(--border) 0); border-radius:var(--corner,8px) }
+.km-rank div { margin-top:10px; mask:repeating-linear-gradient(90deg,black 0 8%,transparent 8% 10%) }
+.km-ticket,.km-terminal,.km-note,.km-spoiler,.km-unit,.km-signal { padding:16px; background:var(--wash); border-radius:var(--corner,12px); color:var(--accent); max-width:100% }
+.km-ticket,.km-terminal { display:flex; align-items:center; gap:14px }
+.km-ticket span { border-left:2px dashed currentColor; padding:12px 0 12px 14px }
+.km-stamp { display:grid; padding:12px 20px; text-align:center; text-transform:uppercase; letter-spacing:2px; color:var(--accent); transform:rotate(-5deg); border:4px double currentColor; border-radius:var(--corner,9px) }
+.km-big,.km-signal { display:grid; text-align:center }
+.km-big strong { font-size:2.5em; letter-spacing:-.05em; color:var(--accent) }
+.km-note { border-top:4px solid var(--accent) }
+.km-note p,.km-spoiler p { color:var(--text); margin-top:6px }
+.km-route { display:flex; align-items:center; gap:12px; font-weight:600 }
+.km-route span:nth-child(2) { color:var(--accent); font-size:24px }
+.km-unit { display:grid; gap:6px; grid-template-columns:minmax(0,1fr) auto }
+.km-unit input { grid-column:1; min-width:0; width:100%; border:0; padding:6px; background:var(--surface); color:var(--text) }
+.km-signal strong::before { content:"●"; margin-right:8px }
+@media(max-width:740px) {
+  .workshop { grid-template-columns:minmax(0,1fr) }
+  .inspector { border-right:0; border-bottom:1px solid var(--border) }
+}

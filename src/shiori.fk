@@ -1,6 +1,6 @@
 use akuma::{Akuma, Offering, summon, rite_get, ritual_name, reply_file, reply_text}
 use kamishibai::{Koma, kamishibai_bind, kamishibai_answer, kamishibai_rite, kamishibai_title, kamishibai_head, scene, act, acting, el, cls, attr, shut, el_ink, ink, hold_int, hold_bool, cued, stir_int, stir_bool, hold_word, stir_word, cue, bind}
-use self::kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches, columns, reaction, carousel, live_meter, reveal, suggest, multi_select, chat_line, poster, feed_item, key_value}
+use self::kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches, columns, reaction, carousel, live_meter, reveal, suggest, multi_select, chat_line, poster, feed_item, key_value, frame_start, ring_gauge, ticket_stub, split_bar, stamp, toggled_text, terminal_line, marquee_stat, sticky_note, route_map, rank_bar, label_input, status_light}
 
 task build_app() -> Akuma {
     pilot app = summon()
@@ -80,6 +80,18 @@ task icon(k: Koma, name: word) -> void {
 
 task category(name: word) -> word {
     when name {
+        "Status light" -> { give back "Builder kit" }
+        "Unit input" -> { give back "Builder kit" }
+        "Segmented meter" -> { give back "Builder kit" }
+        "Route" -> { give back "Builder kit" }
+        "Sticky note" -> { give back "Builder kit" }
+        "Big number" -> { give back "Builder kit" }
+        "Terminal" -> { give back "Builder kit" }
+        "Spoiler" -> { give back "Builder kit" }
+        "Seal" -> { give back "Builder kit" }
+        "Split bar" -> { give back "Builder kit" }
+        "Ticket" -> { give back "Builder kit" }
+        "Ring gauge" -> { give back "Builder kit" }
         "Reaction" -> { give back "Interactive" }
         "Carousel" -> { give back "Interactive" }
         "Live range" -> { give back "Interactive" }
@@ -184,10 +196,165 @@ task category(name: word) -> word {
     }
 }
 
+-- Quote text as a FREAK word literal, including interpolation delimiters.
+task literal_text(value: word) -> word {
+    pilot escaped = value.replace("\\", "\\\\").replace("\"", "\\\"")
+    give back "\"" + escaped.replace("\{", "\\\{").replace("\}", "\\\}").replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t") + "\""
+}
+
+task picker(k: Koma, id: word, title: word, choices: List<word>) -> word {
+    pilot chosen = hold_word(k, id, choices[0])
+    el(k, "label")
+    cls(k, "km-field")
+    ink(k, title)
+    el(k, "select")
+    bind(k, id)
+    pilot mut valid = choices[0]
+    for each i in 0..choices.length() {
+        el_ink(k, "option", choices[i])
+        if choices[i] == chosen { valid = chosen }
+    }
+    shut(k)
+    shut(k)
+    give back valid
+}
+
+task edit_text(k: Koma, id: word, title: word, initial: word, hide: bool) -> word {
+    pilot value = hold_word(k, id, initial)
+    el(k, "label")
+    cls(k, "km-field")
+    if hide { attr(k, "hidden", "hidden") }
+    ink(k, title)
+    el(k, "input")
+    attr(k, "type", "text")
+    attr(k, "maxlength", "80")
+    bind(k, id)
+    shut(k)
+    shut(k)
+    give back value
+}
+
+task builder(k: Koma) -> void {
+    el(k, "details")
+    cls(k, "builder")
+    el_ink(k, "summary", "Visual builder")
+    el(k, "div")
+    cls(k, "workshop")
+    el(k, "div")
+    cls(k, "inspector")
+    pilot kind = picker(k, "build-kind", "Component", ["Ring gauge", "Ticket", "Split bar", "Seal", "Spoiler", "Terminal", "Big number", "Sticky note", "Route", "Segmented meter", "Unit input", "Status light", "Card", "Quote", "Accordion", "Progress", "Tooltip", "Key value"])
+    pilot palette = picker(k, "build-tone", "Palette", ["Rose", "Mint", "Iris", "Gold"])
+    pilot corners = picker(k, "build-edge", "Corners", ["Soft", "Sharp", "Round"])
+    pilot title = edit_text(k, "build-title", "Label", "Launch", false)
+    pilot numeric = kind == "Ring gauge" or kind == "Segmented meter" or kind == "Progress" or kind == "Split bar"
+    pilot detail = edit_text(k, "build-detail", "Detail", "Ready", numeric and kind != "Split bar")
+    pilot raw = hold_word(k, "build-percent", "72")
+    pilot mut percent = raw.to_int()
+    if percent < 0 or percent > 100 { percent = 72 }
+    el(k, "label")
+    cls(k, "km-field")
+    if not numeric { attr(k, "hidden", "hidden") }
+    ink(k, "Value · " + word_from_int(percent) + "%")
+    el(k, "input")
+    attr(k, "type", "range")
+    bind(k, "build-percent")
+    shut(k)
+    shut(k)
+    shut(k)
+    el(k, "div")
+    cls(k, "canvas")
+    tag(k, "p", "eyebrow", "Live preview")
+    frame_start(k, palette, corners)
+    pilot args = literal_text(title) + ", " + literal_text(detail)
+    pilot number_args = literal_text(title) + ", " + word_from_int(percent)
+    pilot mut call = ""
+    when kind {
+        "Ring gauge" -> {
+            ring_gauge(k, title, percent)
+            call = "ring_gauge(k, " + number_args + ")"
+        }
+        "Ticket" -> {
+            ticket_stub(k, title, detail)
+            call = "ticket_stub(k, " + args + ")"
+        }
+        "Split bar" -> {
+            split_bar(k, title, detail, percent)
+            call = "split_bar(k, " + args + ", " + word_from_int(percent) + ")"
+        }
+        "Seal" -> {
+            stamp(k, title, detail)
+            call = "stamp(k, " + args + ")"
+        }
+        "Spoiler" -> {
+            toggled_text(k, title, detail)
+            call = "toggled_text(k, " + args + ")"
+        }
+        "Terminal" -> {
+            terminal_line(k, title, detail)
+            call = "terminal_line(k, " + args + ")"
+        }
+        "Big number" -> {
+            marquee_stat(k, title, detail)
+            call = "marquee_stat(k, " + args + ")"
+        }
+        "Sticky note" -> {
+            sticky_note(k, title, detail)
+            call = "sticky_note(k, " + args + ")"
+        }
+        "Route" -> {
+            route_map(k, title, detail)
+            call = "route_map(k, " + args + ")"
+        }
+        "Segmented meter" -> {
+            rank_bar(k, title, percent)
+            call = "rank_bar(k, " + number_args + ")"
+        }
+        "Unit input" -> {
+            label_input(k, title, detail)
+            call = "label_input(k, " + args + ")"
+        }
+        "Status light" -> {
+            status_light(k, title, detail)
+            call = "status_light(k, " + args + ")"
+        }
+        "Card" -> {
+            card(k, title, detail)
+            call = "card(k, " + args + ")"
+        }
+        "Quote" -> {
+            quotation(k, title, detail)
+            call = "quotation(k, " + args + ")"
+        }
+        "Accordion" -> {
+            disclosure(k, title, detail)
+            call = "disclosure(k, " + args + ")"
+        }
+        "Progress" -> {
+            progress(k, title, percent)
+            call = "progress(k, " + number_args + ")"
+        }
+        "Tooltip" -> {
+            tooltip(k, title, detail)
+            call = "tooltip(k, " + args + ")"
+        }
+        "Key value" -> {
+            key_value(k, title, detail)
+            call = "key_value(k, " + args + ")"
+        }
+        _ -> {}
+    }
+    shut(k)
+    tag(k, "p", "eyebrow", "FREAK · select to copy")
+    code_block(k, "frame_start(k, " + literal_text(palette) + ", " + literal_text(corners) + ")\n" + call + "\nshut(k)")
+    shut(k)
+    shut(k)
+    shut(k)
+}
+
 task gallery(k: Koma) -> void {
     pilot mut light = hold_bool(k, "light", false)
     if cued(k, "theme") { light = stir_bool(k, "light", not light) }
-    pilot groups = ["All components", "Inputs", "Data display", "Feedback", "Overlays", "Layout", "Navigation", "Interactive", "Insights", "Forms", "Social"]
+    pilot groups = ["All components", "Inputs", "Data display", "Feedback", "Overlays", "Layout", "Navigation", "Interactive", "Insights", "Forms", "Social", "Builder kit"]
     pilot mut group = hold_word(k, "group", groups[0])
     for each i in 0..groups.length() {
         if cued(k, "group" + word_from_int(i)) { group = stir_word(k, "group", groups[i]) }
@@ -264,6 +431,7 @@ task gallery(k: Koma) -> void {
     el_ink(k, "h2", "Component gallery")
     el_ink(k, "p", "Live previews and copyable FREAK code.")
     shut(k)
+    builder(k)
     el(k, "details")
     cls(k, "studio")
     el_ink(k, "summary", "Customize previews")
@@ -277,7 +445,7 @@ task gallery(k: Koma) -> void {
     shut(k)
     shut(k)
     shut(k)
-    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette", "Stepper", "Metric", "Palette", "Radio group", "Text area", "Meter", "Profile", "Shortcut", "Timeline", "Skeleton", "Quote", "Notice", "Checklist", "Time picker", "File picker", "Rating", "Task list", "Reaction", "Carousel", "Live range", "Flashcard", "Autocomplete", "Multi-select", "Feedback poll", "Disclosure tree", "Setup wizard", "Font controls", "Share menu", "Help center", "Playback settings", "Column chart", "Usage summary", "Price breakdown", "Metric comparison", "Resource monitor", "Leaderboard", "Service status", "Report card", "Version history", "Release checklist", "Plan comparison", "Tracking receipt", "Color legend", "Date range", "Appointment", "Address block", "Contact method", "Monthly budget", "Weekly planner", "Reminder", "Issue report", "Event RSVP", "Search filters", "Repository picker", "Export settings", "Notification rules", "Conversation", "Team roster", "Post preview", "Comment", "Presence", "Invite panel", "Profile editor", "Event card", "Discussion topics", "Image caption", "Team invite", "Message composer", "Reaction bar"]
+    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette", "Stepper", "Metric", "Palette", "Radio group", "Text area", "Meter", "Profile", "Shortcut", "Timeline", "Skeleton", "Quote", "Notice", "Checklist", "Time picker", "File picker", "Rating", "Task list", "Reaction", "Carousel", "Live range", "Flashcard", "Autocomplete", "Multi-select", "Feedback poll", "Disclosure tree", "Setup wizard", "Font controls", "Share menu", "Help center", "Playback settings", "Column chart", "Usage summary", "Price breakdown", "Metric comparison", "Resource monitor", "Leaderboard", "Service status", "Report card", "Version history", "Release checklist", "Plan comparison", "Tracking receipt", "Color legend", "Date range", "Appointment", "Address block", "Contact method", "Monthly budget", "Weekly planner", "Reminder", "Issue report", "Event RSVP", "Search filters", "Repository picker", "Export settings", "Notification rules", "Conversation", "Team roster", "Post preview", "Comment", "Presence", "Invite panel", "Profile editor", "Event card", "Discussion topics", "Image caption", "Team invite", "Message composer", "Reaction bar", "Ring gauge", "Ticket", "Split bar", "Seal", "Spoiler", "Terminal", "Big number", "Sticky note", "Route", "Segmented meter", "Unit input", "Status light"]
     pilot mut total = 0
     pilot visible: List<bool> = []
     for each i in 0..names.length() {
@@ -786,6 +954,54 @@ task gallery(k: Koma) -> void {
                 reaction(k, "heart", "♥", 8)
                 reaction(k, "plus", "+1", 4)
                 sample = "reaction(k, \"star\", \"★\", 16)\nreaction(k, \"heart\", \"♥\", 8)\nreaction(k, \"plus\", \"+1\", 4)"
+            }
+            "Ring gauge" -> {
+                ring_gauge(k, "Build", 78)
+                sample = "ring_gauge(k, \"Build\", 78)"
+            }
+            "Ticket" -> {
+                ticket_stub(k, "Kyoto", "B12")
+                sample = "ticket_stub(k, \"Kyoto\", \"B12\")"
+            }
+            "Split bar" -> {
+                split_bar(k, "Web", "App", 61)
+                sample = "split_bar(k, \"Web\", \"App\", 61)"
+            }
+            "Seal" -> {
+                stamp(k, "Verified", "Shiori")
+                sample = "stamp(k, \"Verified\", \"Shiori\")"
+            }
+            "Spoiler" -> {
+                toggled_text(k, "Show ending", "The tests passed.")
+                sample = "toggled_text(k, \"Show ending\", \"The tests passed.\")"
+            }
+            "Terminal" -> {
+                terminal_line(k, "$", "freak build")
+                sample = "terminal_line(k, \"$\", \"freak build\")"
+            }
+            "Big number" -> {
+                marquee_stat(k, "Contributors", "420")
+                sample = "marquee_stat(k, \"Contributors\", \"420\")"
+            }
+            "Sticky note" -> {
+                sticky_note(k, "Remember", "Ship before Friday")
+                sample = "sticky_note(k, \"Remember\", \"Ship before Friday\")"
+            }
+            "Route" -> {
+                route_map(k, "Tokyo", "Osaka")
+                sample = "route_map(k, \"Tokyo\", \"Osaka\")"
+            }
+            "Segmented meter" -> {
+                rank_bar(k, "Battery", 85)
+                sample = "rank_bar(k, \"Battery\", 85)"
+            }
+            "Unit input" -> {
+                label_input(k, "Width", "px")
+                sample = "label_input(k, \"Width\", \"px\")"
+            }
+            "Status light" -> {
+                status_light(k, "Online", "12 ms")
+                sample = "status_light(k, \"Online\", \"12 ms\")"
             }
             _ -> {}
         }
