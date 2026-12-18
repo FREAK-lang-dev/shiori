@@ -45,7 +45,7 @@ h1 { font-size:25px; letter-spacing:-1px; min-width:calc(178px + 3vw) }
 .rail p { margin:0 13px 15px; color:var(--muted) }
 .rail :is(button,a) { width:100%; padding:11px 13px; gap:12px; border-radius:8px; font-size:14px; font-weight:500; color:var(--muted); margin:3px 0 }
 .rail :is(button,a):hover,.snippet:hover { color:var(--text); background:var(--raised) }
-.rail [aria-pressed=true] { color:var(--accent); background:var(--wash); font-weight:600 }
+.rail button[aria-pressed=true] { color:var(--accent); background:var(--wash); font-weight:600 }
 .rail .km-line { margin:26px 0 }
 .page { width:100%; max-width:1510px; margin:0 auto; padding:30px 3vw 60px }
 .hero {
@@ -208,3 +208,29 @@ footer h2 { margin:0 auto 0 0 }
   .mast .home { font-size:12px; margin-left:auto }
   .mast a[href^="/source"] { font-size:0; gap:0; margin:0 }
 }
+
+/* Pattern gallery */
+.g7 { --y:-4em }
+.g8 { --y:-2em }
+.g9 { --y:-1em }
+.g10 { --y:-3em }
+.demo > * { min-width:0 }
+.demo .km-reaction { border:1px solid var(--border); padding:7px 12px; border-radius:var(--corner,24px); background:var(--raised) }
+.km-reaction[aria-pressed=true] { color:var(--accent); background:var(--wash); border-color:currentColor }
+.km-slide { width:100%; text-align:center; font-weight:600; color:var(--text) }
+.demo .km-multi select[multiple] { height:92px; padding:6px }
+.km-multi option { padding:3px }
+.km-poster,.km-columns { margin:0; width:100% }
+.km-poster img { width:100%; display:block; image-rendering:pixelated; border-radius:var(--corner,8px) }
+.km-poster figcaption,.km-columns figcaption { color:var(--muted); font-size:13px; margin:6px 0 }
+.km-columns { display:flex; flex-wrap:wrap; justify-content:space-evenly; gap:5px }
+.km-columns figcaption { flex-basis:100% }
+.km-columns progress { writing-mode:vertical-lr; transform:rotate(180deg); width:20px; height:76px }
+.km-bubble { margin-right:auto; padding:9px 14px; background:var(--raised); border-radius:var(--corner,16px) }
+.km-bubble[data-mine] { margin-left:auto; margin-right:0; background:var(--wash); color:var(--accent) }
+.km-bubble small,.km-feed small { color:var(--muted) }
+.km-feed,.km-pair { display:flex; flex-wrap:wrap; width:100%; align-items:baseline; gap:5px; margin:0 }
+.km-feed p { flex-basis:100% }
+.km-feed small,.km-pair dd { margin-left:auto }
+.km-pair dt { color:var(--muted) }
+.km-pair dd { font-variant-numeric:tabular-nums }
