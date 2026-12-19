@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  FREAK_PLAIN: "1"
+  # websockets and Playwright versions the checks were written against.
+  WEBSOCKETS_VERSION: "16.0"
+  PLAYWRIGHT_VERSION: "1.63.0"
+
+jobs:
+  gallery:
+    name: Packages and gallery (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install the pinned FREAK toolchain (from the Dockerfile)
+        run: |
+          set -eu
+          eval "$(sh tools/freak_pin.sh)"
+          curl -fsSL --retry 3 -o /tmp/freak.tgz \
+            "https://github.com/FREAK-lang-dev/Freak-lang/releases/download/v${FREAK_VERSION}/freak-linux-x64.tar.gz"
+          echo "${FREAK_SHA256_X64}  /tmp/freak.tgz" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/fk"
+          tar -xzf /tmp/freak.tgz -C "$RUNNER_TEMP/fk"
+          echo "$RUNNER_TEMP/fk/freak/bin" >> "$GITHUB_PATH"
+
+      - name: Install Clang
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends clang lld
+
+      - name: Verify vendored packages
+        run: sha256sum --quiet -c vendor.sha256
+
+      - name: Irodori is baked from irodori.css
+        run: python3 packages/irodori/tools/gen_css.py --check
+
+      - name: Irodori tests (LLVM and C)
+        working-directory: packages/irodori
+        run: freak test && freak test --c
+
+      - name: Kumiki tests (LLVM and C)
+        working-directory: packages/kumiki
+        run: freak test && freak test --c
+
+      - name: Build the gallery
+        run: freak build --c --O0
+
+      - name: Install check dependencies
+        run: |
+          python3 -m pip install --user "websockets==${WEBSOCKETS_VERSION}"
+          npm install --no-save --no-package-lock "playwright@${PLAYWRIGHT_VERSION}"
+          npx playwright install --with-deps chromium
+
+      - name: Start the gallery
+        run: |
+          ./src/main > "$RUNNER_TEMP/shiori.log" 2>&1 &
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8091/healthz && exit 0
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/shiori.log"
+          exit 1
+
+      - name: Protocol smoke test
+        run: python3 tests/smoke.py
+
+      - name: Browser gallery test
+        run: node tests/gallery.cjs
+
+      - name: Visual builder test (compiles every generated snippet)
+        run: node tests/builder.cjs
+
+      - name: Server log
+        if: always()
+        run: cat "$RUNNER_TEMP/shiori.log" || true
+
+  image:
+    name: Docker image (ubuntu-latest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build the image
+        run: docker build -t shiori-ci .
+
+      - name: Run the container and wait for its health check
+        run: |
+          docker run -d --name shiori -p 127.0.0.1:8091:8091 --read-only --cap-drop ALL shiori-ci
+          for i in $(seq 1 30); do
+            curl -fsS http://127.0.0.1:8091/healthz && exit 0
+            sleep 1
+          done
+          docker logs shiori
+          exit 1
+
+      - name: Protocol smoke test against the container
+        run: |
+          python3 -m pip install --user "websockets==${WEBSOCKETS_VERSION}"
+          python3 tests/smoke.py
+
+      - name: Container log
+        if: always()
+        run: docker logs shiori || true

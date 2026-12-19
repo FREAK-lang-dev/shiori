@@ -1,0 +1,19 @@
+-- stylesheet: the baked word is the stylesheet, byte for byte.
+use std::test::{test_assert, test_assert_word}
+use self::irodori::{irodori_css, irodori_version}
+
+task main() {
+    pilot css = irodori_css()
+    pilot ticket = fs::read_ticket("irodori.css")
+    test_assert("irodori.css is readable from the package root", fs::result_ok(ticket))
+    if fs::result_ok(ticket) {
+        test_assert("baked css matches irodori.css (run tools/gen_css.py)", css == fs::result_word(ticket))
+    }
+    fs::result_release(ticket)
+    test_assert_word("version", "0.1.0", irodori_version())
+    test_assert("dark tokens on :root", css.contains(":root,.irodori \{"))
+    test_assert("light palette switch", css.contains("[data-theme=light] \{"))
+    test_assert("button look", css.contains(".km-button \{"))
+    test_assert("frame palettes", css.contains(".km-frame[data-palette=Mint]"))
+    test_assert("braces balance", css.split("\{").length() == css.split("\}").length())
+}

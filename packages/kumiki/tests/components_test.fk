@@ -1,0 +1,71 @@
+-- components: Kumiki tasks draw the markup Irodori styles, and the
+-- stateful ones react to their cues.
+use std::test::{test_assert, test_assert_int}
+use akuma::{summon, akuma_quiet}
+use kamishibai::{Koma, Ito, koma_name, shut, kamishibai_on, scene, act, acting, ito_fake, fake_cue, ito_html}
+use self::kumiki::{button, badge, progress, dialog, tabs, pagination, stepper, reaction, frame_start, ring_gauge, card}
+
+task showcase(k: Koma) -> void {
+    button(k, "Launch", "launch", false, false)
+    button(k, "Locked", "locked", true, true)
+    badge(k, "Ready", "green")
+    progress(k, "Charge", 40)
+    dialog(k, "intro", "Welcome", "Hello pilot.")
+    tabs(k, "deck", ["Bridge", "Hangar"], ["Bridge body", "Hangar body"])
+    pilot page = pagination(k, "pages", 3)
+    pilot n = stepper(k, "fuel", 2, 0, 3)
+    reaction(k, "cheer", "Cheer", 4)
+    frame_start(k, "Mint", "Sharp")
+    ring_gauge(k, "Sync", 75)
+    card(k, "Status", "Nominal")
+    shut(k)
+}
+
+task stage(k: Koma) -> void {
+    when koma_name(k) {
+        "showcase" -> { showcase(k) }
+    }
+}
+
+task pump(ito: Ito) -> void {
+    repeat while act(ito) { stage(acting(ito)) }
+}
+
+task main() {
+    pilot app = summon()
+    akuma_quiet(app)
+    pilot show = kamishibai_on(app)
+    scene(show, "/", "showcase")
+    pilot ito = ito_fake(show, "/")
+    pump(ito)
+    pilot html = ito_html(ito)
+    test_assert("button class", html.contains("class=\"km-button\""))
+    test_assert("outline variant", html.contains("data-variant=\"outline\""))
+    test_assert("disabled button", html.contains("disabled=\"disabled\""))
+    test_assert("badge tone", html.contains("data-tone=\"green\""))
+    test_assert("progress label", html.contains("Charge · 40%"))
+    test_assert("native dialog command", html.contains("command=\"show-modal\"") and html.contains("commandfor=\"intro\""))
+    test_assert("dialog labelled by its title", html.contains("aria-labelledby=\"intro-title\""))
+    test_assert("tabs drawn", html.contains("km-tabs") and html.contains("Hangar body"))
+    test_assert("pagination starts on page 1", html.contains("1 / 3"))
+    test_assert("stepper starts at its initial value", html.contains(">2</output>"))
+    test_assert("reaction starts unpressed", html.contains("aria-pressed=\"false\"") and html.contains("Cheer 4"))
+    test_assert("frame palette", html.contains("data-palette=\"Mint\"") and html.contains("data-corners=\"Sharp\""))
+    test_assert("ring gauge fill", html.contains("--fill:75%"))
+    test_assert("card body", html.contains("Nominal"))
+
+    test_assert("next page cue", fake_cue(ito, "pages-next", ""))
+    pump(ito)
+    test_assert("pagination moved", ito_html(ito).contains("2 / 3"))
+
+    test_assert("stepper up cue", fake_cue(ito, "fuel-up", ""))
+    pump(ito)
+    test_assert("stepper reached its ceiling", ito_html(ito).contains(">3</output>"))
+    test_assert("increase disabled at the ceiling", not fake_cue(ito, "fuel-up", ""))
+
+    test_assert("reaction cue", fake_cue(ito, "cheer", ""))
+    pump(ito)
+    test_assert("reaction toggled", ito_html(ito).contains("aria-pressed=\"true\"") and ito_html(ito).contains("Cheer 5"))
+
+    test_assert("disabled button has no cue", not fake_cue(ito, "locked", ""))
+}

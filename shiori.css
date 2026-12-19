@@ -1,0 +1,180 @@
+/* Shiori gallery chrome. Load after irodori.css: the component look and the
+   colour tokens come from Irodori; this file only lays out the gallery
+   (masthead, rail, tiles, studio, builder) and its preview overrides. */
+.lab {
+  background:var(--bg); color:var(--text); min-height:100vh;
+  font:15px/1.5 system-ui,sans-serif;
+  display:grid; grid-template-columns:224px minmax(0,1fr); grid-template-rows:68px 1fr
+}
+.icon,.mast button::before {
+  display:inline-block; width:1em; height:1em; font-size:19px; flex:none;
+  background:currentColor; mask:url(/icons.svg) 0 var(--y,0) / 100% auto no-repeat
+}
+.g1 { --y:-1em } .g2 { --y:-2em } .g3 { --y:-3em } .g4 { --y:-4em }
+.g5 { --y:-5em } .g6 { --y:-6em } .palette { --y:-7em } .book { --y:-8em }
+.arrow { --y:-9em; margin-left:auto; font-size:15px }
+.code { --y:-10em } .lens { --y:-11em }
+.mast button::before { content:""; --y:-12em; font-size:22px }
+[data-theme=light] .mast button::before { --y:-13em }
+.brand { --y:-14em; color:var(--accent); font-size:34px }
+.mast,h1,.search,.mast a,.rail :is(button,a),.heading,.demo,.controls,footer { display:flex; align-items:center; gap:10px }
+.mast { grid-column:1/-1; padding:0 3vw 0 24px; border-bottom:1px solid var(--border); gap:22px }
+h1 { font-size:25px; letter-spacing:-1px; min-width:calc(178px + 3vw) }
+.search { background:var(--surface); padding:8px 13px; border-radius:9px; color:var(--muted); border:1px solid var(--border); width:min(340px,33vw); margin-right:auto }
+.search:focus-within { border-color:var(--accent) }
+.search input { background:none; border:none; outline:none; width:100%; min-width:0; padding:0; color:var(--text); font-size:14px }
+.search input::placeholder { color:var(--muted) }
+.mast a,.rail a { text-decoration:none; color:var(--muted); font-size:14px; font-weight:550 }
+.mast a:hover { color:var(--text) }
+/* The theme switch is an outline Kumiki button: Irodori's outline look
+   (transparent background, border) stays, only its shape changes here. */
+.mast .km-button { font-size:0; display:grid; place-items:center; padding:7px }
+.rail { border-right:1px solid var(--border); padding:34px 16px }
+.eyebrow { font-size:11px; text-transform:uppercase; font-weight:700; letter-spacing:1.6px }
+.rail p { margin:0 13px 15px; color:var(--muted) }
+.rail :is(button,a) { width:100%; padding:11px 13px; gap:12px; border-radius:8px; font-size:14px; font-weight:500; color:var(--muted); margin:3px 0 }
+.rail :is(button,a):hover,.snippet:hover { color:var(--text); background:var(--raised) }
+.rail button[aria-pressed=true] { color:var(--accent); background:var(--wash); font-weight:600 }
+.rail .km-line { margin:26px 0 }
+.page { width:100%; max-width:1510px; margin:0 auto; padding:30px 3vw 60px }
+.hero {
+  position:relative; isolation:isolate; overflow:hidden; background:#251d34; border-radius:16px;
+  padding:clamp(24px,3vw,46px); color:#fff; min-height:190px; display:grid; align-content:center
+}
+.hero::before { content:""; position:absolute; inset:0; z-index:-1; background:linear-gradient(90deg,#251d34 0%,#251d34ee 30%,transparent 62%),url(/dusk.png) right center/max(72%, 720px) 100% no-repeat; image-rendering:pixelated }
+.hero h2 { font-size:clamp(30px,3.3vw,52px); letter-spacing:-.05em; line-height:1.18; margin:9px 0 }
+.hero .eyebrow { color:#ffaaca; letter-spacing:2px }
+.hero p:last-child { color:#dfd7e9 }
+.heading,footer h2 { font-size:22px; letter-spacing:-.6px; margin:32px 0 18px }
+.grid { display:grid; gap:18px; grid-template-columns:repeat(3,minmax(0,1fr)) }
+.grid>p { grid-column:1/-1; color:var(--muted) }
+.tile { background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:18px 20px; position:relative; display:flex; flex-direction:column; min-height:192px }
+.snippet { position:absolute; right:12px; top:12px; padding:8px; display:grid; border-radius:6px; color:var(--muted) }
+.demo { flex:1; justify-content:center; flex-wrap:wrap; align-content:center; padding:18px 0 6px; font-size:14px }
+.controls { flex-basis:100%; justify-content:center; gap:14px }
+.controls .km-button[data-variant] { padding:3px 0; border:none; font-size:12px; color:var(--muted); font-weight:500 }
+.controls .km-button:hover { text-decoration:underline }
+.heading .km-badge { padding:2px 9px }
+.example::backdrop { background:#09071799 }
+.example pre { margin:18px 0 }
+.example { width:min(92vw,680px) }
+.example button { float:right }
+.example a { line-height:40px }
+footer { flex-wrap:wrap; gap:20px; padding-top:34px; font-size:14px }
+footer h2 { margin:0 auto 0 0 }
+.swatch::before { content:""; display:inline-block; width:20px; height:20px; border-radius:5px; background:var(--surface); border:1px solid var(--border); vertical-align:middle; margin-right:8px }
+.tint::before { background:var(--accent) } .line::before { background:var(--border) }
+@media(max-width:1110px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+@media(max-width:850px) {
+  .lab { display:block }
+  .mast { padding:14px 4vw; gap:14px }
+  h1 { min-width:0 }
+  .rail { display:flex; overflow:auto; padding:8px 4vw; border:0; gap:4px }
+  .rail :is(button,a) { width:auto; flex:none; padding:9px }
+  .rail p,.rail .km-line { display:none }
+  .page { padding:8px 4vw 44px }
+}
+@media(max-width:640px) {
+  .grid { grid-template-columns:minmax(0,1fr) }
+  .mast { flex-wrap:wrap }
+  .mast a { margin-left:auto; font-size:12px }
+  .search { order:4; width:100% }
+  .hero { min-height:215px; align-content:end; padding:20px }
+  .hero::before { background:linear-gradient(transparent 10%,#251d34 75%),url(/dusk.png) 76% top/auto 75% no-repeat }
+  .hero p:last-child { font-size:13px }
+  footer h2 { flex-basis:100% }
+}
+@media(min-width:851px) {
+  .mast { position:sticky; top:0; z-index:2; background:var(--bg) }
+  .rail { position:sticky; top:68px; height:calc(100vh - 68px); overflow:auto }
+  .tile { scroll-margin-top:80px }
+}
+
+/* Gallery controls stay local to the tab and leave the navigation unchanged. */
+.mast .home { color:var(--accent); white-space:nowrap; margin:0 }
+.mast h1 { min-width:0 }
+.mast .search { flex:1; max-width:360px }
+.studio { margin-top:18px; border:1px solid var(--border); border-radius:12px; background:var(--surface) }
+.studio summary { padding:13px 18px; font-size:14px; font-weight:600 }
+.studio summary::marker,.studio button { color:var(--accent) }
+.studio form { display:flex; flex-wrap:wrap; gap:20px; padding:4px 18px 18px; align-items:center }
+.studio button { margin-left:auto; font-size:14px }
+.page:has(.studio [value=Mint]:checked) { --accent:#87e8cb; --wash:#193830 }
+.page:has(.studio [value=Iris]:checked) { --accent:#c6afff; --wash:#35274b }
+.page:has(.studio [value=Gold]:checked) { --accent:#ffd17d; --wash:#41301b }
+[data-theme=light] .page:has(.studio [value=Mint]:checked) { --accent:#086350; --wash:#d0f7e9 }
+[data-theme=light] .page:has(.studio [value=Iris]:checked) { --accent:#6333b0; --wash:#efe5ff }
+[data-theme=light] .page:has(.studio [value=Gold]:checked) { --accent:#825004; --wash:#fff2cb }
+.page:has(.studio [value=Square]:checked) { --corner:0 }
+.page:has(.studio [value=Pill]:checked) { --corner:28px }
+.page:has(.studio [value=Small]:checked) { --size:12px; --pad:6px }
+.page:has(.studio [value=Large]:checked) { --size:16px; --pad:13px }
+.demo { font-size:var(--size,14px); overflow-wrap:anywhere }
+.demo :is(.km-button,.km-alert,.km-card,.km-details,.km-radios label,.km-field input:not([type=range]),select,textarea,.km-badge) {
+  border-radius:var(--corner,9px); font-size:var(--size,inherit); padding-block:var(--pad,8px)
+}
+.demo .km-badge { border-radius:var(--corner,20px); padding-block:var(--pad,4px) }
+.demo .km-field :is(input:not([type=range]),select) { padding-block:0 }
+.demo .controls button[data-variant] { font-size:12px; padding:3px 0 }
+.demo textarea,.demo kbd { background:var(--bg); color:var(--text); border:1px solid var(--border); padding:7px; border-radius:6px }
+.demo textarea { resize:vertical; width:100%; font:inherit }
+.demo kbd { box-shadow:0 2px var(--border) }
+.demo meter { width:100%; height:24px }
+@media(max-width:640px) {
+  .mast { gap:10px }
+  .mast .search { flex:1 0 100%; max-width:none }
+  .mast h1 { order:-1; font-size:21px }
+  .mast .home { font-size:12px; margin-left:auto }
+  .mast a[href^="/source"] { font-size:0; gap:0; margin:0 }
+}
+
+/* Pattern gallery */
+.g7 { --y:-4em }
+.g8 { --y:-2em }
+.g9 { --y:-1em }
+.g10 { --y:-3em }
+.demo > * { min-width:0 }
+.demo .km-multi select[multiple] { height:92px; padding:6px }
+
+/* Visual builder */
+.g11 { --y:-5em }
+.builder { background:var(--surface); margin-top:20px; border:1px solid var(--border); border-radius:14px }
+.builder summary { padding:16px 20px; font-weight:650; color:var(--accent) }
+.builder summary::after { content:" </> "; float:right; font-family:monospace }
+.workshop { display:grid; grid-template-columns:minmax(210px,30%) minmax(0,1fr); border-top:1px solid var(--border) }
+.inspector,.canvas { padding:20px; min-width:0; display:grid; align-content:start; gap:14px }
+.inspector { border-right:1px solid var(--border) }
+.inspector .km-field { width:100%; gap:5px }
+.canvas { grid-template-columns:minmax(0,1fr); color:var(--muted) }
+.canvas pre { white-space:pre-wrap; overflow-wrap:anywhere; user-select:all; line-height:1.75 }
+.canvas .km-frame { min-height:210px; padding:24px; border-radius:12px; border:1px solid var(--border); background:radial-gradient(var(--border) 1px, transparent 1px) center/16px 16px,var(--bg) }
+@media(max-width:740px) {
+  .workshop { grid-template-columns:minmax(0,1fr) }
+  .inspector { border-right:0; border-bottom:1px solid var(--border) }
+}
+.hero a { color:#ffb6cf; width:fit-content; margin-top:12px; font-size:14px; font-weight:650 }
+
+/* Motion */
+.g12 { --y:-12em }
+@media (prefers-reduced-motion:no-preference) {
+  .lab { --spring:cubic-bezier(.2,1.42,.34,1); --ease:cubic-bezier(.22,.84,.27,1) }
+  .lab :is(.km-button,.km-reaction,.snippet,.rail button) { transition:transform .28s var(--spring) }
+  .lab :is(.km-button,.km-reaction,.snippet,.rail button):enabled:active { transform:scale(.94) }
+  .km-check [role=switch] { transition:background .23s }
+  .km-check [role=switch]::before { transition:transform .4s var(--spring),scale .22s }
+  .km-check [role=switch]:active::before { scale:1.28 .85 }
+  .km-tabs label { transition:color .25s,box-shadow .3s }
+  .km-tabs label:has(:checked) + p,.km-details[open] > :not(summary) { animation:shiori-in .32s var(--ease) }
+  .km-reaction[aria-pressed=true] { animation:shiori-like .42s var(--ease) }
+  .km-skeleton span { background:linear-gradient(100deg,var(--border) 35%,var(--raised) 50%,var(--border) 65%) 100% 0 / 250% 100%; animation:shiori-load 1.5s ease-in-out 3 }
+  .km-dialog[open],[popover]:popover-open { animation:shiori-in .32s var(--ease) }
+  .km-dialog[open]::backdrop,.km-drawer:popover-open::backdrop,.example:popover-open::backdrop { animation:shiori-fade .25s ease-out }
+  .km-drawer:popover-open { animation:shiori-drawer .42s var(--ease) }
+  .km-toast:popover-open { animation:shiori-toast .48s var(--spring) }
+  @keyframes shiori-in { from { opacity:0; transform:translateY(12px) scale(.97) } }
+  @keyframes shiori-fade { from { opacity:0 } }
+  @keyframes shiori-drawer { from { transform:translateX(100%) } }
+  @keyframes shiori-toast { from { opacity:0; transform:translateY(40px) scale(.92) } }
+  @keyframes shiori-like { 30% { transform:rotate(-5deg) scale(1.13) } 60% { transform:rotate(2deg) scale(.98) } }
+  @keyframes shiori-load { to { background-position:0 0 } }
+}

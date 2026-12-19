@@ -5,7 +5,11 @@
 !vendor/**
 !src/
 !src/*.fk
-!irodori.css
+!shiori.css
+!packages/
+!packages/**
+packages/*/.freak/
+packages/*/hangar.lock
 !dusk.png
 !icons.svg
 !favicon.svg

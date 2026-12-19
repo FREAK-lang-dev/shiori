@@ -1,0 +1,25 @@
+[project]
+name = "irodori"
+version = "0.1.0"
+kind = "lib"
+description = "Irodori: colour tokens, dark and light palettes and the look of every Kumiki component, as one stylesheet served from FREAK."
+readme = "README.md"
+license_file = "LICENSE"
+repository = "https://github.com/FREAK-lang-dev/shiori"
+
+[modules]
+irodori = "src/irodori.fk"
+
+[exports]
+irodori_css = "irodori::irodori_css"
+irodori_version = "irodori::irodori_version"
+
+[assets]
+changelog = "CHANGELOG.md"
+stylesheet = "irodori.css"
+css_baker = "tools/gen_css.py"
+
+[tests]
+stylesheet = "tests/stylesheet_test.fk"
+
+[dependencies]

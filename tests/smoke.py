@@ -30,8 +30,9 @@ for route, filename, mime in [
 ]:
     assert fetch(route, mime) == (root / filename).read_bytes()
 assert fetch("/favicon.svg", "image/svg+xml") == (root / "favicon.svg").read_bytes()
-assert fetch("/irodori.css", "text/css") == (root / "irodori.css").read_bytes()
-assert fetch("/source/kumiki.fk", "text/plain") == (root / "src/kumiki.fk").read_bytes()
+assert fetch("/irodori.css", "text/css") == (root / "packages/irodori/irodori.css").read_bytes()
+assert fetch("/shiori.css", "text/css") == (root / "shiori.css").read_bytes()
+assert fetch("/source/kumiki.fk", "text/plain") == (root / "packages/kumiki/src/kumiki.fk").read_bytes()
 assert fetch("/healthz") == b"ok"
 try:
     fetch("/missing")
