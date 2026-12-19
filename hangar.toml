@@ -5,10 +5,10 @@ kind = "app"
 entry = "src/main.fk"
 
 [modules]
-kumiki = "src/kumiki.fk"
 shiori = "src/shiori.fk"
 
 [dependencies]
 akuma = { path = "vendor/akuma" }
 hyakki = { path = "vendor/hyakki" }
 kamishibai = { path = "vendor/kamishibai" }
+kumiki = { path = "packages/kumiki" }

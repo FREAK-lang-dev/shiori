@@ -1,6 +1,6 @@
 use akuma::{Akuma, Offering, summon, rite_get, ritual_name, reply_file, reply_text}
 use kamishibai::{Koma, kamishibai_bind, kamishibai_answer, kamishibai_rite, kamishibai_title, kamishibai_head, scene, act, acting, el, cls, attr, shut, el_ink, ink, hold_int, hold_bool, cued, stir_int, stir_bool, hold_word, stir_word, cue, bind}
-use self::kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches, columns, reaction, carousel, live_meter, reveal, suggest, multi_select, chat_line, poster, feed_item, key_value, frame_start, ring_gauge, ticket_stub, split_bar, stamp, toggled_text, terminal_line, marquee_stat, sticky_note, route_map, rank_bar, label_input, status_light}
+use kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches, columns, reaction, carousel, live_meter, reveal, suggest, multi_select, chat_line, poster, feed_item, key_value, frame_start, ring_gauge, ticket_stub, split_bar, stamp, toggled_text, terminal_line, marquee_stat, sticky_note, route_map, rank_bar, label_input, status_light}
 
 task build_app() -> Akuma {
     pilot app = summon()
@@ -29,7 +29,7 @@ task dispatch_gallery(req: Offering) -> void {
         "favicon" -> { reply_file(req, "favicon.svg") }
         "icons" -> { reply_file(req, "icons.svg") }
         "source" -> {
-            pilot ticket = fs::read_ticket("src/kumiki.fk")
+            pilot ticket = fs::read_ticket("packages/kumiki/src/kumiki.fk")
             if fs::result_ok(ticket) { reply_text(req, 200, fs::result_word(ticket)) }
             else { reply_text(req, 500, "Kumiki source unavailable") }
             fs::result_release(ticket)

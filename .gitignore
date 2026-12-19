@@ -5,3 +5,5 @@
 /src/main.fk.c
 /src/main.fk.ll
 __pycache__/
+packages/*/.freak/
+packages/*/hangar.lock

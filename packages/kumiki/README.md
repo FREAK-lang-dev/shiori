@@ -1,0 +1,36 @@
+# Kumiki
+
+Kumiki (組木, joinery) is a set of ready-made [Kamishibai](https://github.com/FREAK-lang-dev/kamishibai) components: buttons, fields, switches, dialogs, popovers, toasts, drawers, tabs, navigation, pagination, gauges, timelines and more. Each one is a plain FREAK task that draws into a `Koma`. Every component is on show, with its FREAK call, in the [Shiori gallery](https://shiori.freaklang.dev).
+
+Kumiki draws markup with `km-*` classes. Its look comes from the [Irodori](../irodori) stylesheet, so add both.
+
+## Use it
+
+```toml
+[dependencies]
+kamishibai = "^0.3.0"
+kumiki = "^0.1.0"
+irodori = "^0.1.0"
+```
+
+```fk
+use kamishibai::{Koma, cued, hold_int, stir_int}
+use kumiki::{button, badge, progress}
+
+task counter(k: Koma) -> void {
+    pilot mut count = hold_int(k, "count", 0)
+    if cued(k, "increment") { count = stir_int(k, "count", count + 1) }
+    button(k, "Add one", "increment", false, false)
+    badge(k, word_from_int(count) + " clicks", "pink")
+    progress(k, "Charge", count * 10)
+}
+```
+
+Serve `irodori_css()` at `/irodori.css` and link it in `kamishibai_head` (see the Irodori README).
+
+## Notes
+
+- Interactions use native browser features (popover, dialog commands, radio groups, details), so the only script on the page is Kamishibai's client.
+- Stateful and overlay helpers (dialog, pop_button, toast, drawer, tabs, pagination, commands, radios, stepper, notice, reaction, carousel, live_meter, suggest, reveal) take an `id`. Give every instance its own id.
+- Pass only trusted URLs to the link helpers (`link_to`, `crumb`, `navigation`, `dropdown`, `poster`).
+- `button` needs a matching cue handler in your koma, like `increment` above.
