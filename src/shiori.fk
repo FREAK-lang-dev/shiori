@@ -8,6 +8,9 @@ task build_app() -> Akuma {
     kamishibai_title(show, "Shiori / Component Lab")
     kamishibai_head(show, "<link rel='icon' type='image/svg+xml' href='/favicon.svg'><link rel='stylesheet' href='/irodori.css'>")
     scene(show, "/", "gallery")
+    rite_get(app, "/designer", "designer")
+    rite_get(app, "/designer.css", "designer_css")
+    rite_get(app, "/designer.js", "designer_js")
     rite_get(app, "/irodori.css", "style")
     rite_get(app, "/dusk.png", "art")
     rite_get(app, "/favicon.svg", "favicon")
@@ -24,6 +27,9 @@ task dispatch_gallery(req: Offering) -> void {
         give back
     }
     when ritual_name(req) {
+        "designer" -> { reply_file(req, "designer.html") }
+        "designer_css" -> { reply_file(req, "designer.css") }
+        "designer_js" -> { reply_file(req, "designer.js") }
         "style" -> { reply_file(req, "irodori.css") }
         "art" -> { reply_file(req, "dusk.png") }
         "favicon" -> { reply_file(req, "favicon.svg") }
@@ -430,6 +436,7 @@ task gallery(k: Koma) -> void {
     tag(k, "p", "eyebrow", "Kumiki UI")
     el_ink(k, "h2", "Component gallery")
     el_ink(k, "p", "Live previews and copyable FREAK code.")
+    link_to(k, "Open site designer →", "/designer")
     shut(k)
     builder(k)
     el(k, "details")

@@ -21,11 +21,11 @@ WORKDIR /build
 COPY hangar.toml vendor.sha256 ./
 COPY vendor/ vendor/
 COPY src/*.fk src/
-COPY irodori.css icons.svg favicon.svg dusk.png ./
+COPY designer.html designer.css designer.js irodori.css icons.svg favicon.svg dusk.png ./
 RUN sha256sum --quiet -c vendor.sha256 && freak build --c --O0 \
  && install -D -m 0555 src/main /out/shiori \
  && install -D -m 0444 src/kumiki.fk /out/src/kumiki.fk \
- && install -m 0444 irodori.css icons.svg favicon.svg dusk.png /out/
+ && install -m 0444 designer.html designer.css designer.js irodori.css icons.svg favicon.svg dusk.png /out/
 
 FROM ubuntu:24.04
 COPY --from=freak /out/ /srv/

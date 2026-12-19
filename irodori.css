@@ -282,3 +282,4 @@ footer h2 { margin:0 auto 0 0 }
   .workshop { grid-template-columns:minmax(0,1fr) }
   .inspector { border-right:0; border-bottom:1px solid var(--border) }
 }
+.hero a { color:#ffb6cf; width:fit-content; margin-top:12px; font-size:14px; font-weight:650 }
