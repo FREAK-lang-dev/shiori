@@ -712,3 +712,175 @@ task status_light(k: Koma, label: word, detail: word) -> void {
     el_ink(k, "small", detail)
     shut(k)
 }
+
+-- Motion components use native links, checkboxes and disclosures with motion.css.
+task motion_art(k: Koma, count: int) -> void {
+    el(k, "span")
+    cls(k, "mx-art")
+    attr(k, "aria-hidden", "true")
+    pilot mut n = 0
+    repeat while n < count {
+        el(k, "i")
+        shut(k)
+        n = n + 1
+    }
+    shut(k)
+}
+
+task motion_caption(k: Koma, title: word, detail: word) -> void {
+    el(k, "span")
+    cls(k, "mx-caption")
+    el_ink(k, "strong", title)
+    el_ink(k, "small", detail)
+    shut(k)
+}
+
+task motion_orbit(k: Koma, title: word, detail: word) -> void {
+    el(k, "div")
+    cls(k, "mx mx-orbit")
+    motion_art(k, 3)
+    motion_caption(k, title, detail)
+    shut(k)
+}
+
+task motion_radar(k: Koma, title: word, detail: word) -> void {
+    el(k, "div")
+    cls(k, "mx mx-radar")
+    motion_art(k, 2)
+    motion_caption(k, title, detail)
+    shut(k)
+}
+
+task motion_equalizer(k: Koma, title: word, detail: word) -> void {
+    el(k, "div")
+    cls(k, "mx mx-equalizer")
+    motion_art(k, 9)
+    motion_caption(k, title, detail)
+    shut(k)
+}
+
+task motion_vinyl(k: Koma, title: word, detail: word) -> void {
+    el(k, "div")
+    cls(k, "mx mx-vinyl")
+    motion_art(k, 1)
+    motion_caption(k, title, detail)
+    shut(k)
+}
+
+task motion_deck(k: Koma, title: word, detail: word) -> void {
+    el(k, "div")
+    cls(k, "mx mx-deck")
+    motion_art(k, 3)
+    motion_caption(k, title, detail)
+    shut(k)
+}
+
+task motion_beacon(k: Koma, title: word, detail: word) -> void {
+    el(k, "div")
+    cls(k, "mx mx-beacon")
+    motion_art(k, 2)
+    motion_caption(k, title, detail)
+    shut(k)
+}
+
+task motion_shine(k: Koma, title: word, url: word) -> void {
+    el(k, "a")
+    cls(k, "mx mx-shine")
+    attr(k, "href", url)
+    ink(k, title)
+    motion_art(k, 1)
+    shut(k)
+}
+
+task motion_launch(k: Koma, title: word, url: word) -> void {
+    el(k, "a")
+    cls(k, "mx mx-launch")
+    attr(k, "href", url)
+    ink(k, title)
+    motion_art(k, 1)
+    shut(k)
+}
+
+task motion_underline(k: Koma, title: word, url: word) -> void {
+    el(k, "a")
+    cls(k, "mx mx-underline")
+    attr(k, "href", url)
+    ink(k, title)
+    motion_art(k, 1)
+    shut(k)
+}
+
+task motion_ticket(k: Koma, title: word, url: word) -> void {
+    el(k, "a")
+    cls(k, "mx mx-ticket")
+    attr(k, "href", url)
+    ink(k, title)
+    motion_art(k, 1)
+    shut(k)
+}
+
+task motion_heart(k: Koma, title: word) -> void {
+    el(k, "label")
+    cls(k, "mx mx-heart")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    motion_art(k, 1)
+    ink(k, title)
+    shut(k)
+}
+
+task motion_bookmark(k: Koma, title: word) -> void {
+    el(k, "label")
+    cls(k, "mx mx-bookmark")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    motion_art(k, 1)
+    ink(k, title)
+    shut(k)
+}
+
+task motion_eclipse(k: Koma, title: word) -> void {
+    el(k, "label")
+    cls(k, "mx mx-eclipse")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    motion_art(k, 1)
+    ink(k, title)
+    shut(k)
+}
+
+task motion_flip(k: Koma, title: word, detail: word) -> void {
+    el(k, "details")
+    cls(k, "mx mx-flip")
+    el(k, "summary")
+    motion_art(k, 1)
+    ink(k, title)
+    shut(k)
+    el_ink(k, "span", detail)
+    shut(k)
+}
+
+task motion_envelope(k: Koma, title: word, detail: word) -> void {
+    el(k, "details")
+    cls(k, "mx mx-envelope")
+    el(k, "summary")
+    motion_art(k, 1)
+    ink(k, title)
+    shut(k)
+    el_ink(k, "span", detail)
+    shut(k)
+}
+
+task motion_expand(k: Koma, title: word, detail: word) -> void {
+    el(k, "details")
+    cls(k, "mx mx-expand")
+    el(k, "summary")
+    motion_art(k, 1)
+    ink(k, title)
+    shut(k)
+    el_ink(k, "span", detail)
+    shut(k)
+}

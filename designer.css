@@ -417,3 +417,136 @@ input:invalid {
     position: static;
   }
 }
+#find {
+  width: 0;
+}
+#kinetic {
+  flex: none;
+}
+#sequence {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 9px 5px;
+  background: #1b3337;
+  color: #aaefdf;
+  border-color: #376061;
+}
+#timing label:last-child:nth-child(2) {
+  grid-column: auto;
+}
+#palette button[data-motion] b {
+  color: #9ce3d6;
+}
+#motion {
+  margin-block: 14px;
+  padding: 11px;
+  background: #101015;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+#motion summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+#effect {
+  float: right;
+  color: #9ce3d6;
+  font-weight: 500;
+  font-size: 12px;
+}
+#timing {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+#timing:has(label) {
+  margin-top: 10px;
+}
+#timing label {
+  margin: 0;
+  min-width: 0;
+}
+#timing select {
+  padding: 7px 4px;
+}
+#timing input {
+  padding: 0;
+  margin: 4px 0;
+  accent-color: var(--pink);
+}
+#timing label:last-child {
+  grid-column: 1/-1;
+}
+#reduced {
+  display: none;
+  color: var(--muted);
+  margin-top: 10px;
+}
+#canvas .block:not(.playing) *,
+#canvas .block:not(.playing) *::before,
+#canvas .block:not(.playing) *::after {
+  animation: none;
+}
+#compile {
+  float: none;
+}
+#size {
+  display: inline-block;
+  padding: 6px;
+  color: var(--muted);
+}
+#wasmInfo p {
+  margin: 8px 0;
+}
+#output:has(#wasm[aria-pressed='true']) #code {
+  height: 38vh;
+}
+@media (prefers-reduced-motion: reduce) {
+  #reduced {
+    display: block;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  button {
+    transition:
+      background 0.16s,
+      border-color 0.16s,
+      color 0.16s,
+      transform 0.2s cubic-bezier(0.2, 1.6, 0.38, 1);
+  }
+  button:active:enabled {
+    transform: scale(0.94);
+  }
+  #palette b {
+    transition: transform 0.28s cubic-bezier(0.2, 1.65, 0.4, 1);
+  }
+  #palette button:hover b {
+    transform: translateY(-2px) scale(1.13);
+  }
+  #canvas {
+    transition: max-width 0.36s cubic-bezier(0.22, 0.85, 0.25, 1);
+    max-width: 100%;
+  }
+  dialog[open] {
+    animation: editor-open 0.32s cubic-bezier(0.18, 0.92, 0.3, 1.08);
+  }
+  @keyframes editor-open {
+    from {
+      opacity: 0;
+      transform: translateY(14px) scale(0.97);
+    }
+  }
+}
+@media (max-width: 980px) {
+  #timing {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bar button {
+    padding: 7px;
+  }
+}
+@media (max-width: 760px) {
+  #timing {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

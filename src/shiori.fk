@@ -1,14 +1,15 @@
 use akuma::{Akuma, Offering, summon, rite_get, ritual_name, reply_file, reply_text}
 use kamishibai::{Koma, kamishibai_bind, kamishibai_answer, kamishibai_rite, kamishibai_title, kamishibai_head, scene, act, acting, el, cls, attr, shut, el_ink, ink, hold_int, hold_bool, cued, stir_int, stir_bool, hold_word, stir_word, cue, bind}
-use self::kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches, columns, reaction, carousel, live_meter, reveal, suggest, multi_select, chat_line, poster, feed_item, key_value, frame_start, ring_gauge, ticket_stub, split_bar, stamp, toggled_text, terminal_line, marquee_stat, sticky_note, route_map, rank_bar, label_input, status_light}
+use self::kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches, columns, reaction, carousel, live_meter, reveal, suggest, multi_select, chat_line, poster, feed_item, key_value, frame_start, ring_gauge, ticket_stub, split_bar, stamp, toggled_text, terminal_line, marquee_stat, sticky_note, route_map, rank_bar, label_input, status_light, motion_orbit, motion_radar, motion_equalizer, motion_vinyl, motion_deck, motion_beacon, motion_shine, motion_launch, motion_underline, motion_ticket, motion_heart, motion_bookmark, motion_eclipse, motion_flip, motion_envelope, motion_expand}
 
 task build_app() -> Akuma {
     pilot app = summon()
     pilot show = kamishibai_bind(app)
     kamishibai_title(show, "Shiori / Component Lab")
-    kamishibai_head(show, "<link rel='icon' type='image/svg+xml' href='/favicon.svg'><link rel='stylesheet' href='/irodori.css'>")
+    kamishibai_head(show, "<link rel='icon' type='image/svg+xml' href='/favicon.svg'><link rel='stylesheet' href='/irodori.css'><link rel='stylesheet' href='/motion.css'>")
     scene(show, "/", "gallery")
     rite_get(app, "/designer", "designer")
+    rite_get(app, "/motion.css", "motion_css")
     rite_get(app, "/designer.css", "designer_css")
     rite_get(app, "/designer.js", "designer_js")
     rite_get(app, "/irodori.css", "style")
@@ -28,6 +29,7 @@ task dispatch_gallery(req: Offering) -> void {
     }
     when ritual_name(req) {
         "designer" -> { reply_file(req, "designer.html") }
+        "motion_css" -> { reply_file(req, "motion.css") }
         "designer_css" -> { reply_file(req, "designer.css") }
         "designer_js" -> { reply_file(req, "designer.js") }
         "style" -> { reply_file(req, "irodori.css") }
@@ -86,6 +88,22 @@ task icon(k: Koma, name: word) -> void {
 
 task category(name: word) -> word {
     when name {
+        "Orbit" -> { give back "Motion" }
+        "Radar" -> { give back "Motion" }
+        "Equalizer" -> { give back "Motion" }
+        "Vinyl" -> { give back "Motion" }
+        "Deck" -> { give back "Motion" }
+        "Beacon" -> { give back "Motion" }
+        "Shine" -> { give back "Motion" }
+        "Launch" -> { give back "Motion" }
+        "Underline" -> { give back "Motion" }
+        "Ticket link" -> { give back "Motion" }
+        "Heart" -> { give back "Motion" }
+        "Bookmark" -> { give back "Motion" }
+        "Eclipse" -> { give back "Motion" }
+        "Flip card" -> { give back "Motion" }
+        "Envelope" -> { give back "Motion" }
+        "Expand panel" -> { give back "Motion" }
         "Status light" -> { give back "Builder kit" }
         "Unit input" -> { give back "Builder kit" }
         "Segmented meter" -> { give back "Builder kit" }
@@ -360,7 +378,7 @@ task builder(k: Koma) -> void {
 task gallery(k: Koma) -> void {
     pilot mut light = hold_bool(k, "light", false)
     if cued(k, "theme") { light = stir_bool(k, "light", not light) }
-    pilot groups = ["All components", "Inputs", "Data display", "Feedback", "Overlays", "Layout", "Navigation", "Interactive", "Insights", "Forms", "Social", "Builder kit"]
+    pilot groups = ["All components", "Inputs", "Data display", "Feedback", "Overlays", "Layout", "Navigation", "Interactive", "Insights", "Forms", "Social", "Builder kit", "Motion"]
     pilot mut group = hold_word(k, "group", groups[0])
     for each i in 0..groups.length() {
         if cued(k, "group" + word_from_int(i)) { group = stir_word(k, "group", groups[i]) }
@@ -452,7 +470,7 @@ task gallery(k: Koma) -> void {
     shut(k)
     shut(k)
     shut(k)
-    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette", "Stepper", "Metric", "Palette", "Radio group", "Text area", "Meter", "Profile", "Shortcut", "Timeline", "Skeleton", "Quote", "Notice", "Checklist", "Time picker", "File picker", "Rating", "Task list", "Reaction", "Carousel", "Live range", "Flashcard", "Autocomplete", "Multi-select", "Feedback poll", "Disclosure tree", "Setup wizard", "Font controls", "Share menu", "Help center", "Playback settings", "Column chart", "Usage summary", "Price breakdown", "Metric comparison", "Resource monitor", "Leaderboard", "Service status", "Report card", "Version history", "Release checklist", "Plan comparison", "Tracking receipt", "Color legend", "Date range", "Appointment", "Address block", "Contact method", "Monthly budget", "Weekly planner", "Reminder", "Issue report", "Event RSVP", "Search filters", "Repository picker", "Export settings", "Notification rules", "Conversation", "Team roster", "Post preview", "Comment", "Presence", "Invite panel", "Profile editor", "Event card", "Discussion topics", "Image caption", "Team invite", "Message composer", "Reaction bar", "Ring gauge", "Ticket", "Split bar", "Seal", "Spoiler", "Terminal", "Big number", "Sticky note", "Route", "Segmented meter", "Unit input", "Status light"]
+    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette", "Stepper", "Metric", "Palette", "Radio group", "Text area", "Meter", "Profile", "Shortcut", "Timeline", "Skeleton", "Quote", "Notice", "Checklist", "Time picker", "File picker", "Rating", "Task list", "Reaction", "Carousel", "Live range", "Flashcard", "Autocomplete", "Multi-select", "Feedback poll", "Disclosure tree", "Setup wizard", "Font controls", "Share menu", "Help center", "Playback settings", "Column chart", "Usage summary", "Price breakdown", "Metric comparison", "Resource monitor", "Leaderboard", "Service status", "Report card", "Version history", "Release checklist", "Plan comparison", "Tracking receipt", "Color legend", "Date range", "Appointment", "Address block", "Contact method", "Monthly budget", "Weekly planner", "Reminder", "Issue report", "Event RSVP", "Search filters", "Repository picker", "Export settings", "Notification rules", "Conversation", "Team roster", "Post preview", "Comment", "Presence", "Invite panel", "Profile editor", "Event card", "Discussion topics", "Image caption", "Team invite", "Message composer", "Reaction bar", "Ring gauge", "Ticket", "Split bar", "Seal", "Spoiler", "Terminal", "Big number", "Sticky note", "Route", "Segmented meter", "Unit input", "Status light", "Orbit", "Radar", "Equalizer", "Vinyl", "Deck", "Beacon", "Shine", "Launch", "Underline", "Ticket link", "Heart", "Bookmark", "Eclipse", "Flip card", "Envelope", "Expand panel"]
     pilot mut total = 0
     pilot visible: List<bool> = []
     for each i in 0..names.length() {
@@ -1009,6 +1027,70 @@ task gallery(k: Koma) -> void {
             "Status light" -> {
                 status_light(k, "Online", "12 ms")
                 sample = "status_light(k, \"Online\", \"12 ms\")"
+            }
+            "Orbit" -> {
+                motion_orbit(k, "In orbit", "Three satellites online")
+                sample = "motion_orbit(k, \"In orbit\", \"Three satellites online\")"
+            }
+            "Radar" -> {
+                motion_radar(k, "Signal found", "Tokyo · 18 ms")
+                sample = "motion_radar(k, \"Signal found\", \"Tokyo · 18 ms\")"
+            }
+            "Equalizer" -> {
+                motion_equalizer(k, "Soundcheck", "Studio session 04")
+                sample = "motion_equalizer(k, \"Soundcheck\", \"Studio session 04\")"
+            }
+            "Vinyl" -> {
+                motion_vinyl(k, "Side A", "Late night frequencies")
+                sample = "motion_vinyl(k, \"Side A\", \"Late night frequencies\")"
+            }
+            "Deck" -> {
+                motion_deck(k, "Print collection", "A study in color")
+                sample = "motion_deck(k, \"Print collection\", \"A study in color\")"
+            }
+            "Beacon" -> {
+                motion_beacon(k, "Available", "Taking on projects")
+                sample = "motion_beacon(k, \"Available\", \"Taking on projects\")"
+            }
+            "Shine" -> {
+                motion_shine(k, "Get early access", "/designer")
+                sample = "motion_shine(k, \"Get early access\", \"/designer\")"
+            }
+            "Launch" -> {
+                motion_launch(k, "Visit the lab", "/designer")
+                sample = "motion_launch(k, \"Visit the lab\", \"/designer\")"
+            }
+            "Underline" -> {
+                motion_underline(k, "Read the story", "/designer")
+                sample = "motion_underline(k, \"Read the story\", \"/designer\")"
+            }
+            "Ticket link" -> {
+                motion_ticket(k, "Claim a pass", "/designer")
+                sample = "motion_ticket(k, \"Claim a pass\", \"/designer\")"
+            }
+            "Heart" -> {
+                motion_heart(k, "Favorite")
+                sample = "motion_heart(k, \"Favorite\")"
+            }
+            "Bookmark" -> {
+                motion_bookmark(k, "Read later")
+                sample = "motion_bookmark(k, \"Read later\")"
+            }
+            "Eclipse" -> {
+                motion_eclipse(k, "Night mode")
+                sample = "motion_eclipse(k, \"Night mode\")"
+            }
+            "Flip card" -> {
+                motion_flip(k, "Flip the card", "A little surprise.")
+                sample = "motion_flip(k, \"Flip the card\", \"A little surprise.\")"
+            }
+            "Envelope" -> {
+                motion_envelope(k, "Open invitation", "See you Friday at six.")
+                sample = "motion_envelope(k, \"Open invitation\", \"See you Friday at six.\")"
+            }
+            "Expand panel" -> {
+                motion_expand(k, "Delivery details", "Ships in two working days.")
+                sample = "motion_expand(k, \"Delivery details\", \"Ships in two working days.\")"
             }
             _ -> {}
         }

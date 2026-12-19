@@ -22,7 +22,32 @@ const types = {
   Divider: ['—'],
   Spacer: ['↕'],
   Footer: ['©', '© Hanami Studio', 'Back to top', '/#top'],
+  Orbit: ['◎', 'In orbit', 'Three satellites online'],
+  Radar: ['◔', 'Signal found', 'Tokyo · 18 ms'],
+  Equalizer: ['▥', 'Soundcheck', 'Studio session 04'],
+  Vinyl: ['◉', 'Side A', 'Late night frequencies'],
+  Deck: ['▱', 'Print collection', 'A study in color'],
+  Beacon: ['◌', 'Available', 'Taking on projects'],
+  Shine: ['✧', 'Get early access', '', '/#work'],
+  Launch: ['↗', 'Visit the lab', '', '/#work'],
+  Underline: ['⌁', 'Read the story', '', '/#work'],
+  Ticket: ['✧', 'Claim a pass', '', '/#work'],
+  Heart: ['♡', 'Favorite'],
+  Bookmark: ['⚑', 'Read later'],
+  Eclipse: ['◑', 'Night mode'],
+  Flip: ['↻', 'Flip the card', 'A little surprise.'],
+  Envelope: ['◇', 'Open invitation', 'See you Friday at six.'],
+  Expand: ['⊕', 'Delivery details', 'Ships in two working days.'],
 }
+const entrances = ['None', 'Fade', 'Rise', 'Drift', 'Scale', 'Wipe', 'Swing', 'Fold', 'Spring']
+const curves = {
+  Soft: 'cubic-bezier(.22,.82,.22,1)',
+  Bounce: 'cubic-bezier(.24,1.42,.4,1)',
+  Snappy: 'cubic-bezier(.16,1,.3,1)',
+  Linear: 'linear',
+}
+const hovers = ['None', 'Lift', 'Tilt', 'Grow', 'Glow', 'Press']
+const defaults = { enter: 'None', curve: 'Soft', duration: 650, delay: 0, hover: 'None' }
 const tones = ['Paper', 'Tint', 'Accent', 'Ink']
 const widths = ['Full', 'Half', 'Third']
 const alignments = ['Left', 'Center', 'Right']
@@ -40,6 +65,7 @@ function make(kind, overrides = {}) {
     align: 'Left',
     art: 'None',
     gap: 24,
+    ...defaults,
     ...overrides,
   }
 }
@@ -53,18 +79,24 @@ const fresh = () => ({
 const starter = fresh()
 starter.pages[0].blocks = [
   make('Menu'),
-  make('Hero', { tone: 'Accent', gap: 52, art: 'Bloom' }),
-  make('Heading', { title: 'Selected work', anchor: 'work' }),
+  make('Hero', { tone: 'Accent', gap: 52, art: 'Bloom', enter: 'Rise', duration: 850 }),
+  make('Heading', { title: 'Selected work', anchor: 'work', enter: 'Fade', delay: 150 }),
   make('Card', {
     width: 'Half',
     tone: 'Ink',
     title: '01   /   Kumo',
+    enter: 'Rise',
+    delay: 250,
+    hover: 'Lift',
     body: 'A home for independent artists.',
   }),
   make('Card', {
     width: 'Half',
     tone: 'Tint',
     title: '02   /   Yoru',
+    enter: 'Rise',
+    delay: 350,
+    hover: 'Lift',
     body: 'A playground for creative coding.',
   }),
   make('FAQ', { title: 'Can we work together?', body: 'Send a note to hello@example.com.' }),
@@ -101,6 +133,14 @@ function validate(s) {
       check(Object.hasOwn(types, b.kind) && typeof b.kind === 'string' && tones.includes(b.tone))
       if (b.art === undefined) b.art = 'None'
       check(artwork.includes(b.art))
+      for (const [field, value] of Object.entries(defaults)) if (b[field] === undefined) b[field] = value
+      check(
+        entrances.includes(b.enter) && Object.keys(curves).includes(b.curve) && hovers.includes(b.hover),
+      )
+      check(
+        Number.isInteger(b.duration) && b.duration >= 150 && b.duration <= 2000 && b.duration % 50 === 0,
+      )
+      check(Number.isInteger(b.delay) && b.delay >= 0 && b.delay <= 2000 && b.delay % 50 === 0)
       check(
         widths.includes(b.width) &&
           alignments.includes(b.align) &&
@@ -197,6 +237,31 @@ radial-gradient(ellipse 29% 20% at 71% 50%,currentColor 99%,transparent)}
 .site blockquote {font-size:1.6em;font-style:italic}
 .site hr {border:none;border-top:1px solid currentColor}
 .site pre {font-size:.9em}
+.site {overflow-x:clip}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes in-Fade { from {opacity:0} }
+  @keyframes in-Rise { from {opacity:0;transform:translateY(25px)} }
+  @keyframes in-Drift { from {opacity:0;transform:translateX(-42px)} }
+  @keyframes in-Scale { from {opacity:0;transform:scale(.88)} }
+  @keyframes in-Wipe { from {clip-path:inset(0 100% 0 0)} to {clip-path:inset(0)} }
+  @keyframes in-Swing { from {opacity:0;transform:translateY(20px) rotate(-5deg)} }
+  @keyframes in-Fold { from {opacity:0;transform:perspective(900px) rotateX(-45deg) translateY(-12px)} }
+  @keyframes in-Spring { 0% {opacity:0;transform:scale(.78)} 55% {transform:scale(1.035)} 78% {transform:scale(.987)} }
+  @keyframes in-Bloom { from {opacity:0;transform:rotate(-110deg) scale(.5)} }
+  .site:not(#canvas) .block[data-enter],.site .playing[data-enter] { animation:var(--arrival) var(--duration) var(--curve) var(--delay) backwards }
+  .site:not(#canvas) .bloom[data-enter]::after,.site .playing.bloom[data-enter]::after { animation:in-Bloom var(--duration) var(--curve) calc(var(--delay) + 70ms) backwards }
+  .site:not(#canvas) .block[data-hover] { transition:translate .34s cubic-bezier(.22,1.25,.25,1),rotate .34s,scale .34s,box-shadow .3s }
+  .site:not(#canvas) .block[data-hover]:is(:hover,:focus-within) { z-index:1 }
+  .site:not(#canvas) [data-hover=Lift]:is(:hover,:focus-within) {translate:0 -6px;box-shadow:0 12px 24px #0002}
+  .site:not(#canvas) [data-hover=Tilt]:is(:hover,:focus-within) {rotate:-2deg}
+  .site:not(#canvas) [data-hover=Grow]:is(:hover,:focus-within) {scale:1.04}
+  .site:not(#canvas) [data-hover=Glow]:is(:hover,:focus-within) {box-shadow:inset 0 0 0 3px var(--accent),0 0 30px var(--accent)}
+  .site:not(#canvas) [data-hover=Press]:is(:hover,:focus-within) {scale:.97}
+  .site .cta {transition:transform .32s cubic-bezier(.24,1.5,.4,1)}
+  .site .cta:is(:hover,:focus-visible) {transform:translateY(-3px)}
+  .site .cta:active {transform:scale(.94)}
+  .site details:not(.mx)[open] p {animation:in-Rise .34s ease-out}
+}
 @container(max-width:540px){.site .Half,.site .Third{grid-column:span 6}.site .bloom::after{display:none}}
 `
 const sheet = document.createElement('style')
@@ -240,6 +305,36 @@ const templates = {
   Code: '<pre><code>~title~</code></pre>',
   Divider: '<hr>',
   Spacer: '',
+  Orbit:
+    '<div class="mx mx-orbit"><span class="mx-art" aria-hidden="true"><i></i><i></i><i></i></span><span class="mx-caption"><strong>~title~</strong><small>~detail~</small></span></div>',
+  Radar:
+    '<div class="mx mx-radar"><span class="mx-art" aria-hidden="true"><i></i><i></i></span><span class="mx-caption"><strong>~title~</strong><small>~detail~</small></span></div>',
+  Equalizer:
+    '<div class="mx mx-equalizer"><span class="mx-art" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="mx-caption"><strong>~title~</strong><small>~detail~</small></span></div>',
+  Vinyl:
+    '<div class="mx mx-vinyl"><span class="mx-art" aria-hidden="true"><i></i></span><span class="mx-caption"><strong>~title~</strong><small>~detail~</small></span></div>',
+  Deck: '<div class="mx mx-deck"><span class="mx-art" aria-hidden="true"><i></i><i></i><i></i></span><span class="mx-caption"><strong>~title~</strong><small>~detail~</small></span></div>',
+  Beacon:
+    '<div class="mx mx-beacon"><span class="mx-art" aria-hidden="true"><i></i><i></i></span><span class="mx-caption"><strong>~title~</strong><small>~detail~</small></span></div>',
+  Shine:
+    '<a class="mx mx-shine" href="~url~">~title~<span class="mx-art" aria-hidden="true"><i></i></span></a>',
+  Launch:
+    '<a class="mx mx-launch" href="~url~">~title~<span class="mx-art" aria-hidden="true"><i></i></span></a>',
+  Underline:
+    '<a class="mx mx-underline" href="~url~">~title~<span class="mx-art" aria-hidden="true"><i></i></span></a>',
+  Ticket:
+    '<a class="mx mx-ticket" href="~url~">~title~<span class="mx-art" aria-hidden="true"><i></i></span></a>',
+  Heart:
+    '<label class="mx mx-heart"><input type="checkbox"><span class="mx-art" aria-hidden="true"><i></i></span>~title~</label>',
+  Bookmark:
+    '<label class="mx mx-bookmark"><input type="checkbox"><span class="mx-art" aria-hidden="true"><i></i></span>~title~</label>',
+  Eclipse:
+    '<label class="mx mx-eclipse"><input type="checkbox"><span class="mx-art" aria-hidden="true"><i></i></span>~title~</label>',
+  Flip: '<details class="mx mx-flip"><summary><span class="mx-art" aria-hidden="true"><i></i></span>~title~</summary><span>~detail~</span></details>',
+  Envelope:
+    '<details class="mx mx-envelope"><summary><span class="mx-art" aria-hidden="true"><i></i></span>~title~</summary><span>~detail~</span></details>',
+  Expand:
+    '<details class="mx mx-expand"><summary><span class="mx-art" aria-hidden="true"><i></i></span>~title~</summary><span>~detail~</span></details>',
 }
 // Menu markup comes only from validated project paths and escaped page titles.
 function menuLinks(p) {
@@ -257,7 +352,12 @@ function properties(b, p) {
   if (kind === 'Menu') values.links = menuLinks(p)
   const id = anchor.test(b.anchor) && b.anchor !== 'top' ? ` id="${b.anchor}"` : ''
   const art = b.kind === 'Hero' && b.art === 'Bloom' ? ' bloom' : ''
-  const start = `<div${id} class="block ${b.width} ${b.tone}${art}" style="--gap:${b.gap}px;--align:${b.align.toLowerCase()}">`
+  const enter = b.enter === 'None' ? '' : ` data-enter="${b.enter}"`
+  const hover = b.hover === 'None' ? '' : ` data-hover="${b.hover}"`
+  const timing = enter
+    ? `;--arrival:in-${b.enter};--duration:${b.duration}ms;--delay:${b.delay}ms;--curve:${curves[b.curve]}`
+    : ''
+  const start = `<div${id}${enter}${hover} class="block ${b.width} ${b.tone}${art}" style="--gap:${b.gap}px;--align:${b.align.toLowerCase()}${timing}">`
   return { start, kind, values }
 }
 function blockHTML(b, p) {
@@ -268,8 +368,19 @@ function blockHTML(b, p) {
   return start + body + '</div>'
 }
 
+const isMotion = (kind) => templates[kind].includes('class="mx ')
+const usesMotion = (p) => p.blocks.some((b) => isMotion(b.kind))
+function componentStyles() {
+  // A failed request can leave an unreadable stylesheet in Chromium.
+  try {
+    return Array.from($('#motion-sheet').sheet?.cssRules ?? [], (rule) => rule.cssText).join('\n')
+  } catch {
+    return ''
+  }
+}
+const sharedCSS = componentStyles()
 function siteCSS() {
-  return `body{margin:0;container-type:inline-size;background:${site.paper}}\n${styles}`
+  return `body{margin:0;container-type:inline-size;background:${site.paper}}\n${styles}\n`
 }
 function headParts(p) {
   return [
@@ -298,6 +409,16 @@ function component(kind) {
 }`,
   }
 }
+function styleTask(name, css) {
+  const calls = css
+    .split(/(?<=\n)/)
+    .map((line) => '    word_builder::append(out, ' + literal(line) + ')')
+  return `task ${name}() -> word {
+    pilot out = word_builder::new()
+${calls.join('\n')}
+    give back word_builder::finish(out)
+}`
+}
 function generate() {
   const used = new Map()
   const pages = site.pages.map((p, i) => {
@@ -306,6 +427,7 @@ function generate() {
     const [head, body] = headParts(p)
     append(literal(head + '<style>'))
     append('stylesheet()')
+    if (usesMotion(p)) append('motion_styles()')
     append(literal('</style></head>' + body))
     for (const block of p.blocks) {
       const { start, kind, values } = properties(block, p)
@@ -331,15 +453,8 @@ task escape_text(value: word) -> word {
     give back value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace(${literal('"')}, "&quot;")
 }
 
-task stylesheet() -> word {
-    pilot out = word_builder::new()
-${siteCSS()
-  .trim()
-  .split('\n')
-  .map((line) => '    word_builder::append(out, ' + literal(line) + ')')
-  .join('\n')}
-    give back word_builder::finish(out)
-}
+${styleTask('stylesheet', siteCSS())}
+${site.pages.some(usesMotion) ? styleTask('motion_styles', sharedCSS) : ''}
 
 ${[...used.values()].join('\n\n')}
 
@@ -382,6 +497,21 @@ task main() {
 }
 
 const canvas = $('#canvas')
+const reduced = matchMedia('(prefers-reduced-motion: reduce)')
+function play(items) {
+  if (reduced.matches) return
+  const nodes = items ?? Array.from(canvas.children)
+  for (const node of nodes) node.classList.remove('playing')
+  void canvas.offsetWidth
+  for (const node of nodes) node.classList.add('playing')
+}
+$('#replay').onclick = () => play()
+function motionPreference() {
+  $('#replay').disabled = reduced.matches
+  if (reduced.matches) canvas.getAnimations({ subtree: true }).forEach((a) => a.cancel())
+}
+reduced.addEventListener('change', motionPreference)
+motionPreference()
 function paint() {
   if (!$('#layers').hidden) drawLayers()
   canvas.style.cssText = theme()
@@ -389,7 +519,11 @@ function paint() {
   canvas.innerHTML = blocks()
     .map((b) => blockHTML(b, page()))
     .join('')
-  if ($('#live').open) $('#source').textContent = generate()
+  const missing = !sharedCSS && site.pages.some(usesMotion)
+  $('#export').disabled = missing
+  $('#preview').disabled = !sharedCSS && usesMotion(page())
+  $('#missing').hidden = !missing
+  if ($('#live').open) showSource()
   Array.from(canvas.children).forEach((el, i) => {
     // Page anchors only belong in the preview and exported document.
     el.removeAttribute('id')
@@ -398,7 +532,7 @@ function paint() {
     el.tabIndex = 0
     el.setAttribute('role', 'button')
     el.setAttribute('aria-label', 'Edit ' + blocks()[i].kind + ' ' + (i + 1))
-    el.querySelectorAll('a,summary').forEach((child) => (child.tabIndex = -1))
+    el.querySelectorAll('a,summary,input').forEach((child) => (child.tabIndex = -1))
     el.onclick = (event) => {
       event.preventDefault()
       selected = i
@@ -421,8 +555,18 @@ function control(container, model, prop, label, kind = 'text') {
   const el = document.createElement(
     Array.isArray(kind) ? 'select' : kind === 'textarea' ? 'textarea' : 'input',
   )
+  el.setAttribute('aria-label', label)
   if (Array.isArray(kind)) kind.forEach((item) => el.add(new Option(item, item)))
   else if (kind !== 'textarea') el.type = kind
+  if (prop === 'duration' || prop === 'delay') {
+    el.min = prop === 'duration' ? 150 : 0
+    el.max = 2000
+    el.step = 50
+    const update = () => (group.firstChild.textContent = label + ' ' + el.value + 'ms')
+    el.value = model[prop]
+    el.addEventListener('input', update)
+    update()
+  }
   el.value = model[prop]
   if (el.tagName !== 'SELECT') el.maxLength = prop === 'anchor' ? 49 : 1500
   if (prop === 'anchor') el.pattern = '(?!top$)[a-z][a-z0-9\\-]{0,48}'
@@ -435,11 +579,32 @@ function control(container, model, prop, label, kind = 'text') {
     started = el.tagName !== 'SELECT'
     model[prop] = kind === 'range' ? Number(el.value) : el.value
     paint()
+    if (container === $('#timing')) {
+      if (prop === 'enter') {
+        motionControls(model)
+        $('#timing select').focus({ preventScroll: true })
+      }
+      play([canvas.children[selected]])
+    }
     persist()
   }
   group.append(el)
   container.append(group)
   return el
+}
+function motionControls(b) {
+  const panel = $('#timing')
+  $('#motion').hidden = !b
+  panel.replaceChildren()
+  if (!b) return
+  $('#effect').textContent = b.enter
+  control(panel, b, 'enter', 'Entrance', entrances)
+  if (b.enter !== 'None') {
+    control(panel, b, 'curve', 'Easing', Object.keys(curves))
+    control(panel, b, 'duration', 'Time', 'range')
+    control(panel, b, 'delay', 'Delay', 'range')
+  }
+  control(panel, b, 'hover', 'Hover · try in Preview', hovers)
 }
 function draw() {
   $('#pages').replaceChildren(...site.pages.map((p, i) => new Option(p.name, i)))
@@ -450,6 +615,7 @@ function draw() {
   const themePanel = $('#theme'),
     fields = $('#fields'),
     b = current()
+  motionControls(b)
   themePanel.replaceChildren()
   fields.replaceChildren()
   for (const name of ['accent', 'paper', 'ink'])
@@ -466,7 +632,7 @@ function draw() {
     }
     if (type.length > 1)
       control(fields, b, 'title', b.kind === 'Image' ? 'Alt text' : 'Text', 'textarea')
-    if (type.length > 2 && b.kind !== 'Button' && b.kind !== 'Image')
+    if (templates[b.kind].includes('~detail~'))
       control(
         fields,
         b,
@@ -538,6 +704,7 @@ function clearDrop() {
 function draggable(el, item) {
   el.draggable = true
   el.ondragstart = (e) => {
+    finishReorder()
     dragging = item
     e.dataTransfer.effectAllowed = item.kind ? 'copy' : 'move'
     e.dataTransfer.setData('text/plain', item.kind || 'block')
@@ -562,6 +729,7 @@ function draggable(el, item) {
       cancel()
       if (event.touches.length !== 1) return
       timer = setTimeout(() => {
+        finishReorder()
         dragging = item
         el.classList.add('moving')
       }, 350)
@@ -605,15 +773,38 @@ function draggable(el, item) {
     { passive: false },
   )
 }
+function finishReorder() {
+  for (const animation of canvas.getAnimations({ subtree: true })) {
+    if (animation.id === 'reorder') animation.finish()
+  }
+}
 function insert(item, pos) {
   if (item.kind && blocks().length >= 100) return alert('Limit of 100 blocks per page')
   remember()
+  const before = new Map(blocks().map((model, i) => [model, canvas.children[i].getBoundingClientRect()]))
   const block = item.kind ? make(item.kind) : blocks().splice(item.index, 1)[0]
   if (item.index < pos) pos--
   blocks().splice(pos, 0, block)
   selected = pos
   draw()
+  if (!reduced.matches && !item.kind) {
+    // Animate siblings from their previous positions after a drop, without moving hit targets during drag.
+    const after = Array.from(canvas.children, (node) => node.getBoundingClientRect())
+    blocks().forEach((model, i) => {
+      const old = before.get(model)
+      if (!old) return
+      const x = old.x - after[i].x,
+        y = old.y - after[i].y
+      if (x || y)
+        canvas.children[i].animate([{ translate: `${x}px ${y}px` }, { translate: '0px 0px' }], {
+          id: 'reorder',
+          duration: 280,
+          easing: curves.Soft,
+        })
+    })
+  }
   canvas.children[selected].scrollIntoView({ block: 'nearest' })
+  if (item.kind) play([canvas.children[selected]])
 }
 function dropPoint(e) {
   const row = e.target.closest('#layers button')
@@ -652,10 +843,51 @@ for (const [kind, [icon]] of Object.entries(types)) {
   const symbol = document.createElement('b')
   symbol.setAttribute('aria-hidden', 'true')
   symbol.textContent = icon
+  if (isMotion(kind)) btn.dataset.motion = ''
   btn.append(symbol, kind)
   btn.onclick = () => insert({ kind }, Math.min(selected + 1, blocks().length))
   draggable(btn, { kind })
   $('#palette').append(btn)
+}
+function filterPalette() {
+  const query = $('#find').value.trim().toLowerCase()
+  const motion = $('#kinetic').getAttribute('aria-pressed') === 'true'
+  $('#sequence').hidden = !motion || !!query
+  let shown = 0
+  for (const btn of $('#palette').children) {
+    btn.hidden =
+      !btn.lastChild.textContent.toLowerCase().includes(query) ||
+      (motion && !btn.hasAttribute('data-motion'))
+    if (!btn.hidden) shown++
+  }
+  $('#count').textContent = !shown ? 'No matching blocks' : shown + ' blocks · Drag or click to add'
+}
+$('#find').oninput = filterPalette
+$('#kinetic').onclick = () => {
+  $('#kinetic').setAttribute('aria-pressed', $('#kinetic').getAttribute('aria-pressed') !== 'true')
+  filterPalette()
+  $('#palette').scrollLeft = 0
+}
+filterPalette()
+$('#sequence').onclick = () => {
+  const tiles = ['Orbit', 'Equalizer', 'Vinyl', 'Radar', 'Deck', 'Beacon']
+  if (blocks().length + tiles.length > 100)
+    return alert('This sequence needs six free blocks on the page.')
+  remember()
+  selected = Math.min(selected + 1, blocks().length)
+  const sequence = tiles.map((kind, i) =>
+    make(kind, {
+      width: 'Third',
+      tone: i % 2 ? 'Tint' : 'Ink',
+      enter: 'Rise',
+      delay: 200 + i * 100,
+      hover: 'Lift',
+    }),
+  )
+  blocks().splice(selected, 0, ...sequence)
+  draw()
+  canvas.children[selected].scrollIntoView({ block: 'nearest' })
+  play(Array.from(canvas.children).slice(selected, selected + tiles.length))
 }
 $('#up').onclick = () => insert({ index: selected }, selected - 1)
 $('#down').onclick = () => insert({ index: selected }, selected + 2)
@@ -737,7 +969,6 @@ $('#mobile').onclick = () => device(true)
 $('#fit').onclick = () => device(false)
 function showPage(p, hash = '') {
   const frame = $('#viewer iframe')
-  const [head, body] = headParts(p)
   $('#previewPath').textContent = p.path
   frame.onload = () => {
     const doc = frame.contentDocument
@@ -757,10 +988,15 @@ function showPage(p, hash = '') {
       else $('#previewPath').textContent = path.startsWith('/') ? 'Page not found' : href
     })
   }
-  frame.srcdoc = [
+  frame.srcdoc = renderPage(p)
+}
+function renderPage(p) {
+  const [head, body] = headParts(p)
+  return [
     head,
     '<style>',
     siteCSS(),
+    usesMotion(p) ? sharedCSS : '',
     '</style></head>',
     body,
     ...p.blocks.map((b) => blockHTML(b, p)),
@@ -793,15 +1029,40 @@ $('#file').onchange = async (e) => {
     alert('Cannot import this project. Check the file and version.')
   }
 }
-$('#live').ontoggle = () => {
-  if ($('#live').open) $('#source').textContent = generate()
+function showSource() {
+  $('#source').textContent = $('#export').disabled ? $('#missing').textContent : generate()
 }
-$('#export').onclick = () => {
+$('#live').ontoggle = () => {
+  if ($('#live').open) showSource()
+}
+// The Academy accepts script-mode FREAK as text/plain. A named form field
+// adds an '=' separator, so the first line is a FREAK comment. The compiler is
+// never contacted on preview, copy, download or project import.
+function chooseTarget(wasm) {
   $('#copy').textContent = 'Copy code'
-  $('#code').value = generate()
+  $('#wasm').setAttribute('aria-pressed', wasm)
+  $('#server').setAttribute('aria-pressed', !wasm)
+  $('#nativeInfo').hidden = wasm
+  $('#wasmInfo').hidden = !wasm
+  $('#download').textContent = wasm ? 'Download page.fk' : 'Download main.fk'
+  const code = wasm ? 'say ' + literal(renderPage(page())) : generate()
+  $('#code').value = code
+  $('#scriptSource').value = wasm ? '\n' + code : ''
+  if (!wasm) return
+  const bytes = new TextEncoder().encode('-- Shiori=\r\n' + code + '\r\n').length
+  $('#build').disabled = bytes > 65536
+  $('#size').textContent =
+    bytes > 65536
+      ? 'Over 64 KiB. Shorten this page to build online.'
+      : (bytes / 1024).toFixed(1) + ' / 64 KiB'
+}
+$('#wasm').onclick = () => chooseTarget(true)
+$('#server').onclick = () => chooseTarget(false)
+$('#export').onclick = () => {
+  chooseTarget(false)
   $('#output').showModal()
 }
-$('#download').onclick = () => save('main.fk', $('#code').value)
+$('#download').onclick = () => save($('#wasmInfo').hidden ? 'main.fk' : 'page.fk', $('#code').value)
 $('#copy').onclick = async () => {
   try {
     await navigator.clipboard.writeText($('#code').value)
@@ -812,3 +1073,4 @@ $('#copy').onclick = async () => {
   }
 }
 draw()
+play()

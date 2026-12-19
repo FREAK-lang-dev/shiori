@@ -67,7 +67,7 @@ async function test(browser, dir) {
     .evaluateAll((nodes) => nodes.map((el) => el.lastChild.textContent))) {
     await palette(name).click()
   }
-  assert.equal((await order()).length, 20)
+  assert.equal((await order()).length, 36)
   await block('Image').click()
   await page.getByLabel('Image URL (HTTPS)').fill('https://example.invalid/art.png')
   await block('Button').click()
@@ -96,6 +96,7 @@ async function test(browser, dir) {
   await warning.accept()
   await load
   assert.equal(await block('Badge').innerText(), title)
+  const previews = await page.evaluate(() => site.pages.map(renderPage))
   await page.click('#export')
   const download = page.waitForEvent('download')
   await page.click('#download')
@@ -126,6 +127,8 @@ async function test(browser, dir) {
     }
     const result = await page.goto(origin)
     assert.equal(result.status(), 200)
+    assert.equal(await result.text(), previews[0])
+    assert.equal(await (await page.request.get(origin + '/extras')).text(), previews[2])
     assert.match(result.headers()['content-type'], /^text\/html/)
     assert.equal(await page.locator('.pill').innerText(), title)
     assert.equal(await page.locator('script').count(), 0)
@@ -133,7 +136,27 @@ async function test(browser, dir) {
     await page.getByText('Small team. Big ideas.').waitFor()
     await page.getByRole('link', { name: 'Extras' }).click()
     await page.waitForURL(origin + '/extras')
-    assert.equal(await page.locator('.block').count(), 20)
+    assert.equal(await page.locator('.block').count(), 36)
+    assert.equal(await page.locator('.mx').count(), 16)
+    assert.equal(
+      await page
+        .locator('.mx-orbit i')
+        .first()
+        .evaluate((el) => getComputedStyle(el).animationName),
+      'mx-spin',
+    )
+    await page.locator('.mx-heart input').press('Space')
+    assert.ok(await page.locator('.mx-heart input').isChecked())
+    await page.locator('.mx-envelope summary').press('Enter')
+    await page.locator('.mx-envelope[open]').waitFor()
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    assert.equal(
+      await page
+        .locator('.mx-orbit i')
+        .first()
+        .evaluate((el) => getComputedStyle(el).animationName),
+      'none',
+    )
     assert.equal(await page.getByRole('link', { name: 'Explore' }).getAttribute('href'), '#')
     assert.equal((await page.goto(origin + '/missing')).status(), 404)
   } finally {
