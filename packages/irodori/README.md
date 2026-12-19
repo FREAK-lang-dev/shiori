@@ -1,0 +1,48 @@
+# Irodori
+
+Irodori (彩り, "colouring") is the stylesheet behind [Kumiki](../kumiki) and the [Shiori gallery](https://shiori.freaklang.dev). It holds the colour tokens, a dark and a light palette, a small base reset and the look of every Kumiki component. There is no CSS build step.
+
+## Use it
+
+```toml
+[dependencies]
+irodori = "^0.1.0"
+```
+
+Serve the stylesheet from your app and link it before your own CSS:
+
+```fk
+use akuma::{rite_get, reply_text, reply_header_set}
+use irodori::{irodori_css}
+
+-- in your app setup
+rite_get(app, "/irodori.css", "irodori")
+
+-- in your dispatcher
+"irodori" -> {
+    reply_text(req, 200, irodori_css())
+    reply_header_set(req, "Content-Type", "text/css; charset=utf-8")
+}
+```
+
+With Kamishibai, add `<link rel='stylesheet' href='/irodori.css'>` through `kamishibai_head`.
+
+## Themes and tokens
+
+Dark is the default and lives on `:root` (and on `.irodori`). Put `data-theme="light"` on any element to switch that subtree to the light palette. Add the `irodori` class to your root element if you also want its background, text colour and font.
+
+Override any token on any element to recolour everything inside it:
+
+| Token | Meaning |
+|---|---|
+| `--bg`, `--surface`, `--raised` | page, card and hover backgrounds |
+| `--border` | lines and outlines |
+| `--text`, `--muted` | main and secondary text |
+| `--accent`, `--wash` | the highlight colour and its soft background |
+| `--success`, `--positive` | success text and its background |
+| `--gap` | padding inside alerts, cards and code blocks |
+| `--corner` | corner radius used by the newer components (and by `frame_start` frames) |
+
+## Editing
+
+`irodori.css` is the source. After editing it, run `python3 tools/gen_css.py` to rebake `src/irodori.fk`. CI runs `python3 tools/gen_css.py --check` and the package test, which compares the baked word with the file byte for byte.

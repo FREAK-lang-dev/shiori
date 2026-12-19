@@ -1,14 +1,16 @@
-use akuma::{Akuma, Offering, summon, rite_get, ritual_name, reply_file, reply_text}
+use akuma::{Akuma, Offering, summon, rite_get, ritual_name, reply_file, reply_text, reply_header_set}
 use kamishibai::{Koma, kamishibai_bind, kamishibai_answer, kamishibai_rite, kamishibai_title, kamishibai_head, scene, act, acting, el, cls, attr, shut, el_ink, ink, hold_int, hold_bool, cued, stir_int, stir_bool, hold_word, stir_word, cue, bind}
+use irodori::{irodori_css}
 use kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches, columns, reaction, carousel, live_meter, reveal, suggest, multi_select, chat_line, poster, feed_item, key_value, frame_start, ring_gauge, ticket_stub, split_bar, stamp, toggled_text, terminal_line, marquee_stat, sticky_note, route_map, rank_bar, label_input, status_light}
 
 task build_app() -> Akuma {
     pilot app = summon()
     pilot show = kamishibai_bind(app)
     kamishibai_title(show, "Shiori / Component Lab")
-    kamishibai_head(show, "<link rel='icon' type='image/svg+xml' href='/favicon.svg'><link rel='stylesheet' href='/irodori.css'>")
+    kamishibai_head(show, "<link rel='icon' type='image/svg+xml' href='/favicon.svg'><link rel='stylesheet' href='/irodori.css'><link rel='stylesheet' href='/shiori.css'>")
     scene(show, "/", "gallery")
     rite_get(app, "/irodori.css", "style")
+    rite_get(app, "/shiori.css", "chrome")
     rite_get(app, "/dusk.png", "art")
     rite_get(app, "/favicon.svg", "favicon")
     rite_get(app, "/icons.svg", "icons")
@@ -24,7 +26,11 @@ task dispatch_gallery(req: Offering) -> void {
         give back
     }
     when ritual_name(req) {
-        "style" -> { reply_file(req, "irodori.css") }
+        "style" -> {
+            reply_text(req, 200, irodori_css())
+            pilot typed = reply_header_set(req, "Content-Type", "text/css; charset=utf-8")
+        }
+        "chrome" -> { reply_file(req, "shiori.css") }
         "art" -> { reply_file(req, "dusk.png") }
         "favicon" -> { reply_file(req, "favicon.svg") }
         "icons" -> { reply_file(req, "icons.svg") }
