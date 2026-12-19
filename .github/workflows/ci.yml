@@ -82,6 +82,12 @@ jobs:
       - name: Visual builder test (compiles every generated snippet)
         run: node tests/builder.cjs
 
+      - name: Motion studio test
+        run: node tests/motion.cjs
+
+      - name: Site designer test (builds a downloaded three-page server)
+        run: node tests/designer.cjs
+
       - name: Server log
         if: always()
         run: cat "$RUNNER_TEMP/shiori.log" || true

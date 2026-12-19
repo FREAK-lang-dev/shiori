@@ -13,3 +13,7 @@ packages/*/hangar.lock
 !dusk.png
 !icons.svg
 !favicon.svg
+!designer.html
+!motion.css
+!designer.css
+!designer.js

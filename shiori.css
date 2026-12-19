@@ -152,3 +152,29 @@ footer h2 { margin:0 auto 0 0 }
   .workshop { grid-template-columns:minmax(0,1fr) }
   .inspector { border-right:0; border-bottom:1px solid var(--border) }
 }
+.hero a { color:#ffb6cf; width:fit-content; margin-top:12px; font-size:14px; font-weight:650 }
+
+/* Motion */
+.g12 { --y:-12em }
+@media (prefers-reduced-motion:no-preference) {
+  .lab { --spring:cubic-bezier(.2,1.42,.34,1); --ease:cubic-bezier(.22,.84,.27,1) }
+  .lab :is(.km-button,.km-reaction,.snippet,.rail button) { transition:transform .28s var(--spring) }
+  .lab :is(.km-button,.km-reaction,.snippet,.rail button):enabled:active { transform:scale(.94) }
+  .km-check [role=switch] { transition:background .23s }
+  .km-check [role=switch]::before { transition:transform .4s var(--spring),scale .22s }
+  .km-check [role=switch]:active::before { scale:1.28 .85 }
+  .km-tabs label { transition:color .25s,box-shadow .3s }
+  .km-tabs label:has(:checked) + p,.km-details[open] > :not(summary) { animation:shiori-in .32s var(--ease) }
+  .km-reaction[aria-pressed=true] { animation:shiori-like .42s var(--ease) }
+  .km-skeleton span { background:linear-gradient(100deg,var(--border) 35%,var(--raised) 50%,var(--border) 65%) 100% 0 / 250% 100%; animation:shiori-load 1.5s ease-in-out 3 }
+  .km-dialog[open],[popover]:popover-open { animation:shiori-in .32s var(--ease) }
+  .km-dialog[open]::backdrop,.km-drawer:popover-open::backdrop,.example:popover-open::backdrop { animation:shiori-fade .25s ease-out }
+  .km-drawer:popover-open { animation:shiori-drawer .42s var(--ease) }
+  .km-toast:popover-open { animation:shiori-toast .48s var(--spring) }
+  @keyframes shiori-in { from { opacity:0; transform:translateY(12px) scale(.97) } }
+  @keyframes shiori-fade { from { opacity:0 } }
+  @keyframes shiori-drawer { from { transform:translateX(100%) } }
+  @keyframes shiori-toast { from { opacity:0; transform:translateY(40px) scale(.92) } }
+  @keyframes shiori-like { 30% { transform:rotate(-5deg) scale(1.13) } 60% { transform:rotate(2deg) scale(.98) } }
+  @keyframes shiori-load { to { background-position:0 0 } }
+}
