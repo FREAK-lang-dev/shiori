@@ -2,7 +2,7 @@
 
 Kumiki (組木, joinery) is a set of ready-made [Kamishibai](https://github.com/FREAK-lang-dev/kamishibai) components: buttons, fields, switches, dialogs, popovers, toasts, drawers, tabs, navigation, pagination, gauges, timelines and more. Each one is a plain FREAK task that draws into a `Koma`. Every component is on show, with its FREAK call, in the [Shiori gallery](https://shiori.freaklang.dev).
 
-Kumiki draws markup with `km-*` classes. Its look comes from the [Irodori](../irodori) stylesheet, so add both.
+Kumiki draws markup with `km-*` classes. Its look comes from the [Irodori](../irodori) stylesheet, so add both. The `motion_*` blocks (orbit, radar, shine, heart, flip and the rest) use `mx-*` classes from Shiori's [motion.css](../../motion.css), which isn't in Irodori yet: copy it next to irodori.css if you use them.
 
 ## Use it
 
