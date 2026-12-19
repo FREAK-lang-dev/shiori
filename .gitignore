@@ -1,7 +1,10 @@
 /.freak/
 /hangar.lock
+packages/*/.freak/
+packages/*/hangar.lock
 /src/main
 /src/main.exe
 /src/main.fk.c
 /src/main.fk.ll
 __pycache__/
+node_modules/

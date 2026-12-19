@@ -22,8 +22,9 @@ assert "<h1" in html and ">Shiori</h1>" in html and ">0 clicks</output>" in html
 assert 'command="show-modal"' in html and 'commandfor="sample-dialog"' in html
 assert 'aria-labelledby="sample-dialog-title"' in html and 'method="dialog"' in html
 assert fetch("/favicon.svg", "image/svg+xml") == (root / "favicon.svg").read_bytes()
-assert fetch("/irodori.css", "text/css") == (root / "irodori.css").read_bytes()
-assert fetch("/source/kumiki.fk", "text/plain") == (root / "src/kumiki.fk").read_bytes()
+assert fetch("/irodori.css", "text/css") == (root / "packages/irodori/irodori.css").read_bytes()
+assert fetch("/shiori.css", "text/css") == (root / "shiori.css").read_bytes()
+assert fetch("/source/kumiki.fk", "text/plain") == (root / "packages/kumiki/src/kumiki.fk").read_bytes()
 assert fetch("/healthz") == b"ok"
 try:
     fetch("/missing")

@@ -42,7 +42,7 @@ async function test(browser) {
   }
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(),'shiori-snippets-'))
   try {
-    for(const entry of ['vendor','hangar.toml']) fs.cpSync(entry,path.join(tmp,entry),{recursive:true})
+    for(const entry of ['vendor','packages','hangar.toml']) fs.cpSync(entry,path.join(tmp,entry),{recursive:true})
     fs.mkdirSync(path.join(tmp,'src'))
     for(const file of fs.readdirSync('src').filter(f=>f.endsWith('.fk'))) fs.copyFileSync('src/'+file,path.join(tmp,'src',file))
     const file = path.join(tmp,'src/shiori.fk')
