@@ -3,7 +3,7 @@
 use std::test::{test_assert, test_assert_int}
 use akuma::{summon, akuma_quiet}
 use kamishibai::{Koma, Ito, koma_name, shut, kamishibai_on, scene, act, acting, ito_fake, fake_cue, ito_html}
-use self::kumiki::{button, badge, progress, dialog, tabs, pagination, stepper, reaction, frame_start, ring_gauge, card}
+use self::kumiki::{button, badge, progress, dialog, tabs, pagination, stepper, reaction, frame_start, ring_gauge, card, motion_shine, motion_heart, motion_flip}
 
 task showcase(k: Koma) -> void {
     button(k, "Launch", "launch", false, false)
@@ -18,6 +18,9 @@ task showcase(k: Koma) -> void {
     frame_start(k, "Mint", "Sharp")
     ring_gauge(k, "Sync", 75)
     card(k, "Status", "Nominal")
+    motion_shine(k, "Get early access", "/designer")
+    motion_heart(k, "Like")
+    motion_flip(k, "Flip me", "Other side")
     shut(k)
 }
 
@@ -53,6 +56,9 @@ task main() {
     test_assert("frame palette", html.contains("data-palette=\"Mint\"") and html.contains("data-corners=\"Sharp\""))
     test_assert("ring gauge fill", html.contains("--fill:75%"))
     test_assert("card body", html.contains("Nominal"))
+    test_assert("motion shine link", html.contains("class=\"mx mx-shine\"") and html.contains("href=\"/designer\""))
+    test_assert("motion heart checkbox", html.contains("class=\"mx mx-heart\"") and html.contains("type=\"checkbox\""))
+    test_assert("motion flip details", html.contains("class=\"mx mx-flip\"") and html.contains("Other side"))
 
     test_assert("next page cue", fake_cue(ito, "pages-next", ""))
     pump(ito)
