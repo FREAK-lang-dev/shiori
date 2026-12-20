@@ -1,6 +1,6 @@
 -- stylesheet: the baked word is the stylesheet, byte for byte.
 use std::test::{test_assert, test_assert_word}
-use self::irodori::{irodori_css, irodori_collections_css, irodori_version}
+use self::irodori::{irodori_css, irodori_collections_css, irodori_freak_css, irodori_version}
 
 task main() {
     pilot css = irodori_css()
@@ -16,6 +16,12 @@ task main() {
         test_assert("baked CSS matches collections.css", irodori_collections_css() == fs::result_word(sections))
     }
     fs::result_release(sections)
+    pilot brand = fs::read_ticket("freak.css")
+    test_assert("freak.css is readable", fs::result_ok(brand))
+    if fs::result_ok(brand) {
+        test_assert("baked CSS matches freak.css", irodori_freak_css() == fs::result_word(brand))
+    }
+    fs::result_release(brand)
     test_assert_word("version", "0.1.0", irodori_version())
     test_assert("dark tokens on :root", css.contains(":root,.irodori \{"))
     test_assert("light palette switch", css.contains("[data-theme=light] \{"))

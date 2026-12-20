@@ -25,6 +25,7 @@ COPY packages/ packages/
 COPY designer.html designer.css designer.js motion.css shiori.css icons.svg favicon.svg dusk.png ./
 RUN sha256sum --quiet -c vendor.sha256 && freak build --c --O0 \
  && install -D -m 0555 src/main /out/shiori \
+ && install -D -m 0444 packages/irodori/FKlg2.png /out/packages/irodori/FKlg2.png \
  && install -D -m 0444 packages/kumiki/src/kumiki.fk /out/packages/kumiki/src/kumiki.fk \
  && install -m 0444 designer.html designer.css designer.js motion.css shiori.css icons.svg favicon.svg dusk.png /out/
 
