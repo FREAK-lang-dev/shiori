@@ -45,6 +45,23 @@ task studio(k: Koma) -> void {
 
 Pass trusted URLs to section links. Keep `section_sizes`, `section_stars` and `section_packing` outside other forms. Each creates a form to keep its radio group independent. Choices stay in the browser.
 
+## freaklang.dev components
+
+The 32 `freak_*` tasks include the landing page, Academy, Releases and Community blocks. Serve Irodori's `freak.css` after the base stylesheet.
+
+```fk
+use kamishibai::{Koma}
+use kumiki::{freak_sitebar, freak_starfield, freak_actions}
+
+task home(k: Koma) -> void {
+    freak_sitebar(k, "FREAK", ["Home", "Academy"], ["/", "/academy"])
+    freak_starfield(k, "Alpha", "Code for pilots.", "Built at freak speed.", "A systems language.")
+    freak_actions(k, "Get started", "Releases", "/academy", "/releases")
+}
+```
+
+Pass trusted URLs to the link helpers. Sitebar and Sitemap pair page labels with URLs in order. Keep Installer and Quiz outside other forms so their native radio groups stay independent. The second quiz choice is the correct one. Playground displays supplied code and output as text.
+
 ## Notes
 
 - Interactions use native browser features (popover, dialog commands, radio groups, details), so the only script on the page is Kamishibai's client.

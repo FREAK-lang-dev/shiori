@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Added 32 `freak_*` tasks adapted from freaklang.dev, including page navigation, a starfield, platform selection and a keyboard-accessible quiz.
+
 Added 32 `section_*` tasks for Portfolio, Journal, Developer and Shop pages. They use Irodori’s optional `collections.css` stylesheet.
 
 ## 0.1.0

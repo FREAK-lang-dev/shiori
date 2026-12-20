@@ -8,6 +8,7 @@
     <link rel="stylesheet" href="/designer.css" />
     <link id="motion-sheet" rel="stylesheet" href="/motion.css" />
     <link id="collection-sheet" rel="stylesheet" href="/collections.css" />
+    <link id="freak-sheet" rel="stylesheet" href="/freak.css" />
     <script defer src="/designer.js"></script>
   </head>
   <body>
@@ -43,6 +44,7 @@
           <div class="row">
             <input id="find" aria-label="Find a block" placeholder="Find a block" type="search" />
           </div>
+          <button id="freakSite">New FREAK site</button>
           <div id="families" role="group" aria-label="Block collections">
             <button aria-pressed="true">All</button>
             <button id="kinetic" aria-pressed="false">Motion</button>
@@ -50,6 +52,10 @@
             <button aria-pressed="false">Journal</button>
             <button aria-pressed="false">Developer</button>
             <button aria-pressed="false">Shop</button>
+            <button aria-pressed="false" data-freak>FREAK</button>
+            <button aria-pressed="false">Academy</button>
+            <button aria-pressed="false">Releases</button>
+            <button aria-pressed="false">Community</button>
           </div>
           <p id="count" aria-live="polite">Drag onto the page or click to add.</p>
           <button id="sequence" hidden>＋ Insert six-block sequence</button>

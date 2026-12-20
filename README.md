@@ -1,6 +1,6 @@
 # Shiori Component Gallery and Site Designer
 
-A local FREAK workbench with 160 examples across sixteen categories. Search by component name, choose a category, and use the code icon on any preview to see its FREAK call. **Kumiki source** opens the complete component module.
+A local FREAK workbench with 192 examples across twenty categories. Search by component name, choose a category, and use the code icon on any preview to see its FREAK call. **Kumiki source** opens the complete component module.
 
 Open **Visual builder** to edit one of 18 components. Choose a palette and corners, then change the label, detail or percentage. The preview and FREAK snippet update over the WebSocket. Select the snippet and copy it into a Kamishibai rendering task with a Koma named k, the matching `use kumiki::{...}` imports (including frame_start), shut from Kamishibai and the Irodori stylesheet. The builder emits calls only and never executes submitted text.
 
@@ -12,7 +12,7 @@ The Interactive, Insights, Forms and Social sections contain 13 recipes each. Th
 
 Open **Open site designer** from the gallery or visit `/designer`. Start with the two-page studio template or choose **New blank site**.
 
-1. Drag from the 68-block palette into the canvas. On touch screens hold briefly before dragging. You can also click a block to insert it after the selection. Reorder on the canvas, in **Layers**, or with **Up** and **Down**.
+1. Drag from the 100-block palette into the canvas. On touch screens hold briefly before dragging. You can also click a block to insert it after the selection. Reorder on the canvas, in **Layers**, or with **Up** and **Down**.
 2. Select a block to edit its text, alignment, surface and spacing. Half and third widths form rows that collapse into a single column on small screens. Adjust colors and typography under **Site styles**.
 3. Use **+** to add pages. A **Menu** block links all pages automatically. **Navbar** and **Button** accept a manual route, anchor, HTTPS, mailto or tel link. Renaming a page keeps its original path. Check manual links after deleting a page.
 4. Choose **Mobile** or **Desktop**, then **Preview** to try internal links and FAQ disclosures. The preview displays external destinations without following them.
@@ -26,6 +26,23 @@ freak build main.fk --c --O0
 Open http://127.0.0.1:8128/. This standalone FREAK server uses the standard HTTP library and emits HTML and CSS. It needs no Shiori runtime, JavaScript or third-party packages. Its loopback listener is for local use. An HTTPS image remains a remote reference, so it requires network access.
 
 **Saving and privacy.** The designer uses browser JavaScript, saves one project per browser origin and keeps up to 50 undo steps in memory. Use **Save JSON** for a portable backup before replacing a site or switching devices. Import only trusted projects, since the browser loads their HTTPS images. Editing, previewing and downloading source do not send your project to a compiler. The optional online build below sends the current page. The editor supports up to 24 pages and 100 blocks per page. Use JSON backups for large projects that exceed browser storage.
+
+### Build with freaklang.dev components
+
+Choose **New FREAK site** to load four linked pages with the site's dark palette and magenta accent. Confirming replaces the open project. Use **Save JSON** first for a backup or **Undo** to restore the previous project in the same session.
+
+To keep your own theme and pages, choose a collection beside the palette search. Drag in a single block or use **Insert layout** to add the collection's eight blocks together. On mobile, swipe the category row to reach more collections.
+
+| Collection | Blocks |
+|---|---|
+| FREAK | Sitebar, Starfield, Actions, Installer, Pulse, Trait, Ticker, Pipeline |
+| Academy | Syllabus, Lesson, Playground, Exercise, Quiz, Signature, Manual, Nextpage |
+| Releases | Edition, Download, Changelog, Milestone, Preflight, Matrix, Benchmark, Upgrade |
+| Community | Bulletin, Post, Discussion, Unit, Backers, Celebration, Contribute, Sitemap |
+
+Sitebar and Sitemap follow the project page list. Actions has two editable destinations. In **Preview**, switch Installer to Windows, follow **Get started** to the Academy and try the quiz. Exported pages use native controls and CSS, including a static layout for visitors who prefer reduced motion.
+
+The blocks adapt [freaklang.dev's public templates and tokens](https://github.com/FREAK-lang-dev/freaklang.dev/tree/df5cee61c8cc91f0293baded369dfa1413e4809b/apps/main-site/src). Version labels, registry entries and build statuses are editable examples. Benchmark illustrates the [0.16.1 compiler-to-C comparison](https://freaklang.dev/blog/0.16.1). Playground shows the sample output you supply. The starter does not execute editor input, fetch live data, sign visitors in or submit comments.
 
 ### Page collections
 
@@ -82,7 +99,7 @@ Open http://127.0.0.1:8091/ in a recent Chromium browser. Set SHIORI_PORT to cho
 ## How it works
 
 - **Kumiki** ([packages/kumiki](packages/kumiki)) renders controls, status indicators, overlays, navigation and layout helpers. The examples share tasks where a prop is enough, such as the two orientations of navigation. Use unique IDs for each instance and pass trusted URLs to link helpers.
-- **Irodori** ([packages/irodori](packages/irodori)) supplies shared tokens, dark and light palettes and the look of every Kumiki component. The gallery serves `irodori_css()` at `/irodori.css` and `irodori_collections_css()` at `/collections.css`. The designer embeds the second stylesheet only on pages that use collection blocks. Gallery layout (masthead, rail, tiles, studio, builder) lives in shiori.css, loaded after it. No CSS build step is needed.
+- **Irodori** ([packages/irodori](packages/irodori)) supplies shared tokens, dark and light palettes and the look of every Kumiki component. The gallery serves `irodori_css()` at `/irodori.css`, `irodori_collections_css()` at `/collections.css` and `irodori_freak_css()` at `/freak.css`. The designer embeds each optional stylesheet only on pages that use its components. Gallery layout (masthead, rail, tiles, studio, builder) lives in shiori.css, loaded after it. No CSS build step is needed.
 - **Shiori** in src/shiori.fk combines those tasks with per-tab Kamishibai state. Search and filters hide cards in place so native field values survive. The command palette can switch theme or change the button variant. The button snippet needs a matching increment handler, shown in the counter task.
 - The gallery uses Kamishibai's bundled client. The separate designer loads designer.js. Native popovers, dialog commands, radio groups and details handle the local interactions. Escape or an outside click dismisses popovers. The drawer is nonmodal. The toast stays until dismissed. Tabs use a radio group with arrow key navigation.
 
@@ -97,7 +114,7 @@ Kumiki and Irodori are Hangar libraries inside this repository. The gallery uses
 (cd packages/kumiki && freak test)
 ```
 
-The stylesheet sources are `packages/irodori/irodori.css` and `packages/irodori/collections.css`. After editing either file, run `python3 packages/irodori/tools/gen_css.py` to rebake `src/irodori.fk`. Both packages are version 0.1.0 and not yet published to hangar.freaklang.dev. Kumiki points at the vendored Kamishibai, Akuma and Hyakki by path. A registry release needs those dependencies switched to their registry versions (`kamishibai = "^0.3.0"`, `akuma = "^0.10.0"`, `hyakki = "^0.1.0"`).
+The stylesheet sources in `packages/irodori/` are `irodori.css`, `collections.css` and `freak.css`. After editing any of them, run `python3 packages/irodori/tools/gen_css.py` to rebake `src/irodori.fk`. Both packages are version 0.1.0 and not yet published to hangar.freaklang.dev. Kumiki points at the vendored Kamishibai, Akuma and Hyakki by path. A registry release needs those dependencies switched to their registry versions (`kamishibai = "^0.3.0"`, `akuma = "^0.10.0"`, `hyakki = "^0.1.0"`).
 
 ## Checks
 
@@ -111,7 +128,7 @@ CHROMIUM=/usr/bin/chromium node tests/designer.cjs
 CHROMIUM=/usr/bin/chromium node tests/motion.cjs
 ```
 
-The designer test needs port 8128 free for the downloaded server. It covers drag and drop, touch emulation, editing, import, persistence and a three-page build. It checks the generated server against the preview with and without motion components. It also runs `tests/collections.cjs` to compare all 32 new blocks with their gallery markup and check layout insertion, local controls and static exports. The motion suite intercepts the build form locally to check its payload and byte limit without contacting the public service.
+The designer test needs port 8128 free for the downloaded server. It covers drag and drop, touch emulation, editing, import, persistence and a three-page build. It checks the generated server against the preview with and without motion components. It runs `tests/collections.cjs` and `tests/freak.cjs` to compare all 64 collection blocks with their gallery markup and check layout insertion, local controls, linked pages and static exports. The motion suite intercepts the build form locally to check its payload and byte limit without contacting the public service.
 
 Leave CHROMIUM unset to use Playwright's own Chromium. The protocol test covers initial HTML, exact CSS and source bytes, health, 404, WebSocket events and tab isolation. The browser test covers filters, retained field values, snippets, native overlays, pagination, keyboard interaction, commands and viewport widths. These checks do not constitute a full accessibility or cross-browser audit.
 

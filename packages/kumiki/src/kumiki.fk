@@ -1278,3 +1278,465 @@ task section_comparison(k: Koma, title: word, detail: word, extra: word, note: w
     shut(k)
     shut(k)
 }
+
+-- Components adapted from freaklang.dev. Serve freak.css alongside irodori.css.
+-- Supply trusted destinations for page lists and action links.
+task freak_pages(k: Koma, labels: List<word>, urls: List<word>) -> void {
+    for each i in 0..labels.length() {
+        if i < urls.length() {
+            el(k, "a")
+            attr(k, "href", urls[i])
+            ink(k, labels[i])
+            shut(k)
+        }
+    }
+}
+
+task freak_sitebar(k: Koma, title: word, labels: List<word>, urls: List<word>) -> void {
+    el(k, "nav")
+    cls(k, "fkx fkx-sitebar")
+    el_ink(k, "b", title)
+    el(k, "div")
+    freak_pages(k, labels, urls)
+    shut(k)
+    shut(k)
+}
+
+task freak_starfield(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-starfield")
+    el(k, "i")
+    attr(k, "aria-hidden", "true")
+    shut(k)
+    el_ink(k, "small", title)
+    el(k, "h1")
+    ink(k, detail)
+    el_ink(k, "span", extra)
+    shut(k)
+    el_ink(k, "p", note)
+    shut(k)
+}
+
+task freak_actions(k: Koma, title: word, detail: word, url: word, secondary: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-actions")
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, title)
+    shut(k)
+    el(k, "a")
+    attr(k, "href", secondary)
+    ink(k, detail)
+    shut(k)
+    shut(k)
+}
+
+task freak_installer(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "form")
+    cls(k, "fkx fkx-installer")
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "radio")
+    attr(k, "name", "platform")
+    attr(k, "checked", "checked")
+    shut(k)
+    el_ink(k, "span", title)
+    shut(k)
+    el_ink(k, "code", detail)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "radio")
+    attr(k, "name", "platform")
+    shut(k)
+    el_ink(k, "span", extra)
+    shut(k)
+    el_ink(k, "code", note)
+    shut(k)
+}
+
+task freak_pulse(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-pulse")
+    el_ink(k, "small", title)
+    el_ink(k, "strong", detail)
+    el_ink(k, "span", extra)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, note)
+    shut(k)
+    shut(k)
+}
+
+task freak_trait(k: Koma, title: word, detail: word, extra: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-trait")
+    el(k, "b")
+    attr(k, "aria-hidden", "true")
+    ink(k, title)
+    shut(k)
+    el_ink(k, "strong", detail)
+    el_ink(k, "p", extra)
+    shut(k)
+}
+
+task freak_ticker(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-ticker")
+    el(k, "div")
+    el_ink(k, "span", title)
+    el_ink(k, "span", detail)
+    el_ink(k, "span", extra)
+    el_ink(k, "span", note)
+    shut(k)
+    el(k, "div")
+    attr(k, "aria-hidden", "true")
+    el_ink(k, "span", title)
+    el_ink(k, "span", detail)
+    el_ink(k, "span", extra)
+    el_ink(k, "span", note)
+    shut(k)
+    shut(k)
+}
+
+task freak_pipeline(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-pipeline")
+    el_ink(k, "strong", title)
+    el(k, "ol")
+    el_ink(k, "li", detail)
+    el_ink(k, "li", extra)
+    el_ink(k, "li", note)
+    shut(k)
+    shut(k)
+}
+
+task freak_syllabus(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-syllabus")
+    el_ink(k, "strong", title)
+    el(k, "ol")
+    el_ink(k, "li", detail)
+    el_ink(k, "li", extra)
+    el_ink(k, "li", note)
+    shut(k)
+    shut(k)
+}
+
+task freak_lesson(k: Koma, title: word, detail: word, extra: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-lesson")
+    el_ink(k, "small", title)
+    el_ink(k, "strong", detail)
+    el_ink(k, "p", extra)
+    shut(k)
+}
+
+task freak_playground(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-playground")
+    el_ink(k, "small", title)
+    el_ink(k, "code", detail)
+    el(k, "details")
+    el_ink(k, "summary", extra)
+    el_ink(k, "samp", note)
+    shut(k)
+    shut(k)
+}
+
+task freak_exercise(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-exercise")
+    el_ink(k, "strong", title)
+    el_ink(k, "p", detail)
+    el(k, "details")
+    el_ink(k, "summary", extra)
+    el_ink(k, "code", note)
+    shut(k)
+    shut(k)
+}
+
+task freak_quiz(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "form")
+    cls(k, "fkx fkx-quiz")
+    el(k, "fieldset")
+    el_ink(k, "legend", title)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "radio")
+    attr(k, "name", "choice")
+    shut(k)
+    el_ink(k, "span", detail)
+    shut(k)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "radio")
+    attr(k, "name", "choice")
+    shut(k)
+    el_ink(k, "span", extra)
+    shut(k)
+    el(k, "p")
+    attr(k, "aria-live", "polite")
+    el_ink(k, "b", "Try again")
+    el_ink(k, "strong", "Correct")
+    el_ink(k, "span", note)
+    shut(k)
+    shut(k)
+    shut(k)
+}
+
+task freak_signature(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-signature")
+    el(k, "div")
+    el_ink(k, "b", title)
+    el_ink(k, "small", detail)
+    shut(k)
+    el_ink(k, "p", extra)
+    el_ink(k, "code", note)
+    shut(k)
+}
+
+task freak_manual(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    el(k, "details")
+    cls(k, "fkx fkx-manual")
+    el_ink(k, "summary", title)
+    el_ink(k, "strong", detail)
+    el_ink(k, "p", extra)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, note)
+    shut(k)
+    shut(k)
+}
+
+task freak_nextpage(k: Koma, title: word, detail: word, url: word) -> void {
+    el(k, "a")
+    cls(k, "fkx fkx-nextpage")
+    attr(k, "href", url)
+    el_ink(k, "small", title)
+    el_ink(k, "strong", detail)
+    shut(k)
+}
+
+task freak_edition(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-edition")
+    el_ink(k, "small", title)
+    el_ink(k, "strong", detail)
+    el_ink(k, "p", extra)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, note)
+    shut(k)
+    shut(k)
+}
+
+task freak_download(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-download")
+    el(k, "div")
+    el_ink(k, "strong", title)
+    el_ink(k, "small", detail)
+    shut(k)
+    el_ink(k, "code", extra)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, note)
+    shut(k)
+    shut(k)
+}
+
+task freak_changelog(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    el(k, "details")
+    cls(k, "fkx fkx-changelog")
+    el(k, "summary")
+    el_ink(k, "small", title)
+    ink(k, detail)
+    shut(k)
+    el_ink(k, "p", extra)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, note)
+    shut(k)
+    shut(k)
+}
+
+task freak_milestone(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-milestone")
+    el_ink(k, "b", title)
+    el(k, "div")
+    el_ink(k, "small", extra)
+    el_ink(k, "strong", detail)
+    el_ink(k, "p", note)
+    shut(k)
+    shut(k)
+}
+
+task freak_preflight(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-preflight")
+    el_ink(k, "strong", title)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    el_ink(k, "span", detail)
+    shut(k)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    el_ink(k, "span", extra)
+    shut(k)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    el_ink(k, "span", note)
+    shut(k)
+    shut(k)
+}
+
+task freak_matrix(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-matrix")
+    el_ink(k, "strong", title)
+    el(k, "dl")
+    el_ink(k, "dt", "Linux")
+    el_ink(k, "dd", detail)
+    el_ink(k, "dt", "macOS")
+    el_ink(k, "dd", extra)
+    el_ink(k, "dt", "Windows")
+    el_ink(k, "dd", note)
+    shut(k)
+    shut(k)
+}
+
+task freak_benchmark(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-benchmark")
+    el_ink(k, "small", title)
+    el_ink(k, "strong", note)
+    el(k, "div")
+    el_ink(k, "span", detail)
+    el_ink(k, "b", extra)
+    shut(k)
+    shut(k)
+}
+
+task freak_upgrade(k: Koma, title: word, detail: word, extra: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-upgrade")
+    el_ink(k, "strong", title)
+    el_ink(k, "code", detail)
+    el_ink(k, "code", extra)
+    shut(k)
+}
+
+task freak_bulletin(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-bulletin")
+    el_ink(k, "small", title)
+    el_ink(k, "strong", detail)
+    el_ink(k, "p", extra)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, note)
+    shut(k)
+    shut(k)
+}
+
+task freak_post(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    el(k, "a")
+    cls(k, "fkx fkx-post")
+    attr(k, "href", url)
+    el_ink(k, "small", title)
+    el_ink(k, "strong", detail)
+    el(k, "div")
+    el_ink(k, "span", extra)
+    el_ink(k, "b", note)
+    shut(k)
+    shut(k)
+}
+
+task freak_discussion(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-discussion")
+    el(k, "b")
+    attr(k, "aria-hidden", "true")
+    ink(k, title)
+    shut(k)
+    el(k, "div")
+    el_ink(k, "small", detail)
+    el_ink(k, "strong", extra)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, note)
+    shut(k)
+    shut(k)
+    shut(k)
+}
+
+task freak_unit(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    el(k, "a")
+    cls(k, "fkx fkx-unit")
+    attr(k, "href", url)
+    el(k, "div")
+    el_ink(k, "strong", title)
+    el_ink(k, "small", detail)
+    shut(k)
+    el_ink(k, "p", extra)
+    el_ink(k, "code", note)
+    shut(k)
+}
+
+task freak_backers(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-backers")
+    el_ink(k, "strong", title)
+    el(k, "div")
+    el_ink(k, "span", detail)
+    el_ink(k, "span", extra)
+    shut(k)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, note)
+    shut(k)
+    shut(k)
+}
+
+task freak_celebration(k: Koma, title: word, detail: word, extra: word, url: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-celebration")
+    el_ink(k, "b", title)
+    el_ink(k, "span", detail)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, extra)
+    shut(k)
+    shut(k)
+}
+
+task freak_contribute(k: Koma, title: word, detail: word, extra: word, url: word) -> void {
+    el(k, "div")
+    cls(k, "fkx fkx-contribute")
+    el_ink(k, "strong", title)
+    el_ink(k, "p", detail)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, extra)
+    shut(k)
+    shut(k)
+}
+
+task freak_sitemap(k: Koma, title: word, detail: word, labels: List<word>, urls: List<word>) -> void {
+    el(k, "footer")
+    cls(k, "fkx fkx-sitemap")
+    el_ink(k, "b", title)
+    el(k, "div")
+    freak_pages(k, labels, urls)
+    shut(k)
+    el_ink(k, "small", detail)
+    shut(k)
+}

@@ -13,12 +13,14 @@ irodori = "src/irodori.fk"
 [exports]
 irodori_css = "irodori::irodori_css"
 irodori_collections_css = "irodori::irodori_collections_css"
+irodori_freak_css = "irodori::irodori_freak_css"
 irodori_version = "irodori::irodori_version"
 
 [assets]
 changelog = "CHANGELOG.md"
 stylesheet = "irodori.css"
 collections = "collections.css"
+freak_styles = "freak.css"
 css_baker = "tools/gen_css.py"
 
 [tests]

@@ -1,4 +1,4 @@
-"""Bake both Irodori stylesheets into src/irodori.fk.
+"""Bake the Irodori stylesheets into src/irodori.fk.
 
 Run after editing the stylesheet:  python3 tools/gen_css.py
 Pass --check to fail (exit 1) when src/irodori.fk is out of date (CI does).
@@ -43,13 +43,14 @@ task irodori_version() -> word {
 """ % version
 src += stylesheet("irodori_css", "irodori.css")
 src += "\n" + stylesheet("irodori_collections_css", "collections.css")
+src += "\n" + stylesheet("irodori_freak_css", "freak.css")
 
 target = root / "src" / "irodori.fk"
 if "--check" in sys.argv:
     if not target.exists() or target.read_text(encoding="utf-8") != src:
         print("src/irodori.fk is stale: run python3 tools/gen_css.py", file=sys.stderr)
         sys.exit(1)
-    print("src/irodori.fk matches both stylesheets")
+    print("src/irodori.fk matches all stylesheets")
 else:
     target.write_text(src, encoding="utf-8")
-    print("Baked both stylesheets into src/irodori.fk")
+    print("Baked all stylesheets into src/irodori.fk")
