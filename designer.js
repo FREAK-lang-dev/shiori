@@ -1440,7 +1440,10 @@ function showPage(p, hash = '') {
       const href = link.getAttribute('href')
       const [path, id] = href.split('#')
       const next = path ? site.pages.find((item) => item.path === path.split('?')[0]) : p
-      if (next) showPage(next, id)
+      if (next === p) {
+        $('#previewPath').textContent = p.path
+        doc.getElementById(id || 'top')?.scrollIntoView()
+      } else if (next) showPage(next, id)
       else $('#previewPath').textContent = path.startsWith('/') ? 'Page not found' : href
     })
   }
