@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Added 32 `section_*` tasks for Portfolio, Journal, Developer and Shop pages. They use Irodori’s optional `collections.css` stylesheet.
+
 ## 0.1.0
 
 First release, split out of the Shiori component gallery (shiori.freaklang.dev).

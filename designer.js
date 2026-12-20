@@ -39,6 +39,371 @@ const types = {
   Envelope: ['◇', 'Open invitation', 'See you Friday at six.'],
   Expand: ['⊕', 'Delivery details', 'Ships in two working days.'],
 }
+// The ordered fields supply inspector labels and starter copy. Placeholders
+// in each template map to title, detail (body), extra and note in that order.
+const collections = {
+  Poster: {
+    family: 'Portfolio',
+    icon: '◩',
+    fields: [
+      ['Edition', 'PRINT FESTIVAL   /   07'],
+      ['Title', 'Paper & light'],
+      ['Location', 'Kyoto · Oct 16–18'],
+    ],
+    template:
+      '<div class="sc sc-poster"><small>~title~</small><i aria-hidden="true"></i><strong>~detail~</strong><span>~extra~</span></div>',
+  },
+  Artist: {
+    family: 'Portfolio',
+    icon: '◈',
+    fields: [
+      ['Artist', 'Mika Ito'],
+      ['Discipline', 'Printmaker & illustrator'],
+      ['Signature', 'MI'],
+    ],
+    template:
+      '<div class="sc sc-artist"><b aria-hidden="true">~extra~</b><div><strong>~title~</strong><span>~detail~</span></div></div>',
+  },
+  Filmstrip: {
+    family: 'Portfolio',
+    icon: '▥',
+    fields: [
+      ['Series', 'Contact sheet'],
+      ['Caption', 'Studies in motion · 01–03'],
+    ],
+    template:
+      '<div class="sc sc-filmstrip"><div aria-hidden="true"><i></i><i></i><i></i></div><strong>~title~</strong><small>~detail~</small></div>',
+  },
+  Postcard: {
+    family: 'Portfolio',
+    icon: '▱',
+    fields: [
+      ['Place', 'Arashiyama'],
+      ['Message', 'A walk along the river at sunrise.'],
+      ['Postmark', 'KYOTO   /   06:12'],
+    ],
+    template:
+      '<div class="sc sc-postcard"><div aria-hidden="true"><i></i></div><small>~extra~</small><strong>~title~</strong><span>~detail~</span></div>',
+  },
+  Record: {
+    family: 'Portfolio',
+    icon: '◉',
+    fields: [
+      ['Album', 'Paper skies'],
+      ['Artist', 'Hana & Kei'],
+      ['Link label', 'Listen to the score'],
+    ],
+    template:
+      '<div class="sc sc-record"><i aria-hidden="true"></i><div><small>~detail~</small><strong>~title~</strong><a href="~url~">~extra~</a></div></div>',
+  },
+  Exhibit: {
+    family: 'Portfolio',
+    icon: '◫',
+    fields: [
+      ['Month', 'OCT'],
+      ['Day', '17'],
+      ['Event', 'Open studio'],
+      ['Time and venue', '11:00–16:00 · Hall B'],
+    ],
+    template:
+      '<div class="sc sc-exhibit"><div><small>~title~</small><b>~detail~</b></div><div><strong>~extra~</strong><span>~note~</span></div></div>',
+  },
+  Colorway: {
+    family: 'Portfolio',
+    icon: '◒',
+    fields: [
+      ['Collection', 'Festival colors'],
+      ['Ink label', 'Ink'],
+      ['Accent label', 'Apricot'],
+      ['Paper label', 'Washi'],
+    ],
+    template:
+      '<div class="sc sc-colorway"><strong>~title~</strong><div><span>~detail~</span><span>~extra~</span><span>~note~</span></div></div>',
+  },
+  Archive: {
+    family: 'Portfolio',
+    icon: '↗',
+    fields: [
+      ['Project', 'See the complete series'],
+      ['Project number', 'Archive 07'],
+    ],
+    template:
+      '<div class="sc sc-archive"><a href="~url~"><small>~detail~</small><strong>~title~</strong></a></div>',
+  },
+  Masthead: {
+    family: 'Journal',
+    icon: 'M',
+    fields: [
+      ['Publication', 'Fieldnotes'],
+      ['Issue', 'NO. 08'],
+      ['Date', 'Autumn edition'],
+    ],
+    template:
+      '<div class="sc sc-masthead"><strong>~title~</strong><div><small>~detail~</small><small>~extra~</small></div></div>',
+  },
+  Feature: {
+    family: 'Journal',
+    icon: '▰',
+    fields: [
+      ['Headline', 'The quiet side of Kyoto'],
+      ['Section', 'Travel journal'],
+      ['Link label', 'Read the essay'],
+    ],
+    template:
+      '<div class="sc sc-feature"><i aria-hidden="true"></i><small>~detail~</small><strong>~title~</strong><a href="~url~">~extra~</a></div>',
+  },
+  Byline: {
+    family: 'Journal',
+    icon: '✎',
+    fields: [
+      ['Author', 'Aoi Kato'],
+      ['Role', 'Words & photographs'],
+      ['Reading time', '6 min read'],
+    ],
+    template:
+      '<div class="sc sc-byline"><div><strong>~title~</strong><span>~detail~</span></div><small>~extra~</small></div>',
+  },
+  Chapter: {
+    family: 'Journal',
+    icon: '§',
+    fields: [
+      ['Number', '01'],
+      ['Chapter', 'The river'],
+      ['Subtitle', 'North of the bridge'],
+    ],
+    template:
+      '<div class="sc sc-chapter"><b>~title~</b><div><strong>~detail~</strong><small>~extra~</small></div></div>',
+  },
+  Pullquote: {
+    family: 'Journal',
+    icon: '“',
+    fields: [
+      ['Quote', 'The first ferry cut the sky in half.'],
+      ['Credit', 'Aoi Kato'],
+    ],
+    template: '<div class="sc sc-pullquote"><q>~title~</q><cite>~detail~</cite></div>',
+  },
+  Dropcap: {
+    family: 'Journal',
+    icon: '¶',
+    fields: [
+      [
+        'Paragraph',
+        'We arrived before the first train. On the far bank a shopkeeper was arranging baskets of oranges under a faded blue awning.',
+      ],
+    ],
+    template: '<div class="sc sc-dropcap"><p>~title~</p></div>',
+  },
+  Footnote: {
+    family: 'Journal',
+    icon: '⁕',
+    fields: [
+      ['Marker', '01'],
+      ['Label', 'A note on the route'],
+      ['Note', 'Follow the west bank until the last stone bridge.'],
+    ],
+    template:
+      '<details class="sc sc-footnote"><summary><sup>~title~</sup>~detail~</summary><span>~extra~</span></details>',
+  },
+  Glossary: {
+    family: 'Journal',
+    icon: 'Aa',
+    fields: [
+      ['Term', 'Komorebi'],
+      ['Pronunciation', 'ko·mo·re·bi'],
+      ['Meaning', 'Sunlight filtering through the leaves of trees.'],
+    ],
+    template: '<dl class="sc sc-glossary"><dt>~title~</dt><dd><em>~detail~</em>~extra~</dd></dl>',
+  },
+  Browser: {
+    family: 'Developer',
+    icon: '▣',
+    fields: [
+      ['Address', 'localhost:8128'],
+      ['Heading', 'Hello, Shiori.'],
+      ['Link label', 'Visit project'],
+    ],
+    template:
+      '<div class="sc sc-browser"><small>~title~</small><div><strong>~detail~</strong><a href="~url~">~extra~</a></div></div>',
+  },
+  Shell: {
+    family: 'Developer',
+    icon: '>_',
+    fields: [
+      ['Window title', 'Terminal'],
+      ['Command', 'freak build main.fk'],
+      ['Output', 'Build successful'],
+    ],
+    template:
+      '<div class="sc sc-shell"><small>~title~</small><code>~detail~</code><samp>~extra~</samp></div>',
+  },
+  Endpoint: {
+    family: 'Developer',
+    icon: '↔',
+    fields: [
+      ['Method', 'GET'],
+      ['Path', '/api/components'],
+      ['Description', 'List public components.'],
+    ],
+    template:
+      '<div class="sc sc-endpoint"><div><b>~title~</b><code>~detail~</code></div><span>~extra~</span></div>',
+  },
+  Patch: {
+    family: 'Developer',
+    icon: '±',
+    fields: [
+      ['Filename', 'main.fk'],
+      ['Removed line', 'say "Hello"'],
+      ['Added line', 'say "Hello, Shiori!"'],
+    ],
+    template:
+      '<div class="sc sc-patch"><small>~title~</small><del>~detail~</del><ins>~extra~</ins></div>',
+  },
+  Release: {
+    family: 'Developer',
+    icon: '◷',
+    fields: [
+      ['Version', 'v1.4.0'],
+      ['Title', 'Release notes'],
+      ['Notes', 'Adds keyboard navigation and a compact layout.'],
+    ],
+    template:
+      '<details class="sc sc-release"><summary><small>~title~</small><strong>~detail~</strong></summary><span>~extra~</span></details>',
+  },
+  Toolchain: {
+    family: 'Developer',
+    icon: '⌘',
+    fields: [
+      ['Label', 'Built with'],
+      ['First tool', 'FREAK'],
+      ['Second tool', 'Akuma'],
+      ['Third tool', 'Shiori'],
+    ],
+    template:
+      '<div class="sc sc-toolchain"><small>~title~</small><div><b>~detail~</b><b>~extra~</b><b>~note~</b></div></div>',
+  },
+  Tree: {
+    family: 'Developer',
+    icon: '└',
+    fields: [
+      ['Folder', 'src/'],
+      ['First file', 'main.fk'],
+      ['Second file', 'layout.fk'],
+      ['Third file', 'pages.fk'],
+    ],
+    template:
+      '<details class="sc sc-tree"><summary>~title~</summary><ul><li>~detail~</li><li>~extra~</li><li>~note~</li></ul></details>',
+  },
+  Keycaps: {
+    family: 'Developer',
+    icon: '⌨',
+    fields: [
+      ['Action', 'Open command menu'],
+      ['Modifier', 'Ctrl'],
+      ['Second key', 'Shift'],
+      ['Last key', 'P'],
+    ],
+    template:
+      '<div class="sc sc-keycaps"><span>~title~</span><div><kbd>~detail~</kbd><kbd>~extra~</kbd><kbd>~note~</kbd></div></div>',
+  },
+  Product: {
+    family: 'Shop',
+    icon: '▢',
+    fields: [
+      ['Product', 'Everyday tote'],
+      ['Price', '$32'],
+      ['Material', 'Natural cotton · 12 oz'],
+      ['Link label', 'View product'],
+    ],
+    template:
+      '<div class="sc sc-product"><i aria-hidden="true"></i><div><strong>~title~</strong><b>~detail~</b></div><span>~extra~</span><a href="~url~">~note~</a></div>',
+  },
+  Billing: {
+    family: 'Shop',
+    icon: '⇄',
+    fields: [
+      ['Plan', 'Studio membership'],
+      ['Toggle label', 'Pay annually'],
+      ['Monthly price', '$12 / month'],
+      ['Annual price', '$120 / year'],
+    ],
+    template:
+      '<div class="sc sc-billing"><strong>~title~</strong><label><input type="checkbox">~detail~</label><div aria-live="polite"><b>~extra~</b><b>~note~</b></div></div>',
+  },
+  Sizes: {
+    family: 'Shop',
+    icon: 'S',
+    fields: [
+      ['Legend', 'Choose a size'],
+      ['First size', 'Small'],
+      ['Second size', 'Medium'],
+      ['Third size', 'Large'],
+    ],
+    template:
+      '<form class="sc sc-sizes"><fieldset><legend>~title~</legend><label><input type="radio" name="size"><span>~detail~</span></label><label><input type="radio" name="size"><span>~extra~</span></label><label><input type="radio" name="size"><span>~note~</span></label></fieldset></form>',
+  },
+  Stars: {
+    family: 'Shop',
+    icon: '☆',
+    fields: [['Legend', 'Rate this product']],
+    template:
+      '<form class="sc sc-stars"><fieldset><legend>~title~</legend><label><input type="radio" name="score" aria-label="1 star"><span aria-hidden="true">★</span></label><label><input type="radio" name="score" aria-label="2 stars"><span aria-hidden="true">★</span></label><label><input type="radio" name="score" aria-label="3 stars"><span aria-hidden="true">★</span></label><label><input type="radio" name="score" aria-label="4 stars"><span aria-hidden="true">★</span></label><label><input type="radio" name="score" aria-label="5 stars"><span aria-hidden="true">★</span></label></fieldset></form>',
+  },
+  Packing: {
+    family: 'Shop',
+    icon: '☑',
+    fields: [
+      ['Legend', 'Packing list'],
+      ['First item', 'Cotton tote'],
+      ['Second item', 'Care guide'],
+      ['Third item', 'Gift wrap'],
+    ],
+    template:
+      '<form class="sc sc-packing"><fieldset><legend>~title~</legend><label><input type="checkbox"><span>~detail~</span></label><label><input type="checkbox"><span>~extra~</span></label><label><input type="checkbox"><span>~note~</span></label></fieldset></form>',
+  },
+  Delivery: {
+    family: 'Shop',
+    icon: '➜',
+    fields: [
+      ['Label', 'Delivery speed'],
+      ['First option', 'Standard · 3–5 days'],
+      ['Second option', 'Express · 1–2 days'],
+      ['Third option', 'Pick up in store'],
+    ],
+    template:
+      '<div class="sc sc-delivery"><label>~title~<select><option>~detail~</option><option>~extra~</option><option>~note~</option></select></label></div>',
+  },
+  Voucher: {
+    family: 'Shop',
+    icon: '%',
+    fields: [
+      ['Offer', 'Save 15% today'],
+      ['Code', 'WASHI15'],
+      ['Action', 'Reveal code'],
+      ['Terms', 'One use per order'],
+    ],
+    template:
+      '<details class="sc sc-voucher"><summary><b>~title~</b><span>~extra~</span></summary><code>~detail~</code><small>~note~</small></details>',
+  },
+  Comparison: {
+    family: 'Shop',
+    icon: '⇆',
+    fields: [
+      ['Product', 'Tote dimensions'],
+      ['Toggle label', 'Show inches'],
+      ['Metric', '38 × 42 cm'],
+      ['Imperial', '15 × 16.5 in'],
+    ],
+    template:
+      '<div class="sc sc-comparison"><strong>~title~</strong><label><input type="checkbox">~detail~</label><div aria-live="polite"><span>~extra~</span><span>~note~</span></div></div>',
+  },
+}
+const contentKeys = ['title', 'body', 'extra', 'note']
+for (const [kind, spec] of Object.entries(collections)) {
+  const title = spec.fields[0][1]
+  types[kind] = [spec.icon, title, spec.fields[1]?.[1] ?? '']
+  if (spec.template.includes('~url~')) types[kind].push('/#top')
+}
 const entrances = ['None', 'Fade', 'Rise', 'Drift', 'Scale', 'Wipe', 'Swing', 'Fold', 'Spring']
 const curves = {
   Soft: 'cubic-bezier(.22,.82,.22,1)',
@@ -64,6 +429,10 @@ function make(kind, overrides = {}) {
     width: 'Full',
     align: 'Left',
     art: 'None',
+    ...(collections[kind] && {
+      extra: collections[kind].fields[2]?.[1] ?? '',
+      note: collections[kind].fields[3]?.[1] ?? '',
+    }),
     gap: 24,
     ...defaults,
     ...overrides,
@@ -148,7 +517,8 @@ function validate(s) {
           b.gap >= 0 &&
           b.gap <= 100,
       )
-      for (const field of ['title', 'body', 'url', 'anchor'])
+      const fields = collections[b.kind] ? contentKeys : ['title', 'body']
+      for (const field of [...fields, 'url', 'anchor'])
         check(typeof b[field] === 'string' && b[field].length <= 1500)
     }
   })
@@ -336,6 +706,7 @@ const templates = {
   Expand:
     '<details class="mx mx-expand"><summary><span class="mx-art" aria-hidden="true"><i></i></span>~title~</summary><span>~detail~</span></details>',
 }
+for (const [kind, spec] of Object.entries(collections)) templates[kind] = spec.template
 // Menu markup comes only from validated project paths and escaped page titles.
 function menuLinks(p) {
   return site.pages
@@ -348,7 +719,7 @@ function menuLinks(p) {
 function properties(b, p) {
   const url = safeUrl(b.url, b.kind === 'Image')
   const kind = b.kind === 'Image' && !url ? 'Text' : b.kind
-  const values = { title: b.title, detail: b.body, url }
+  const values = { title: b.title, detail: b.body, extra: b.extra, note: b.note, url }
   if (kind === 'Menu') values.links = menuLinks(p)
   const id = anchor.test(b.anchor) && b.anchor !== 'top' ? ` id="${b.anchor}"` : ''
   const art = b.kind === 'Hero' && b.art === 'Bloom' ? ' bloom' : ''
@@ -369,16 +740,25 @@ function blockHTML(b, p) {
 }
 
 const isMotion = (kind) => templates[kind].includes('class="mx ')
-const usesMotion = (p) => p.blocks.some((b) => isMotion(b.kind))
-function componentStyles() {
+function componentStyles(selector) {
   // A failed request can leave an unreadable stylesheet in Chromium.
   try {
-    return Array.from($('#motion-sheet').sheet?.cssRules ?? [], (rule) => rule.cssText).join('\n')
+    return Array.from($(selector).sheet?.cssRules ?? [], (rule) => rule.cssText).join('\n')
   } catch {
     return ''
   }
 }
-const sharedCSS = componentStyles()
+// The preview and both exports include the same optional sheets, in document order.
+const stylePacks = [
+  { name: 'motion_styles', css: componentStyles('#motion-sheet'), matches: isMotion },
+  {
+    name: 'collection_styles',
+    css: componentStyles('#collection-sheet'),
+    matches: (kind) => Object.hasOwn(collections, kind),
+  },
+]
+const packsFor = (p) => stylePacks.filter((pack) => p.blocks.some((b) => pack.matches(b.kind)))
+const missingStyles = (p) => packsFor(p).some((pack) => !pack.css)
 function siteCSS() {
   return `body{margin:0;container-type:inline-size;background:${site.paper}}\n${styles}\n`
 }
@@ -421,13 +801,17 @@ ${calls.join('\n')}
 }
 function generate() {
   const used = new Map()
+  const sheets = new Set()
   const pages = site.pages.map((p, i) => {
     const lines = []
     const append = (expr) => lines.push(`    word_builder::append(out, ${expr})`)
     const [head, body] = headParts(p)
     append(literal(head + '<style>'))
     append('stylesheet()')
-    if (usesMotion(p)) append('motion_styles()')
+    for (const pack of packsFor(p)) {
+      sheets.add(pack)
+      append(pack.name + '()')
+    }
     append(literal('</style></head>' + body))
     for (const block of p.blocks) {
       const { start, kind, values } = properties(block, p)
@@ -454,7 +838,7 @@ task escape_text(value: word) -> word {
 }
 
 ${styleTask('stylesheet', siteCSS())}
-${site.pages.some(usesMotion) ? styleTask('motion_styles', sharedCSS) : ''}
+${Array.from(sheets, (pack) => styleTask(pack.name, pack.css)).join('\n')}
 
 ${[...used.values()].join('\n\n')}
 
@@ -519,9 +903,9 @@ function paint() {
   canvas.innerHTML = blocks()
     .map((b) => blockHTML(b, page()))
     .join('')
-  const missing = !sharedCSS && site.pages.some(usesMotion)
+  const missing = site.pages.some(missingStyles)
   $('#export').disabled = missing
-  $('#preview').disabled = !sharedCSS && usesMotion(page())
+  $('#preview').disabled = missingStyles(page())
   $('#missing').hidden = !missing
   if ($('#live').open) showSource()
   Array.from(canvas.children).forEach((el, i) => {
@@ -532,7 +916,8 @@ function paint() {
     el.tabIndex = 0
     el.setAttribute('role', 'button')
     el.setAttribute('aria-label', 'Edit ' + blocks()[i].kind + ' ' + (i + 1))
-    el.querySelectorAll('a,summary,input').forEach((child) => (child.tabIndex = -1))
+    // The block owns focus and drag gestures here. Controls are live in Preview.
+    for (const child of el.children) child.inert = true
     el.onclick = (event) => {
       event.preventDefault()
       selected = i
@@ -630,16 +1015,28 @@ function draw() {
       hint.textContent = 'This menu links to every page automatically.'
       fields.append(hint)
     }
-    if (type.length > 1)
-      control(fields, b, 'title', b.kind === 'Image' ? 'Alt text' : 'Text', 'textarea')
-    if (templates[b.kind].includes('~detail~'))
-      control(
-        fields,
-        b,
-        'body',
-        ['Navbar', 'Footer', 'Contact'].includes(b.kind) ? 'Link label' : 'Detail',
-        'textarea',
-      )
+    if (collections[b.kind]) {
+      collections[b.kind].fields.forEach(([label, sample], i) => {
+        control(
+          fields,
+          b,
+          contentKeys[i],
+          label,
+          sample.length > 30 || b.kind === 'Patch' ? 'textarea' : 'text',
+        )
+      })
+    } else {
+      if (type.length > 1)
+        control(fields, b, 'title', b.kind === 'Image' ? 'Alt text' : 'Text', 'textarea')
+      if (templates[b.kind].includes('~detail~'))
+        control(
+          fields,
+          b,
+          'body',
+          ['Navbar', 'Footer', 'Contact'].includes(b.kind) ? 'Link label' : 'Detail',
+          'textarea',
+        )
+    }
     if (type.length > 3) {
       const url = control(
         fields,
@@ -843,51 +1240,110 @@ for (const [kind, [icon]] of Object.entries(types)) {
   const symbol = document.createElement('b')
   symbol.setAttribute('aria-hidden', 'true')
   symbol.textContent = icon
-  if (isMotion(kind)) btn.dataset.motion = ''
+  btn.dataset.family = collections[kind]?.family ?? (isMotion(kind) ? 'Motion' : 'Basics')
   btn.append(symbol, kind)
   btn.onclick = () => insert({ kind }, Math.min(selected + 1, blocks().length))
   draggable(btn, { kind })
   $('#palette').append(btn)
 }
+// Keep each preset as ordinary blocks, including the staggered Motion sequence.
+const layouts = {
+  Motion: [
+    ['Orbit', 'Equalizer', 'Vinyl'],
+    ['Radar', 'Deck', 'Beacon'],
+  ],
+  Portfolio: [
+    ['Poster'],
+    ['Artist', 'Exhibit'],
+    ['Filmstrip', 'Postcard'],
+    ['Record', 'Colorway'],
+    ['Archive'],
+  ],
+  Journal: [
+    ['Masthead'],
+    ['Feature'],
+    ['Byline'],
+    ['Chapter', 'Dropcap'],
+    ['Pullquote'],
+    ['Footnote', 'Glossary'],
+  ],
+  Developer: [
+    ['Browser'],
+    ['Shell', 'Endpoint'],
+    ['Patch', 'Tree'],
+    ['Release'],
+    ['Toolchain', 'Keycaps'],
+  ],
+  Shop: [['Product', 'Billing'], ['Sizes', 'Stars', 'Delivery'], ['Voucher'], ['Packing', 'Comparison']],
+}
+let family = 'All'
 function filterPalette() {
   const query = $('#find').value.trim().toLowerCase()
-  const motion = $('#kinetic').getAttribute('aria-pressed') === 'true'
-  $('#sequence').hidden = !motion || !!query
+  $('#sequence').hidden = !layouts[family] || !!query
+  $('#sequence').textContent =
+    family === 'Motion' ? '＋ Insert six-block sequence' : '＋ Insert ' + family + ' layout'
   let shown = 0
   for (const btn of $('#palette').children) {
-    btn.hidden =
-      !btn.lastChild.textContent.toLowerCase().includes(query) ||
-      (motion && !btn.hasAttribute('data-motion'))
+    const matches = (btn.dataset.family + ' ' + btn.lastChild.textContent).toLowerCase().includes(query)
+    btn.hidden = !matches || (family !== 'All' && family !== btn.dataset.family)
     if (!btn.hidden) shown++
   }
-  $('#count').textContent = !shown ? 'No matching blocks' : shown + ' blocks · Drag or click to add'
-}
-$('#find').oninput = filterPalette
-$('#kinetic').onclick = () => {
-  $('#kinetic').setAttribute('aria-pressed', $('#kinetic').getAttribute('aria-pressed') !== 'true')
-  filterPalette()
+  $('#count').textContent = !shown
+    ? 'No matching blocks'
+    : shown + (shown === 1 ? ' block' : ' blocks') + ' · Drag or click to add'
   $('#palette').scrollLeft = 0
 }
+$('#find').oninput = filterPalette
+for (const tab of $('#families').children)
+  tab.onclick = () => {
+    family = tab.textContent === family ? 'All' : tab.textContent
+    for (const btn of $('#families').children)
+      btn.setAttribute('aria-pressed', btn.textContent === family)
+    $('#find').value = ''
+    filterPalette()
+  }
 filterPalette()
 $('#sequence').onclick = () => {
-  const tiles = ['Orbit', 'Equalizer', 'Vinyl', 'Radar', 'Deck', 'Beacon']
-  if (blocks().length + tiles.length > 100)
-    return alert('This sequence needs six free blocks on the page.')
+  const rows = layouts[family]
+  if (!rows) return
+  const sequence = rows.flatMap((row) =>
+    row.map((kind) => make(kind, { width: widths[row.length - 1] })),
+  )
+  if (blocks().length + sequence.length > 100)
+    return alert('This layout needs ' + sequence.length + ' free blocks on the page.')
   remember()
   selected = Math.min(selected + 1, blocks().length)
-  const sequence = tiles.map((kind, i) =>
-    make(kind, {
-      width: 'Third',
-      tone: i % 2 ? 'Tint' : 'Ink',
-      enter: 'Rise',
-      delay: 200 + i * 100,
-      hover: 'Lift',
-    }),
-  )
+  sequence.forEach((b, i) => {
+    b.enter = 'Rise'
+    b.delay = 200 + i * 100
+    if (family === 'Motion') {
+      b.tone = i % 2 ? 'Tint' : 'Ink'
+      b.hover = 'Lift'
+    } else {
+      b.gap = 16
+      if (['Record', 'Shell', 'Tree', 'Pullquote', 'Voucher'].includes(b.kind)) b.tone = 'Ink'
+      if (['Artist', 'Toolchain', 'Billing', 'Byline'].includes(b.kind)) b.tone = 'Tint'
+    }
+  })
+  // Keep the sample links local and give repeated layouts independent anchors.
+  const linkTargets = {
+    Portfolio: ['Archive', 'Filmstrip'],
+    Journal: ['Feature', 'Chapter'],
+    Shop: ['Product', 'Sizes'],
+  }
+  if (linkTargets[family]) {
+    const [source, target] = linkTargets[family]
+    const slug = target.toLowerCase()
+    const taken = new Set(blocks().map((block) => block.anchor))
+    let id = slug
+    for (let n = 2; taken.has(id); n++) id = slug + '-' + n
+    sequence.find((b) => b.kind === target).anchor = id
+    sequence.find((b) => b.kind === source).url = '#' + id
+  }
   blocks().splice(selected, 0, ...sequence)
   draw()
   canvas.children[selected].scrollIntoView({ block: 'nearest' })
-  play(Array.from(canvas.children).slice(selected, selected + tiles.length))
+  play(Array.from(canvas.children).slice(selected, selected + sequence.length))
 }
 $('#up').onclick = () => insert({ index: selected }, selected - 1)
 $('#down').onclick = () => insert({ index: selected }, selected + 2)
@@ -996,7 +1452,7 @@ function renderPage(p) {
     head,
     '<style>',
     siteCSS(),
-    usesMotion(p) ? sharedCSS : '',
+    ...packsFor(p).map((pack) => pack.css),
     '</style></head>',
     body,
     ...p.blocks.map((b) => blockHTML(b, p)),

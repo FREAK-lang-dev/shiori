@@ -1,0 +1,249 @@
+/* Kumiki collections. Only the preset artwork uses fixed pigments. */
+:is(.block,.demo):has(> .sc) { container-type:inline-size }
+.sc {
+  --dye:var(--accent);
+  --line:color-mix(in srgb,currentColor 22%,transparent);
+  --tint:color-mix(in srgb,currentColor 7%,transparent);
+  --print:#211e33;
+  --stock:#fff5da;
+  --coral:color-mix(in srgb,var(--accent) 53%,#ff4e24);
+  --blue:color-mix(in srgb,var(--accent) 17%,#3537ae);
+  --ease:cubic-bezier(.22,.85,.25,1);
+  display:grid; gap:.68em; width:100%; min-width:0; margin:0; align-content:center;
+  font:inherit; line-height:1.42; overflow-wrap:anywhere; color:inherit;
+}
+.sc :where(div,span,small,strong,b,summary,label) {min-width:0}
+.sc strong {font-size:1.28em; line-height:1.13; letter-spacing:-.036em}
+.sc small {font-size:.77em; font-weight:650; letter-spacing:.075em}
+.sc a {color:inherit; font-weight:650; text-underline-offset:.25em}
+.sc a::after {content:""; display:inline-block; width:.9em; height:.9em; margin-left:.45em; background:currentColor; clip-path:polygon(5% 85%,72% 18%,23% 18%,23% 5%,95% 5%,95% 77%,82% 77%,82% 28%,15% 95%)}
+.sc :focus-visible {outline:2px solid currentColor; outline-offset:3px}
+.sc summary {cursor:pointer; list-style:none; font-weight:600}
+.sc summary::-webkit-details-marker {display:none}
+.sc summary::after {content:""; flex:none; margin-left:auto; width:.55em; height:.55em; border-right:2px solid; border-bottom:2px solid; transform:rotate(45deg) translate(-10%,-10%)}
+.sc[open] summary::after {transform:rotate(225deg) translate(-10%,-10%)}
+.sc :is(code,samp,kbd) {font-size:.94em; white-space:pre-wrap; font-family:ui-monospace,monospace}
+.sc :where(i) {display:block; position:relative; overflow:hidden}
+.sc :where(i)::before,.sc :where(i)::after {content:""; position:absolute}
+.sc :where(fieldset) {min-inline-size:0; margin:0; padding:0; border:0}
+.sc :where(label,select,input) {display:flex; align-items:center; gap:.65em; color:inherit; font:inherit; margin:0; cursor:pointer}
+.sc input {accent-color:var(--dye); width:1.1em; flex:none; height:1.1em; padding:0}
+
+.site .sc {color-scheme:light}
+.site .Ink .sc {color-scheme:dark}
+
+/* Portfolio */
+.sc-poster {
+  position:relative; isolation:isolate; overflow:hidden; padding:clamp(18px,5cqi,56px);
+  height:100%; min-height:14em; color:var(--print); background:var(--stock); text-align:left;
+  justify-items:start; align-content:space-between; gap:1.3em;
+}
+.sc-poster strong {width:6.4ch; max-width:56%; font-size:clamp(2.4em,12cqi,7.4em); line-height:.96; font-weight:850; letter-spacing:-.078em}
+.sc-poster small {letter-spacing:.13em}
+.sc-poster span {font-weight:600}
+.sc-poster i {position:absolute; z-index:-1; right:-8%; top:50%; translate:0 -50%; width:58%; aspect-ratio:1; border-radius:50%; background:var(--coral)}
+.sc-poster i::before {inset:0; background:repeating-linear-gradient(-40deg,var(--print) 0 2%,transparent 2.2% 5.2%); clip-path:polygon(50% 0,100% 0,100% 100%,0 100%,0 50%,50% 50%)}
+.sc-poster i::after {inset:25%; border-radius:50%; background:conic-gradient(var(--blue) 25%,var(--stock) 25% 50%,var(--print) 50% 75%,var(--stock) 75%)}
+.sc-artist,.sc-exhibit,.sc-record,.sc-chapter {grid-template-columns:auto minmax(0,1fr); align-items:center; gap:1.15em}
+.sc-artist div,.sc-exhibit div,.sc-record div,.sc-chapter div,.sc-byline div {display:grid; gap:.26em}
+.sc-artist b {display:grid; place-items:center; width:3.75em; aspect-ratio:1; border-radius:50%; font-size:1.26em; font-weight:800; background:var(--print); color:var(--stock); border:.3em double var(--dye); text-align:center; overflow:hidden}
+.sc-filmstrip>div {
+  display:flex; background:var(--print); gap:2%; padding:6% 3%; position:relative;
+  border-radius:.22em; isolation:isolate;
+}
+.sc-filmstrip>div::before {content:""; position:absolute; inset:0 2%; z-index:-1; background:repeating-linear-gradient(90deg,transparent 0 2%,var(--stock) 2% 5%) top / 100% 100%; clip-path:polygon(0 4%,100% 4%,100% 11%,0 11%,0 89%,100% 89%,100% 96%,0 96%)}
+.sc-filmstrip i {flex:1; aspect-ratio:4/5; background:var(--stock)}
+.sc-filmstrip i:first-child::before {inset:10% 12% -25%; border-radius:50% 50% 0 0; background:repeating-radial-gradient(ellipse at 50% 70%,var(--blue) 0 7%,var(--stock) 8% 12%)}
+.sc-filmstrip i:nth-child(2) {background:var(--blue)}
+.sc-filmstrip i:nth-child(2)::before {inset:12% 18% 33%; background:var(--coral); border-radius:50%}
+.sc-filmstrip i:nth-child(2)::after {inset:45% 0 0; background:repeating-linear-gradient(0deg,var(--stock) 0 6%,var(--print) 7% 14%); clip-path:polygon(50% 0,100% 100%,0 100%)}
+.sc-filmstrip i:last-child {background:repeating-conic-gradient(from 25deg at 85% 70%,var(--print) 0 12deg,var(--coral) 12.5deg 24deg)}
+.sc-filmstrip small {opacity:.78}
+.sc-postcard {padding:1em; border:1px solid var(--line); background:var(--tint); position:relative}
+.sc-postcard>div,.sc-feature i {overflow:hidden; position:relative; background:linear-gradient(180deg,var(--dye),var(--stock) 68%,#9fb5c7 68%,#66859b)}
+.sc-postcard i,.sc-feature i {aspect-ratio:2.3/1}
+.sc-postcard i::before,.sc-feature i::before {top:14%; right:19%; width:19%; aspect-ratio:1; background:#fff4c2; border-radius:50%}
+.sc-postcard i::after,.sc-feature i::after {
+  inset:16% -2% 19%; background:linear-gradient(160deg,var(--blue),var(--print));
+  clip-path:polygon(0 59%,9% 44%,14% 48%,26% 12%,31% 29%,36% 25%,48% 64%,56% 52%,65% 71%,82% 43%,87% 48%,100% 27%,100% 100%,0 100%)
+}
+.sc-postcard>div::after {content:""; position:absolute; inset:81% 0 0; background:repeating-linear-gradient(175deg,transparent 0 18%,#fff5 19% 23%)}
+.sc-postcard small {letter-spacing:.17em}
+.sc-record i {width:clamp(4.5em,30cqi,9em); aspect-ratio:1; border-radius:50%; background:radial-gradient(circle,var(--print) 0 5%,transparent 6% 32%,#0003 33%),conic-gradient(var(--coral) 50%,var(--stock) 50%); border:1px solid #fff3}
+.sc-record i::after {inset:0; border-radius:50%; background:repeating-radial-gradient(circle,#11101a 0 2px,#393641 3px 4px); mask:radial-gradient(circle,transparent 0 32%,black 33%)}
+.sc-record a {font-size:.87em; margin-top:.5em}
+.sc-exhibit div:first-child {text-align:center; min-width:4.7em; max-width:7em; border:1px solid var(--line); border-radius:.5em; overflow:hidden; padding-bottom:.25em}
+.sc-exhibit small {padding:.25em; color:var(--print); background:var(--stock); border-bottom:3px solid var(--coral)}
+.sc-exhibit b {font-size:1.8em; line-height:1.2}
+.sc-colorway div {display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.45em}
+.sc-colorway span {font-size:.83em; font-weight:550}
+.sc-colorway span::before {content:""; display:block; height:clamp(3em,18cqi,7em); border:1px solid var(--line); border-radius:.38em; background:var(--ink,var(--text)); margin-bottom:.4em}
+.sc-colorway span:nth-child(2)::before {background:var(--dye)}
+.sc-colorway span:last-child::before {background:var(--paper,var(--bg))}
+.sc-archive a {display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.35em; border-block:1px solid var(--line); padding:1.2em .5em; text-decoration:none}
+.sc-archive small {grid-column:1/-1}
+.sc-archive a::after {font-size:1.6em}
+.sc-archive strong {font-size:clamp(1.3em,4cqi,2.4em)}
+
+/* Journal */
+.sc-masthead {text-align:center}
+.sc-masthead strong,.sc-feature strong,.sc-chapter strong,.sc-pullquote q,.sc-glossary dt {font-family:Georgia,serif; font-weight:500; text-wrap:balance}
+.sc-masthead strong {font-size:clamp(2em,13cqi,7em); line-height:1; letter-spacing:-.065em}
+.sc-masthead div,.sc-byline,.sc-product>div {display:flex; justify-content:space-between; align-items:center; gap:.7em; flex-wrap:wrap}
+.sc-masthead div {border-top:3px double; border-bottom:1px solid; padding:.45em 0; text-transform:uppercase}
+.sc-feature {justify-items:start; text-align:left; gap:.8em}
+.sc-feature i {width:100%; max-height:18em; border-radius:.2em; background:linear-gradient(165deg,#596aab,var(--dye) 68%,var(--coral))}
+.sc-feature i::after {inset:8% 0 0; background:linear-gradient(60deg,var(--print) 45%,var(--blue))}
+.sc-feature i::before {right:29%; width:24%}
+.sc-feature strong {font-size:clamp(1.9em,6.6cqi,4.7em); line-height:1.03}
+.sc-feature small {text-transform:uppercase; letter-spacing:.16em}
+.sc-byline small {padding:.4em .8em; border:1px solid var(--line); border-radius:1em}
+.sc-byline span,.sc-glossary em {opacity:.78; font-size:.9em}
+.sc-chapter b {font-size:clamp(2em,18cqi,5em); font-weight:400; letter-spacing:-.08em; line-height:1; padding-right:.3em; border-right:1px solid var(--line); max-width:3.2em}
+.sc-chapter strong {font-size:1.8em}
+.sc-pullquote {margin-inline:auto; max-width:44em; padding:1.4em; border-left:.35em solid var(--dye)}
+.sc-pullquote q {font-size:clamp(1.5em,5cqi,3em); line-height:1.18; letter-spacing:-.035em; font-style:italic}
+.sc-pullquote cite {font-size:.9em; font-style:normal}
+.sc-pullquote cite::before {content:"—  "}
+.sc-dropcap p {font:1.16em/1.58 Georgia,serif; max-width:64ch; margin:0 auto}
+.sc-dropcap p::first-letter {float:left; font-size:3.75em; padding:.07em .12em 0 0; line-height:.8; font-weight:600}
+.sc-footnote,.sc-release,.sc-tree,.sc-voucher {display:block; text-align:left; border:1px solid var(--line); padding:1em}
+.sc summary {display:flex; gap:.8em; align-items:center}
+.sc-footnote sup,.sc-release small {font-variant-numeric:tabular-nums; background:var(--tint); padding:.3em .55em; border-radius:.45em}
+.sc-footnote>span,.sc-release>span {display:block; margin-top:.8em; white-space:pre-wrap}
+.sc-glossary {border-block:1px solid var(--line); padding:1em 0}
+.sc-glossary dt {font-size:1.8em; letter-spacing:-.03em}
+.sc-glossary dd {margin:0}
+.sc-glossary em {display:block; margin-bottom:.48em}
+
+/* Developer */
+.sc-browser,.sc-shell,.sc-patch {gap:0; border-radius:.85em; border:1px solid var(--line); overflow:hidden; text-align:left}
+.sc-browser>small,.sc-shell>small,.sc-patch>small {
+  display:flex; align-items:center; gap:1em; background:var(--tint);
+  padding:1em 1.4em; font-family:ui-monospace,monospace; letter-spacing:0;
+}
+.sc-browser>small::before,.sc-shell>small::before,.sc-patch>small::before {
+  content:""; width:3.3em; height:.84em; flex:none;
+  background:radial-gradient(circle at 12% 50%,#f37871 0 11%,transparent 12%),
+    radial-gradient(circle at 50% 50%,#edbb5b 0 11%,transparent 12%),
+    radial-gradient(circle at 88% 50%,#54c99a 0 11%,transparent 12%);
+}
+.sc-browser>div {display:grid; gap:1em; padding:clamp(1.25em,6cqi,4em); isolation:isolate; position:relative; overflow:hidden; color:var(--stock); background:var(--print)}
+.sc-browser>div::after {content:""; position:absolute; z-index:-1; width:65%; right:-15%; top:-14%; aspect-ratio:1; border-radius:50%; transform:rotate(22deg); background:repeating-radial-gradient(ellipse at 38% 38%, transparent 0 5%, var(--dye) 5.2% 5.8%, transparent 6.1% 7%); opacity:.58}
+.sc-browser strong {font-size:clamp(1.85em,6.8cqi,4.6em); max-width:76%}
+.sc.sc-browser a {justify-self:start; background:var(--stock); color:var(--print); border-radius:2em; padding:.55em 1em; font-size:.86em}
+.sc-shell {background:#171624; color:#f9f8ff}
+.sc-shell code,.sc-shell samp,.sc-patch :is(del,ins) {padding:1em 1.2em}
+.sc-shell code::before {content:"$ "; color:#e7adff}
+.sc-shell code::after {content:""; display:inline-block; width:.5em; height:1em; vertical-align:text-bottom; margin-left:.36em; background:#e7adff}
+.sc-shell samp {color:#9fe8c4; padding-top:.35em}
+.sc-endpoint>div,.sc-toolchain div,.sc-keycaps,.sc-keycaps div {display:flex; flex-wrap:wrap; align-items:center; gap:.55em}
+.sc-endpoint b,.sc-toolchain b {background:var(--tint); padding:.38em .7em; font-size:.89em; border-radius:.45em}
+.sc-endpoint b {background:#b4edcf; color:#173e32}
+.sc-endpoint code {font-weight:600}
+.sc-patch :is(del,ins) {font: .92em/1.5 ui-monospace,monospace; text-decoration:none; white-space:pre-wrap}
+.sc-patch del {background:#4b2737; color:#ffd0d8}
+.sc-patch ins {background:#123a33; color:#a3f6c6}
+.sc-patch del::before {content:"−  "}
+.sc-patch ins::before {content:"+  "}
+.sc-release,.sc-tree {border-radius:.7em}
+.sc-release strong {font-size:1.04em}
+.sc-tree {font: .93em/1.7 ui-monospace,monospace}
+.sc-tree summary::before {content:""; width:1.25em; height:.96em; background:currentColor; clip-path:polygon(0 0,38% 0,50% 21%,100% 21%,100% 100%,0 100%)}
+.sc-tree ul {margin:0 0 .4em .5em; padding:0; list-style:none}
+.sc-tree li {padding-left:1.6em; position:relative; padding-top:.35em}
+.sc-tree li::before {content:""; position:absolute; left:0; top:0; width:1em; height:1.2em; border-left:1px solid; border-bottom:1px solid; opacity:.55}
+.sc-tree li:not(:last-child)::after {content:""; position:absolute; left:0; top:1.2em; bottom:0; border-left:1px solid; opacity:.55}
+.sc-toolchain b {border-radius:1.5em; padding:.55em 1em}
+.sc-toolchain b::before {content:""; display:inline-block; margin-right:.5em; width:.65em; height:.65em; border-radius:50%; background:var(--coral)}
+.sc-toolchain b:nth-child(2)::before {background:#8294ee}
+.sc-toolchain b:last-child::before {background:#50c4a0}
+.sc-keycaps {justify-content:space-between}
+.sc-keycaps kbd {min-width:2.4em; text-align:center; border-radius:.45em; background:var(--tint); border:1px solid var(--line); border-bottom-width:4px; padding:.36em .65em; font-weight:600}
+
+/* Shop */
+.sc-product {gap:.48em}
+.sc-product i {
+  display:grid; place-items:center; height:clamp(10em,48cqi,18em); border-radius:.55em;
+  background:linear-gradient(115deg,#fff3,transparent 58%,#0001),color-mix(in srgb,var(--coral) 68%,var(--stock))
+}
+.sc-product i::before {width:3.8em; height:4em; border-radius:55% 55% 0 0; border:.52em solid #eadabb; top:11%}
+.sc-product i::after {
+  width:7.8em; height:7em; transform:translateY(17%) rotate(-5deg); border-radius:0 0 .5em .5em; box-shadow:.55em .8em 1em #42204a30;
+  background:radial-gradient(circle at 50% 51%,var(--stock) 0 6%,transparent 6.5%),
+    radial-gradient(ellipse 20% 12% at 50% 51%,var(--print) 98%,transparent),
+    radial-gradient(ellipse 11% 22% at 50% 51%,var(--print) 98%,transparent),
+    repeating-linear-gradient(90deg,transparent 0 2px,#e6d6ba52 2px 3px),var(--stock)
+}
+.sc-product>div {margin-top:.45em}
+.sc-product a {margin-top:.2em}
+.sc legend {font-weight:650; padding:0; margin-bottom:.72em; max-width:100%}
+.sc-billing,.sc-comparison {padding:1.3em; border-radius:.85em; border:1px solid var(--line)}
+.sc-billing label,.sc-comparison label {font-size:.92em; width:fit-content}
+.sc :is(label,input,select) {max-width:100%}
+.sc :is(input[type=checkbox],input[type=radio]) {margin:0}
+.sc-billing input,.sc-comparison input {
+  display:grid; align-items:center; appearance:none; padding:.24em; border:1px solid var(--line);
+  width:3em; height:1.7em; border-radius:1em; background:var(--tint)
+}
+.sc-billing input::before,.sc-comparison input::before {content:""; background:currentColor; width:1em; height:1em; border-radius:50%}
+.sc-billing input:checked,.sc-comparison input:checked {background:var(--dye); color:var(--print)}
+.sc-billing input:checked::before,.sc-comparison input:checked::before {transform:translateX(1.32em)}
+.sc-billing b {font-size:1.66em; letter-spacing:-.04em}
+.sc-comparison>div {font:1.18em ui-monospace,monospace; padding:.55em; border-bottom:1px dashed; position:relative}
+.sc-comparison>div::after {content:""; position:absolute; bottom:0; left:0; right:0; height:.32em; background:repeating-linear-gradient(90deg,currentColor 0 1px,transparent 1px 5%)}
+:is(.sc-billing,.sc-comparison) label:not(:has(:checked)) + div > :last-child,
+:is(.sc-billing,.sc-comparison) label:has(:checked) + div > :first-child {display:none}
+.sc-sizes fieldset,.sc-stars fieldset {display:flex; flex-wrap:wrap; gap:.38em}
+.sc-sizes label,.sc-stars label {position:relative}
+.sc-sizes label input,.sc-stars label input {position:absolute; inset:0; width:100%; height:100%; opacity:0}
+.sc-sizes label:has(:focus-visible),.sc-stars label:has(:focus-visible) {outline:2px solid; outline-offset:3px}
+.sc-sizes span {padding:.56em .8em; border:1px solid var(--line); font-size:.9em; border-radius:.4em}
+.sc-sizes :checked+span {box-shadow:inset 0 0 0 2px currentColor; background:var(--tint); font-weight:650}
+.sc-stars label {font-size:1.8em; line-height:1.3}
+.sc-stars span {opacity:.33}
+.sc-stars label:has(:checked) span,.sc-stars label:has(~ label :checked) span {opacity:1; color:currentColor}
+.sc-packing label {padding:.5em 0; border-top:1px solid var(--line)}
+.sc-packing input:checked+span {text-decoration:line-through; opacity:.58}
+.sc-delivery label {display:grid; grid-template-columns:minmax(0,1fr); font-weight:650}
+.sc-delivery select {appearance:auto; font:inherit; font-weight:450; color:inherit; width:100%; min-width:0; background:var(--tint); border:1px solid var(--line); border-radius:.55em; padding:.64em}
+.sc-delivery option {background:Canvas; color:CanvasText}
+.sc-voucher {border:dashed 1.5px currentColor; border-radius:.68em}
+.sc-voucher summary {flex-wrap:wrap}
+.sc-voucher summary span {font-size:.85em; text-decoration:underline; text-underline-offset:.2em}
+.sc-voucher code {display:block; padding:.6em; background:var(--tint); margin:.7em 0; font-size:1.15em; letter-spacing:.12em; width:fit-content; user-select:all}
+
+@container (max-width:360px) {
+  .sc-poster i {right:-13%}
+  .sc-poster strong {font-size:clamp(1.7em,11cqi,2.4em)}
+}
+@container (max-width:225px) {
+  .sc-artist,.sc-exhibit,.sc-record,.sc-chapter {grid-template-columns:minmax(0,1fr)}
+  .sc-artist b,.sc-exhibit div:first-child,.sc-record i {justify-self:start}
+  .sc-poster i {opacity:.48; right:-15%}
+  .sc summary {flex-wrap:wrap}
+  .sc-stars label {font-size:1.3em}
+  .sc-chapter b {border:none}
+}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes sc-turn {to{rotate:1turn}}
+  @keyframes sc-in {from{opacity:0; transform:translateY(5px)}}
+  @keyframes sc-blink {50%{opacity:0}}
+  .sc i,.sc i::before,.sc i::after,.sc summary::after,.sc a::after,.sc-keycaps kbd,.sc-stars span,.sc-billing input::before,.sc-comparison input::before {
+    transition:transform .48s var(--ease),rotate .55s var(--ease),scale .35s var(--ease),opacity .25s
+  }
+  .sc-poster:hover i {rotate:38deg}
+  .sc-filmstrip:hover i::before {scale:1.18}
+  .sc-filmstrip:hover i:last-child {scale:1.06}
+  .sc-postcard:hover i,.sc-feature:hover i::after {scale:1.075}
+  .sc-record:is(:hover,:focus-within) i {animation:sc-turn 2.5s linear infinite}
+  .sc-shell code::after {animation:sc-blink 1s step-end 4}
+  .sc-product:hover i::after {transform:translateY(11%) rotate(4deg)}
+  .sc-product:hover i::before {transform:translateY(-.45em) rotate(4deg)}
+  .sc a:is(:hover,:focus-visible)::after {transform:translate(.12em,-.12em)}
+  .sc-keycaps:hover kbd {transform:translateY(3px)}
+  .sc-keycaps kbd:nth-child(2) {transition-delay:65ms}
+  .sc-keycaps kbd:nth-child(3) {transition-delay:130ms}
+  .sc-stars :checked+span {scale:1.18}
+  .sc[open]>:not(summary),.sc-billing b,.sc-comparison>div span {animation:sc-in .32s var(--ease)}
+}

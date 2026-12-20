@@ -1,15 +1,16 @@
 use akuma::{Akuma, Offering, summon, rite_get, ritual_name, reply_file, reply_text, reply_header_set}
 use kamishibai::{Koma, kamishibai_bind, kamishibai_answer, kamishibai_rite, kamishibai_title, kamishibai_head, scene, act, acting, el, cls, attr, shut, el_ink, ink, hold_int, hold_bool, cued, stir_int, stir_bool, hold_word, stir_word, cue, bind}
-use irodori::{irodori_css}
-use kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches, columns, reaction, carousel, live_meter, reveal, suggest, multi_select, chat_line, poster, feed_item, key_value, frame_start, ring_gauge, ticket_stub, split_bar, stamp, toggled_text, terminal_line, marquee_stat, sticky_note, route_map, rank_bar, label_input, status_light, motion_orbit, motion_radar, motion_equalizer, motion_vinyl, motion_deck, motion_beacon, motion_shine, motion_launch, motion_underline, motion_ticket, motion_heart, motion_bookmark, motion_eclipse, motion_flip, motion_envelope, motion_expand}
+use irodori::{irodori_css, irodori_collections_css}
+use kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches, columns, reaction, carousel, live_meter, reveal, suggest, multi_select, chat_line, poster, feed_item, key_value, frame_start, ring_gauge, ticket_stub, split_bar, stamp, toggled_text, terminal_line, marquee_stat, sticky_note, route_map, rank_bar, label_input, status_light, motion_orbit, motion_radar, motion_equalizer, motion_vinyl, motion_deck, motion_beacon, motion_shine, motion_launch, motion_underline, motion_ticket, motion_heart, motion_bookmark, motion_eclipse, motion_flip, motion_envelope, motion_expand, section_poster, section_artist, section_filmstrip, section_postcard, section_record, section_exhibit, section_colorway, section_archive, section_masthead, section_feature, section_byline, section_chapter, section_pullquote, section_dropcap, section_footnote, section_glossary, section_browser, section_shell, section_endpoint, section_patch, section_release, section_toolchain, section_tree, section_keycaps, section_product, section_billing, section_sizes, section_stars, section_packing, section_delivery, section_voucher, section_comparison}
 
 task build_app() -> Akuma {
     pilot app = summon()
     pilot show = kamishibai_bind(app)
     kamishibai_title(show, "Shiori / Component Lab")
-    kamishibai_head(show, "<link rel='icon' type='image/svg+xml' href='/favicon.svg'><link rel='stylesheet' href='/irodori.css'><link rel='stylesheet' href='/shiori.css'><link rel='stylesheet' href='/motion.css'>")
+    kamishibai_head(show, "<link rel='icon' type='image/svg+xml' href='/favicon.svg'><link rel='stylesheet' href='/irodori.css'><link rel='stylesheet' href='/shiori.css'><link rel='stylesheet' href='/motion.css'><link rel='stylesheet' href='/collections.css'>")
     scene(show, "/", "gallery")
     rite_get(app, "/designer", "designer")
+    rite_get(app, "/collections.css", "collections_css")
     rite_get(app, "/motion.css", "motion_css")
     rite_get(app, "/designer.css", "designer_css")
     rite_get(app, "/designer.js", "designer_js")
@@ -34,6 +35,10 @@ task dispatch_gallery(req: Offering) -> void {
         "motion_css" -> { reply_file(req, "motion.css") }
         "designer_css" -> { reply_file(req, "designer.css") }
         "designer_js" -> { reply_file(req, "designer.js") }
+        "collections_css" -> {
+            reply_text(req, 200, irodori_collections_css())
+            pilot typed = reply_header_set(req, "Content-Type", "text/css; charset=utf-8")
+        }
         "style" -> {
             reply_text(req, 200, irodori_css())
             pilot typed = reply_header_set(req, "Content-Type", "text/css; charset=utf-8")
@@ -94,6 +99,38 @@ task icon(k: Koma, name: word) -> void {
 
 task category(name: word) -> word {
     when name {
+        "Poster" -> { give back "Portfolio" }
+        "Artist" -> { give back "Portfolio" }
+        "Filmstrip" -> { give back "Portfolio" }
+        "Postcard" -> { give back "Portfolio" }
+        "Record" -> { give back "Portfolio" }
+        "Exhibit" -> { give back "Portfolio" }
+        "Colorway" -> { give back "Portfolio" }
+        "Archive" -> { give back "Portfolio" }
+        "Masthead" -> { give back "Journal" }
+        "Feature" -> { give back "Journal" }
+        "Byline" -> { give back "Journal" }
+        "Chapter" -> { give back "Journal" }
+        "Pullquote" -> { give back "Journal" }
+        "Dropcap" -> { give back "Journal" }
+        "Footnote" -> { give back "Journal" }
+        "Glossary" -> { give back "Journal" }
+        "Browser" -> { give back "Developer" }
+        "Shell" -> { give back "Developer" }
+        "Endpoint" -> { give back "Developer" }
+        "Patch" -> { give back "Developer" }
+        "Release" -> { give back "Developer" }
+        "Toolchain" -> { give back "Developer" }
+        "Tree" -> { give back "Developer" }
+        "Keycaps" -> { give back "Developer" }
+        "Product" -> { give back "Shop" }
+        "Billing" -> { give back "Shop" }
+        "Sizes" -> { give back "Shop" }
+        "Stars" -> { give back "Shop" }
+        "Packing" -> { give back "Shop" }
+        "Delivery" -> { give back "Shop" }
+        "Voucher" -> { give back "Shop" }
+        "Comparison" -> { give back "Shop" }
         "Orbit" -> { give back "Motion" }
         "Radar" -> { give back "Motion" }
         "Equalizer" -> { give back "Motion" }
@@ -384,7 +421,7 @@ task builder(k: Koma) -> void {
 task gallery(k: Koma) -> void {
     pilot mut light = hold_bool(k, "light", false)
     if cued(k, "theme") { light = stir_bool(k, "light", not light) }
-    pilot groups = ["All components", "Inputs", "Data display", "Feedback", "Overlays", "Layout", "Navigation", "Interactive", "Insights", "Forms", "Social", "Builder kit", "Motion"]
+    pilot groups = ["All components", "Inputs", "Data display", "Feedback", "Overlays", "Layout", "Navigation", "Interactive", "Insights", "Forms", "Social", "Builder kit", "Motion", "Portfolio", "Journal", "Developer", "Shop"]
     pilot mut group = hold_word(k, "group", groups[0])
     for each i in 0..groups.length() {
         if cued(k, "group" + word_from_int(i)) { group = stir_word(k, "group", groups[i]) }
@@ -476,7 +513,7 @@ task gallery(k: Koma) -> void {
     shut(k)
     shut(k)
     shut(k)
-    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette", "Stepper", "Metric", "Palette", "Radio group", "Text area", "Meter", "Profile", "Shortcut", "Timeline", "Skeleton", "Quote", "Notice", "Checklist", "Time picker", "File picker", "Rating", "Task list", "Reaction", "Carousel", "Live range", "Flashcard", "Autocomplete", "Multi-select", "Feedback poll", "Disclosure tree", "Setup wizard", "Font controls", "Share menu", "Help center", "Playback settings", "Column chart", "Usage summary", "Price breakdown", "Metric comparison", "Resource monitor", "Leaderboard", "Service status", "Report card", "Version history", "Release checklist", "Plan comparison", "Tracking receipt", "Color legend", "Date range", "Appointment", "Address block", "Contact method", "Monthly budget", "Weekly planner", "Reminder", "Issue report", "Event RSVP", "Search filters", "Repository picker", "Export settings", "Notification rules", "Conversation", "Team roster", "Post preview", "Comment", "Presence", "Invite panel", "Profile editor", "Event card", "Discussion topics", "Image caption", "Team invite", "Message composer", "Reaction bar", "Ring gauge", "Ticket", "Split bar", "Seal", "Spoiler", "Terminal", "Big number", "Sticky note", "Route", "Segmented meter", "Unit input", "Status light", "Orbit", "Radar", "Equalizer", "Vinyl", "Deck", "Beacon", "Shine", "Launch", "Underline", "Ticket link", "Heart", "Bookmark", "Eclipse", "Flip card", "Envelope", "Expand panel"]
+    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette", "Stepper", "Metric", "Palette", "Radio group", "Text area", "Meter", "Profile", "Shortcut", "Timeline", "Skeleton", "Quote", "Notice", "Checklist", "Time picker", "File picker", "Rating", "Task list", "Reaction", "Carousel", "Live range", "Flashcard", "Autocomplete", "Multi-select", "Feedback poll", "Disclosure tree", "Setup wizard", "Font controls", "Share menu", "Help center", "Playback settings", "Column chart", "Usage summary", "Price breakdown", "Metric comparison", "Resource monitor", "Leaderboard", "Service status", "Report card", "Version history", "Release checklist", "Plan comparison", "Tracking receipt", "Color legend", "Date range", "Appointment", "Address block", "Contact method", "Monthly budget", "Weekly planner", "Reminder", "Issue report", "Event RSVP", "Search filters", "Repository picker", "Export settings", "Notification rules", "Conversation", "Team roster", "Post preview", "Comment", "Presence", "Invite panel", "Profile editor", "Event card", "Discussion topics", "Image caption", "Team invite", "Message composer", "Reaction bar", "Ring gauge", "Ticket", "Split bar", "Seal", "Spoiler", "Terminal", "Big number", "Sticky note", "Route", "Segmented meter", "Unit input", "Status light", "Orbit", "Radar", "Equalizer", "Vinyl", "Deck", "Beacon", "Shine", "Launch", "Underline", "Ticket link", "Heart", "Bookmark", "Eclipse", "Flip card", "Envelope", "Expand panel", "Poster", "Artist", "Filmstrip", "Postcard", "Record", "Exhibit", "Colorway", "Archive", "Masthead", "Feature", "Byline", "Chapter", "Pullquote", "Dropcap", "Footnote", "Glossary", "Browser", "Shell", "Endpoint", "Patch", "Release", "Toolchain", "Tree", "Keycaps", "Product", "Billing", "Sizes", "Stars", "Packing", "Delivery", "Voucher", "Comparison"]
     pilot mut total = 0
     pilot visible: List<bool> = []
     for each i in 0..names.length() {
@@ -1097,6 +1134,134 @@ task gallery(k: Koma) -> void {
             "Expand panel" -> {
                 motion_expand(k, "Delivery details", "Ships in two working days.")
                 sample = "motion_expand(k, \"Delivery details\", \"Ships in two working days.\")"
+            }
+            "Poster" -> {
+                section_poster(k, "PRINT FESTIVAL   /   07", "Paper & light", "Kyoto · Oct 16–18")
+                sample = "section_poster(k, \"PRINT FESTIVAL   /   07\", \"Paper & light\", \"Kyoto · Oct 16–18\")"
+            }
+            "Artist" -> {
+                section_artist(k, "Mika Ito", "Printmaker & illustrator", "MI")
+                sample = "section_artist(k, \"Mika Ito\", \"Printmaker & illustrator\", \"MI\")"
+            }
+            "Filmstrip" -> {
+                section_filmstrip(k, "Contact sheet", "Studies in motion · 01–03")
+                sample = "section_filmstrip(k, \"Contact sheet\", \"Studies in motion · 01–03\")"
+            }
+            "Postcard" -> {
+                section_postcard(k, "Arashiyama", "A walk along the river at sunrise.", "KYOTO   /   06:12")
+                sample = "section_postcard(k, \"Arashiyama\", \"A walk along the river at sunrise.\", \"KYOTO   /   06:12\")"
+            }
+            "Record" -> {
+                section_record(k, "Paper skies", "Hana & Kei", "Listen to the score", "/designer")
+                sample = "section_record(k, \"Paper skies\", \"Hana & Kei\", \"Listen to the score\", \"/designer\")"
+            }
+            "Exhibit" -> {
+                section_exhibit(k, "OCT", "17", "Open studio", "11:00–16:00 · Hall B")
+                sample = "section_exhibit(k, \"OCT\", \"17\", \"Open studio\", \"11:00–16:00 · Hall B\")"
+            }
+            "Colorway" -> {
+                section_colorway(k, "Festival colors", "Ink", "Apricot", "Washi")
+                sample = "section_colorway(k, \"Festival colors\", \"Ink\", \"Apricot\", \"Washi\")"
+            }
+            "Archive" -> {
+                section_archive(k, "See the complete series", "Archive 07", "/designer")
+                sample = "section_archive(k, \"See the complete series\", \"Archive 07\", \"/designer\")"
+            }
+            "Masthead" -> {
+                section_masthead(k, "Fieldnotes", "NO. 08", "Autumn edition")
+                sample = "section_masthead(k, \"Fieldnotes\", \"NO. 08\", \"Autumn edition\")"
+            }
+            "Feature" -> {
+                section_feature(k, "The quiet side of Kyoto", "Travel journal", "Read the essay", "/designer")
+                sample = "section_feature(k, \"The quiet side of Kyoto\", \"Travel journal\", \"Read the essay\", \"/designer\")"
+            }
+            "Byline" -> {
+                section_byline(k, "Aoi Kato", "Words & photographs", "6 min read")
+                sample = "section_byline(k, \"Aoi Kato\", \"Words & photographs\", \"6 min read\")"
+            }
+            "Chapter" -> {
+                section_chapter(k, "01", "The river", "North of the bridge")
+                sample = "section_chapter(k, \"01\", \"The river\", \"North of the bridge\")"
+            }
+            "Pullquote" -> {
+                section_pullquote(k, "The first ferry cut the sky in half.", "Aoi Kato")
+                sample = "section_pullquote(k, \"The first ferry cut the sky in half.\", \"Aoi Kato\")"
+            }
+            "Dropcap" -> {
+                section_dropcap(k, "We arrived before the first train. On the far bank a shopkeeper was arranging baskets of oranges under a faded blue awning.")
+                sample = "section_dropcap(k, \"We arrived before the first train. On the far bank a shopkeeper was arranging baskets of oranges under a faded blue awning.\")"
+            }
+            "Footnote" -> {
+                section_footnote(k, "01", "A note on the route", "Follow the west bank until the last stone bridge.")
+                sample = "section_footnote(k, \"01\", \"A note on the route\", \"Follow the west bank until the last stone bridge.\")"
+            }
+            "Glossary" -> {
+                section_glossary(k, "Komorebi", "ko·mo·re·bi", "Sunlight filtering through the leaves of trees.")
+                sample = "section_glossary(k, \"Komorebi\", \"ko·mo·re·bi\", \"Sunlight filtering through the leaves of trees.\")"
+            }
+            "Browser" -> {
+                section_browser(k, "localhost:8128", "Hello, Shiori.", "Visit project", "/designer")
+                sample = "section_browser(k, \"localhost:8128\", \"Hello, Shiori.\", \"Visit project\", \"/designer\")"
+            }
+            "Shell" -> {
+                section_shell(k, "Terminal", "freak build main.fk", "Build successful")
+                sample = "section_shell(k, \"Terminal\", \"freak build main.fk\", \"Build successful\")"
+            }
+            "Endpoint" -> {
+                section_endpoint(k, "GET", "/api/components", "List public components.")
+                sample = "section_endpoint(k, \"GET\", \"/api/components\", \"List public components.\")"
+            }
+            "Patch" -> {
+                section_patch(k, "main.fk", "say \"Hello\"", "say \"Hello, Shiori!\"")
+                sample = "section_patch(k, \"main.fk\", \"say \\\"Hello\\\"\", \"say \\\"Hello, Shiori!\\\"\")"
+            }
+            "Release" -> {
+                section_release(k, "v1.4.0", "Release notes", "Adds keyboard navigation and a compact layout.")
+                sample = "section_release(k, \"v1.4.0\", \"Release notes\", \"Adds keyboard navigation and a compact layout.\")"
+            }
+            "Toolchain" -> {
+                section_toolchain(k, "Built with", "FREAK", "Akuma", "Shiori")
+                sample = "section_toolchain(k, \"Built with\", \"FREAK\", \"Akuma\", \"Shiori\")"
+            }
+            "Tree" -> {
+                section_tree(k, "src/", "main.fk", "layout.fk", "pages.fk")
+                sample = "section_tree(k, \"src/\", \"main.fk\", \"layout.fk\", \"pages.fk\")"
+            }
+            "Keycaps" -> {
+                section_keycaps(k, "Open command menu", "Ctrl", "Shift", "P")
+                sample = "section_keycaps(k, \"Open command menu\", \"Ctrl\", \"Shift\", \"P\")"
+            }
+            "Product" -> {
+                section_product(k, "Everyday tote", "$32", "Natural cotton · 12 oz", "View product", "/designer")
+                sample = "section_product(k, \"Everyday tote\", \"$32\", \"Natural cotton · 12 oz\", \"View product\", \"/designer\")"
+            }
+            "Billing" -> {
+                section_billing(k, "Studio membership", "Pay annually", "$12 / month", "$120 / year")
+                sample = "section_billing(k, \"Studio membership\", \"Pay annually\", \"$12 / month\", \"$120 / year\")"
+            }
+            "Sizes" -> {
+                section_sizes(k, "Choose a size", "Small", "Medium", "Large")
+                sample = "section_sizes(k, \"Choose a size\", \"Small\", \"Medium\", \"Large\")"
+            }
+            "Stars" -> {
+                section_stars(k, "Rate this product")
+                sample = "section_stars(k, \"Rate this product\")"
+            }
+            "Packing" -> {
+                section_packing(k, "Packing list", "Cotton tote", "Care guide", "Gift wrap")
+                sample = "section_packing(k, \"Packing list\", \"Cotton tote\", \"Care guide\", \"Gift wrap\")"
+            }
+            "Delivery" -> {
+                section_delivery(k, "Delivery speed", "Standard · 3–5 days", "Express · 1–2 days", "Pick up in store")
+                sample = "section_delivery(k, \"Delivery speed\", \"Standard · 3–5 days\", \"Express · 1–2 days\", \"Pick up in store\")"
+            }
+            "Voucher" -> {
+                section_voucher(k, "Save 15% today", "WASHI15", "Reveal code", "One use per order")
+                sample = "section_voucher(k, \"Save 15% today\", \"WASHI15\", \"Reveal code\", \"One use per order\")"
+            }
+            "Comparison" -> {
+                section_comparison(k, "Tote dimensions", "Show inches", "38 × 42 cm", "15 × 16.5 in")
+                sample = "section_comparison(k, \"Tote dimensions\", \"Show inches\", \"38 × 42 cm\", \"15 × 16.5 in\")"
             }
             _ -> {}
         }

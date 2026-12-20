@@ -28,6 +28,23 @@ task counter(k: Koma) -> void {
 
 Serve `irodori_css()` at `/irodori.css` and link it in `kamishibai_head` (see the Irodori README).
 
+## Page collections
+
+The 32 `section_*` tasks draw Portfolio, Journal, Developer and Shop blocks. Link Irodori's `collections.css` after `irodori.css`. For example, a studio page can combine a poster, a price switch and a size picker.
+
+```fk
+use kamishibai::{Koma}
+use kumiki::{section_poster, section_billing, section_sizes}
+
+task studio(k: Koma) -> void {
+    section_poster(k, "Print festival", "Paper & light", "Kyoto")
+    section_billing(k, "Studio", "Pay annually", "$12 / month", "$120 / year")
+    section_sizes(k, "Size", "S", "M", "L")
+}
+```
+
+Pass trusted URLs to section links. Keep `section_sizes`, `section_stars` and `section_packing` outside other forms. Each creates a form to keep its radio group independent. Choices stay in the browser.
+
 ## Notes
 
 - Interactions use native browser features (popover, dialog commands, radio groups, details), so the only script on the page is Kamishibai's client.

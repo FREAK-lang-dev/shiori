@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+Added `irodori_collections_css()` to serve responsive styles for Kumiki’s 32 page sections separately from the base stylesheet.
+
 ## 0.1.0
 
 First release, split out of the Shiori component gallery.

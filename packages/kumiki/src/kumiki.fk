@@ -884,3 +884,397 @@ task motion_expand(k: Koma, title: word, detail: word) -> void {
     el_ink(k, "span", detail)
     shut(k)
 }
+
+-- Site collections. Load collections.css and pass trusted destinations to link helpers.
+task section_open(k: Koma, tag_name: word, style: word) -> void {
+    el(k, tag_name)
+    cls(k, "sc " + style)
+}
+
+task section_poster(k: Koma, title: word, detail: word, extra: word) -> void {
+    section_open(k, "div", "sc-poster")
+    el_ink(k, "small", title)
+    el(k, "i")
+    attr(k, "aria-hidden", "true")
+    shut(k)
+    el_ink(k, "strong", detail)
+    el_ink(k, "span", extra)
+    shut(k)
+}
+
+task section_artist(k: Koma, title: word, detail: word, extra: word) -> void {
+    section_open(k, "div", "sc-artist")
+    el(k, "b")
+    attr(k, "aria-hidden", "true")
+    ink(k, extra)
+    shut(k)
+    el(k, "div")
+    el_ink(k, "strong", title)
+    el_ink(k, "span", detail)
+    shut(k)
+    shut(k)
+}
+
+task section_filmstrip(k: Koma, title: word, detail: word) -> void {
+    section_open(k, "div", "sc-filmstrip")
+    el(k, "div")
+    attr(k, "aria-hidden", "true")
+    el(k, "i")
+    shut(k)
+    el(k, "i")
+    shut(k)
+    el(k, "i")
+    shut(k)
+    shut(k)
+    el_ink(k, "strong", title)
+    el_ink(k, "small", detail)
+    shut(k)
+}
+
+task section_postcard(k: Koma, title: word, detail: word, extra: word) -> void {
+    section_open(k, "div", "sc-postcard")
+    el(k, "div")
+    attr(k, "aria-hidden", "true")
+    el(k, "i")
+    shut(k)
+    shut(k)
+    el_ink(k, "small", extra)
+    el_ink(k, "strong", title)
+    el_ink(k, "span", detail)
+    shut(k)
+}
+
+task section_record(k: Koma, title: word, detail: word, extra: word, url: word) -> void {
+    section_open(k, "div", "sc-record")
+    el(k, "i")
+    attr(k, "aria-hidden", "true")
+    shut(k)
+    el(k, "div")
+    el_ink(k, "small", detail)
+    el_ink(k, "strong", title)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, extra)
+    shut(k)
+    shut(k)
+    shut(k)
+}
+
+task section_exhibit(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    section_open(k, "div", "sc-exhibit")
+    el(k, "div")
+    el_ink(k, "small", title)
+    el_ink(k, "b", detail)
+    shut(k)
+    el(k, "div")
+    el_ink(k, "strong", extra)
+    el_ink(k, "span", note)
+    shut(k)
+    shut(k)
+}
+
+task section_colorway(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    section_open(k, "div", "sc-colorway")
+    el_ink(k, "strong", title)
+    el(k, "div")
+    el_ink(k, "span", detail)
+    el_ink(k, "span", extra)
+    el_ink(k, "span", note)
+    shut(k)
+    shut(k)
+}
+
+task section_archive(k: Koma, title: word, detail: word, url: word) -> void {
+    section_open(k, "div", "sc-archive")
+    el(k, "a")
+    attr(k, "href", url)
+    el_ink(k, "small", detail)
+    el_ink(k, "strong", title)
+    shut(k)
+    shut(k)
+}
+
+task section_masthead(k: Koma, title: word, detail: word, extra: word) -> void {
+    section_open(k, "div", "sc-masthead")
+    el_ink(k, "strong", title)
+    el(k, "div")
+    el_ink(k, "small", detail)
+    el_ink(k, "small", extra)
+    shut(k)
+    shut(k)
+}
+
+task section_feature(k: Koma, title: word, detail: word, extra: word, url: word) -> void {
+    section_open(k, "div", "sc-feature")
+    el(k, "i")
+    attr(k, "aria-hidden", "true")
+    shut(k)
+    el_ink(k, "small", detail)
+    el_ink(k, "strong", title)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, extra)
+    shut(k)
+    shut(k)
+}
+
+task section_byline(k: Koma, title: word, detail: word, extra: word) -> void {
+    section_open(k, "div", "sc-byline")
+    el(k, "div")
+    el_ink(k, "strong", title)
+    el_ink(k, "span", detail)
+    shut(k)
+    el_ink(k, "small", extra)
+    shut(k)
+}
+
+task section_chapter(k: Koma, title: word, detail: word, extra: word) -> void {
+    section_open(k, "div", "sc-chapter")
+    el_ink(k, "b", title)
+    el(k, "div")
+    el_ink(k, "strong", detail)
+    el_ink(k, "small", extra)
+    shut(k)
+    shut(k)
+}
+
+task section_pullquote(k: Koma, title: word, detail: word) -> void {
+    section_open(k, "div", "sc-pullquote")
+    el_ink(k, "q", title)
+    el_ink(k, "cite", detail)
+    shut(k)
+}
+
+task section_dropcap(k: Koma, title: word) -> void {
+    section_open(k, "div", "sc-dropcap")
+    el_ink(k, "p", title)
+    shut(k)
+}
+
+task section_footnote(k: Koma, title: word, detail: word, extra: word) -> void {
+    section_open(k, "details", "sc-footnote")
+    el(k, "summary")
+    el_ink(k, "sup", title)
+    ink(k, detail)
+    shut(k)
+    el_ink(k, "span", extra)
+    shut(k)
+}
+
+task section_glossary(k: Koma, title: word, detail: word, extra: word) -> void {
+    section_open(k, "dl", "sc-glossary")
+    el_ink(k, "dt", title)
+    el(k, "dd")
+    el_ink(k, "em", detail)
+    ink(k, extra)
+    shut(k)
+    shut(k)
+}
+
+task section_browser(k: Koma, title: word, detail: word, extra: word, url: word) -> void {
+    section_open(k, "div", "sc-browser")
+    el_ink(k, "small", title)
+    el(k, "div")
+    el_ink(k, "strong", detail)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, extra)
+    shut(k)
+    shut(k)
+    shut(k)
+}
+
+task section_shell(k: Koma, title: word, detail: word, extra: word) -> void {
+    section_open(k, "div", "sc-shell")
+    el_ink(k, "small", title)
+    el_ink(k, "code", detail)
+    el_ink(k, "samp", extra)
+    shut(k)
+}
+
+task section_endpoint(k: Koma, title: word, detail: word, extra: word) -> void {
+    section_open(k, "div", "sc-endpoint")
+    el(k, "div")
+    el_ink(k, "b", title)
+    el_ink(k, "code", detail)
+    shut(k)
+    el_ink(k, "span", extra)
+    shut(k)
+}
+
+task section_patch(k: Koma, title: word, detail: word, extra: word) -> void {
+    section_open(k, "div", "sc-patch")
+    el_ink(k, "small", title)
+    el_ink(k, "del", detail)
+    el_ink(k, "ins", extra)
+    shut(k)
+}
+
+task section_release(k: Koma, title: word, detail: word, extra: word) -> void {
+    section_open(k, "details", "sc-release")
+    el(k, "summary")
+    el_ink(k, "small", title)
+    el_ink(k, "strong", detail)
+    shut(k)
+    el_ink(k, "span", extra)
+    shut(k)
+}
+
+task section_toolchain(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    section_open(k, "div", "sc-toolchain")
+    el_ink(k, "small", title)
+    el(k, "div")
+    el_ink(k, "b", detail)
+    el_ink(k, "b", extra)
+    el_ink(k, "b", note)
+    shut(k)
+    shut(k)
+}
+
+task section_tree(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    section_open(k, "details", "sc-tree")
+    el_ink(k, "summary", title)
+    el(k, "ul")
+    el_ink(k, "li", detail)
+    el_ink(k, "li", extra)
+    el_ink(k, "li", note)
+    shut(k)
+    shut(k)
+}
+
+task section_keycaps(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    section_open(k, "div", "sc-keycaps")
+    el_ink(k, "span", title)
+    el(k, "div")
+    el_ink(k, "kbd", detail)
+    el_ink(k, "kbd", extra)
+    el_ink(k, "kbd", note)
+    shut(k)
+    shut(k)
+}
+
+task section_product(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    section_open(k, "div", "sc-product")
+    el(k, "i")
+    attr(k, "aria-hidden", "true")
+    shut(k)
+    el(k, "div")
+    el_ink(k, "strong", title)
+    el_ink(k, "b", detail)
+    shut(k)
+    el_ink(k, "span", extra)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, note)
+    shut(k)
+    shut(k)
+}
+
+task section_billing(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    section_open(k, "div", "sc-billing")
+    el_ink(k, "strong", title)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    ink(k, detail)
+    shut(k)
+    el(k, "div")
+    attr(k, "aria-live", "polite")
+    el_ink(k, "b", extra)
+    el_ink(k, "b", note)
+    shut(k)
+    shut(k)
+}
+
+-- A separate form per instance scopes each radio group to its own block.
+task section_options(k: Koma, style: word, title: word, options: List<word>, multiple: bool) -> void {
+    section_open(k, "form", style)
+    el(k, "fieldset")
+    el_ink(k, "legend", title)
+    for each i in 0..options.length() {
+        el(k, "label")
+        el(k, "input")
+        if multiple { attr(k, "type", "checkbox") }
+        else {
+            attr(k, "type", "radio")
+            attr(k, "name", "size")
+        }
+        shut(k)
+        el_ink(k, "span", options[i])
+        shut(k)
+    }
+    shut(k)
+    shut(k)
+}
+
+task section_sizes(k: Koma, title: word, first: word, second: word, third: word) -> void {
+    section_options(k, "sc-sizes", title, [first, second, third], false)
+}
+
+task section_stars(k: Koma, title: word) -> void {
+    section_open(k, "form", "sc-stars")
+    el(k, "fieldset")
+    el_ink(k, "legend", title)
+    for each i in 0..5 {
+        el(k, "label")
+        el(k, "input")
+        attr(k, "type", "radio")
+        attr(k, "name", "score")
+        if i == 0 { attr(k, "aria-label", "1 star") }
+        else { attr(k, "aria-label", word_from_int(i + 1) + " stars") }
+        shut(k)
+        el(k, "span")
+        attr(k, "aria-hidden", "true")
+        ink(k, "★")
+        shut(k)
+        shut(k)
+    }
+    shut(k)
+    shut(k)
+}
+
+task section_packing(k: Koma, title: word, first: word, second: word, third: word) -> void {
+    section_options(k, "sc-packing", title, [first, second, third], true)
+}
+
+task section_delivery(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    section_open(k, "div", "sc-delivery")
+    el(k, "label")
+    ink(k, title)
+    el(k, "select")
+    el_ink(k, "option", detail)
+    el_ink(k, "option", extra)
+    el_ink(k, "option", note)
+    shut(k)
+    shut(k)
+    shut(k)
+}
+
+task section_voucher(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    section_open(k, "details", "sc-voucher")
+    el(k, "summary")
+    el_ink(k, "b", title)
+    el_ink(k, "span", extra)
+    shut(k)
+    el_ink(k, "code", detail)
+    el_ink(k, "small", note)
+    shut(k)
+}
+
+task section_comparison(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    section_open(k, "div", "sc-comparison")
+    el_ink(k, "strong", title)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    ink(k, detail)
+    shut(k)
+    el(k, "div")
+    attr(k, "aria-live", "polite")
+    el_ink(k, "span", extra)
+    el_ink(k, "span", note)
+    shut(k)
+    shut(k)
+}

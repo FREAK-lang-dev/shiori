@@ -7,6 +7,7 @@
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/designer.css" />
     <link id="motion-sheet" rel="stylesheet" href="/motion.css" />
+    <link id="collection-sheet" rel="stylesheet" href="/collections.css" />
     <script defer src="/designer.js"></script>
   </head>
   <body>
@@ -41,9 +42,16 @@
         <div id="library">
           <div class="row">
             <input id="find" aria-label="Find a block" placeholder="Find a block" type="search" />
-            <button id="kinetic" aria-pressed="false">Motion</button>
           </div>
-          <p id="count">Drag onto the page or click to add.</p>
+          <div id="families" role="group" aria-label="Block collections">
+            <button aria-pressed="true">All</button>
+            <button id="kinetic" aria-pressed="false">Motion</button>
+            <button aria-pressed="false">Portfolio</button>
+            <button aria-pressed="false">Journal</button>
+            <button aria-pressed="false">Developer</button>
+            <button aria-pressed="false">Shop</button>
+          </div>
+          <p id="count" aria-live="polite">Drag onto the page or click to add.</p>
           <button id="sequence" hidden>＋ Insert six-block sequence</button>
           <div id="palette"></div>
         </div>
@@ -63,7 +71,7 @@
           <button id="fit" aria-pressed="true">Desktop</button>
         </div>
         <p id="missing" role="alert" hidden>
-          Motion styles failed to load. Save your JSON and reload before exporting.
+          Component styles failed to load. Save your JSON and reload before exporting.
         </p>
         <div id="canvas" class="site" aria-label="Page canvas"></div>
         <details id="live">

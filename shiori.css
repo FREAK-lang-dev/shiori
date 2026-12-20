@@ -156,6 +156,7 @@ footer h2 { margin:0 auto 0 0 }
 
 /* Motion */
 .g12 { --y:-12em }
+.g13 { --y:-7em } .g14 { --y:-8em } .g15 { --y:-10em } .g16 { --y:-3em }
 @media (prefers-reduced-motion:no-preference) {
   .lab { --spring:cubic-bezier(.2,1.42,.34,1); --ease:cubic-bezier(.22,.84,.27,1) }
   .lab :is(.km-button,.km-reaction,.snippet,.rail button) { transition:transform .28s var(--spring) }

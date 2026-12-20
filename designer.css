@@ -417,11 +417,38 @@ input:invalid {
     position: static;
   }
 }
-#find {
-  width: 0;
+#families {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
 }
-#kinetic {
-  flex: none;
+#families button {
+  font-size: 12px;
+  padding: 6px 2px;
+}
+#families button[aria-pressed='true'] {
+  background: #392633;
+}
+#count {
+  font-size: 12px;
+  margin: 9px 0;
+}
+#palette button[data-family='Portfolio'] b {
+  color: #ffd69d;
+}
+#palette button[data-family='Journal'] b {
+  color: #d0bbff;
+}
+#palette button[data-family='Developer'] b {
+  color: #9bcaff;
+}
+#palette button[data-family='Shop'] b {
+  color: #b4e59e;
+}
+@media (max-width: 760px) {
+  #families {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
 #sequence {
   width: 100%;
@@ -434,7 +461,7 @@ input:invalid {
 #timing label:last-child:nth-child(2) {
   grid-column: auto;
 }
-#palette button[data-motion] b {
+#palette button[data-family='Motion'] b {
   color: #9ce3d6;
 }
 #motion {

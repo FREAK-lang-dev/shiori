@@ -51,7 +51,11 @@ async function test(browser, dir) {
   await page.reload()
   assert.equal(await block('Badge').innerText(), title)
   await page.click('#mobile')
-  assert.ok((await block('Card').boundingBox()).width > 350)
+  // A half-width card briefly narrows before the container query stacks it.
+  await page.waitForFunction(
+    () => document.querySelector('#canvas').getBoundingClientRect().width === 375,
+  )
+  assert.equal((await block('Card').boundingBox()).width, 375)
   await page.click('#fit')
   await page.click('#preview')
   const frame = page.frameLocator('#viewer iframe')
@@ -67,7 +71,7 @@ async function test(browser, dir) {
     .evaluateAll((nodes) => nodes.map((el) => el.lastChild.textContent))) {
     await palette(name).click()
   }
-  assert.equal((await order()).length, 36)
+  assert.equal((await order()).length, 68)
   await block('Image').click()
   await page.getByLabel('Image URL (HTTPS)').fill('https://example.invalid/art.png')
   await block('Button').click()
@@ -136,7 +140,7 @@ async function test(browser, dir) {
     await page.getByText('Small team. Big ideas.').waitFor()
     await page.getByRole('link', { name: 'Extras' }).click()
     await page.waitForURL(origin + '/extras')
-    assert.equal(await page.locator('.block').count(), 36)
+    assert.equal(await page.locator('.block').count(), 68)
     assert.equal(await page.locator('.mx').count(), 16)
     assert.equal(
       await page
@@ -202,6 +206,7 @@ async function main() {
   try {
     await test(browser, dir)
     await touchTest(browser)
+    await require('./collections.cjs')(browser, process.argv[2] || 'http://127.0.0.1:8091')
   } finally {
     await browser.close()
     fs.rmSync(dir, { recursive: true })

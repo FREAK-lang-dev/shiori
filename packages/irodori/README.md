@@ -27,6 +27,8 @@ rite_get(app, "/irodori.css", "irodori")
 
 With Kamishibai, add `<link rel='stylesheet' href='/irodori.css'>` through `kamishibai_head`.
 
+For Kumiki's `section_*` components, import `irodori_collections_css` and serve its return value at `/collections.css` using the same CSS content type. Add `<link rel="stylesheet" href="/collections.css">` after the base stylesheet. Pages without those components can omit this file.
+
 ## Themes and tokens
 
 Dark is the default and lives on `:root` (and on `.irodori`). Put `data-theme="light"` on any element to switch that subtree to the light palette. Add the `irodori` class to your root element if you also want its background, text colour and font.
@@ -45,4 +47,4 @@ Override any token on any element to recolour everything inside it:
 
 ## Editing
 
-`irodori.css` is the source. After editing it, run `python3 tools/gen_css.py` to rebake `src/irodori.fk`. CI runs `python3 tools/gen_css.py --check` and the package test, which compares the baked word with the file byte for byte.
+After editing `irodori.css` or `collections.css`, run `python3 tools/gen_css.py` to rebake `src/irodori.fk`. CI runs `python3 tools/gen_css.py --check` and the package test, which compares each baked stylesheet with its source byte for byte.
