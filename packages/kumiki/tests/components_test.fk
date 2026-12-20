@@ -53,6 +53,7 @@ task main() {
     test_assert("starfield escapes text", html.contains("Hello &lt;pilots&gt;"))
     test_assert("academy form", html.contains("fkx-quiz") and html.contains("Haruka"))
     test_assert("download URL", html.contains("href=\"/downloads\""))
+    test_assert("sitemap uses the site PNG", html.contains("src=\"/FKlg2.png\""))
     test_assert("sitemap uses paired links", html.contains("href=\"/docs\"") and not html.contains(">Extra<"))
     test_assert("portfolio escaped name", html.contains("Ink &amp; paper"))
     test_assert("journal disclosure", html.contains("sc-footnote") and html.contains("Osaka"))

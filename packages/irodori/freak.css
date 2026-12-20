@@ -41,10 +41,8 @@
 .site .Half:has(> .fkx) > .fkx {align-self:stretch}
 .fkx.fkx-sitebar {border-bottom:1px solid var(--edge); padding:6px 0 17px}
 .fkx-sitebar b,.fkx-sitemap b {display:flex; align-items:center; gap:.45em; font-weight:900; letter-spacing:-.055em; font-size:1.46em}
-.fkx-sitebar b::before,.fkx-sitemap b::before {
-  content:""; flex:none; width:1em; height:1.05em; background:linear-gradient(145deg,#fdacf9,var(--brand),#ae15db);
-  clip-path:polygon(24% 0,100% 0,90% 23%,38% 23%,34% 39%,79% 39%,66% 61%,29% 61%,15% 100%,0 100%);
-}
+.fkx-sitebar b img,.fkx-sitemap b img {width:32px; height:32px; flex:none; object-fit:contain; border-radius:4px}
+.fkx-sitemap b img {width:28px; height:28px}
 .fkx.fkx-sitebar div,.fkx.fkx-sitemap div {display:flex; flex-wrap:wrap; gap:.65em 1.65em; font-size:.93em; color:var(--hint)}
 .fkx-sitebar [aria-current],.fkx-sitemap [aria-current] {color:inherit; text-decoration:underline; text-decoration-color:var(--brand); text-decoration-thickness:2px}
 .fkx-starfield {

@@ -60,7 +60,7 @@ task home(k: Koma) -> void {
 }
 ```
 
-Pass trusted URLs to the link helpers. Sitebar and Sitemap pair page labels with URLs in order. Keep Installer and Quiz outside other forms so their native radio groups stay independent. The second quiz choice is the correct one. Playground displays supplied code and output as text.
+Pass trusted URLs to the link helpers. Sitebar and Sitemap pair page labels with URLs in order. Serve Irodori's `FKlg2.png` at `/FKlg2.png` for their brand image. Keep Installer and Quiz outside other forms so their native radio groups stay independent. The second quiz choice is the correct one. Playground displays supplied code and output as text.
 
 ## Notes
 

@@ -21,6 +21,7 @@ changelog = "CHANGELOG.md"
 stylesheet = "irodori.css"
 collections = "collections.css"
 freak_styles = "freak.css"
+freak_logo = "FKlg2.png"
 css_baker = "tools/gen_css.py"
 
 [tests]

@@ -11,6 +11,7 @@ task build_app() -> Akuma {
     scene(show, "/", "gallery")
     rite_get(app, "/designer", "designer")
     rite_get(app, "/collections.css", "collections_css")
+    rite_get(app, "/FKlg2.png", "freak_logo")
     rite_get(app, "/freak.css", "freak_css")
     rite_get(app, "/motion.css", "motion_css")
     rite_get(app, "/designer.css", "designer_css")
@@ -36,6 +37,7 @@ task dispatch_gallery(req: Offering) -> void {
         "motion_css" -> { reply_file(req, "motion.css") }
         "designer_css" -> { reply_file(req, "designer.css") }
         "designer_js" -> { reply_file(req, "designer.js") }
+        "freak_logo" -> { reply_file(req, "packages/irodori/FKlg2.png") }
         "freak_css" -> {
             reply_text(req, 200, irodori_freak_css())
             pilot typed = reply_header_set(req, "Content-Type", "text/css; charset=utf-8")

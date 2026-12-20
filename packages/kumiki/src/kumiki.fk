@@ -1292,10 +1292,21 @@ task freak_pages(k: Koma, labels: List<word>, urls: List<word>) -> void {
     }
 }
 
+-- Decorative image beside the visible brand. Serve Irodori's original PNG.
+task freak_brand(k: Koma, title: word) -> void {
+    el(k, "b")
+    el(k, "img")
+    attr(k, "src", "/FKlg2.png")
+    attr(k, "alt", "")
+    shut(k)
+    ink(k, title)
+    shut(k)
+}
+
 task freak_sitebar(k: Koma, title: word, labels: List<word>, urls: List<word>) -> void {
     el(k, "nav")
     cls(k, "fkx fkx-sitebar")
-    el_ink(k, "b", title)
+    freak_brand(k, title)
     el(k, "div")
     freak_pages(k, labels, urls)
     shut(k)
@@ -1733,7 +1744,7 @@ task freak_contribute(k: Koma, title: word, detail: word, extra: word, url: word
 task freak_sitemap(k: Koma, title: word, detail: word, labels: List<word>, urls: List<word>) -> void {
     el(k, "footer")
     cls(k, "fkx fkx-sitemap")
-    el_ink(k, "b", title)
+    freak_brand(k, title)
     el(k, "div")
     freak_pages(k, labels, urls)
     shut(k)

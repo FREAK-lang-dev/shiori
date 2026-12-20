@@ -40,6 +40,8 @@ To keep your own theme and pages, choose a collection beside the palette search.
 | Releases | Edition, Download, Changelog, Milestone, Preflight, Matrix, Benchmark, Upgrade |
 | Community | Bulletin, Post, Discussion, Unit, Backers, Celebration, Contribute, Sitemap |
 
+Sitebar and Sitemap use [the original freaklang.dev logo](https://github.com/FREAK-lang-dev/freaklang.dev/blob/df5cee61c8cc91f0293baded369dfa1413e4809b/apps/main-site/public/FKlg2.png). The editor and gallery serve the original PNG locally. On pages with either block, Preview and both exports embed a 64 × 64 PNG for the brand and favicon. This keeps standalone pages offline and leaves room under Maverick’s source limit. Shiori keeps its own flower icon.
+
 Sitebar and Sitemap follow the project page list. Actions has two editable destinations. In **Preview**, switch Installer to Windows, follow **Get started** to the Academy and try the quiz. Exported pages use native controls and CSS, including a static layout for visitors who prefer reduced motion.
 
 The blocks adapt [freaklang.dev's public templates and tokens](https://github.com/FREAK-lang-dev/freaklang.dev/tree/df5cee61c8cc91f0293baded369dfa1413e4809b/apps/main-site/src). Version labels, registry entries and build statuses are editable examples. Benchmark illustrates the [0.16.1 compiler-to-C comparison](https://freaklang.dev/blog/0.16.1). Playground shows the sample output you supply. The starter does not execute editor input, fetch live data, sign visitors in or submit comments.

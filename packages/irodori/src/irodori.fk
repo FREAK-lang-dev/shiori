@@ -414,7 +414,7 @@ task irodori_collections_css() -> word {
 
 -- Serve this as text/css at /freak.css.
 task irodori_freak_css() -> word {
-    pilot out = word_builder::with_capacity(16160)
+    pilot out = word_builder::with_capacity(16054)
     word_builder::append(out, "/* Adapted from freaklang.dev's home, academy, releases and community pages.\n")
     word_builder::append(out, "   All sizes follow the host block. Standalone Kumiki users can set --accent. */\n")
     word_builder::append(out, ":is(.block,.demo):has(> .fkx) \{container-type:inline-size\}\n")
@@ -458,10 +458,8 @@ task irodori_freak_css() -> word {
     word_builder::append(out, ".site .Half:has(> .fkx) > .fkx \{align-self:stretch\}\n")
     word_builder::append(out, ".fkx.fkx-sitebar \{border-bottom:1px solid var(--edge); padding:6px 0 17px\}\n")
     word_builder::append(out, ".fkx-sitebar b,.fkx-sitemap b \{display:flex; align-items:center; gap:.45em; font-weight:900; letter-spacing:-.055em; font-size:1.46em\}\n")
-    word_builder::append(out, ".fkx-sitebar b::before,.fkx-sitemap b::before \{\n")
-    word_builder::append(out, "  content:\"\"; flex:none; width:1em; height:1.05em; background:linear-gradient(145deg,#fdacf9,var(--brand),#ae15db);\n")
-    word_builder::append(out, "  clip-path:polygon(24% 0,100% 0,90% 23%,38% 23%,34% 39%,79% 39%,66% 61%,29% 61%,15% 100%,0 100%);\n")
-    word_builder::append(out, "\}\n")
+    word_builder::append(out, ".fkx-sitebar b img,.fkx-sitemap b img \{width:32px; height:32px; flex:none; object-fit:contain; border-radius:4px\}\n")
+    word_builder::append(out, ".fkx-sitemap b img \{width:28px; height:28px\}\n")
     word_builder::append(out, ".fkx.fkx-sitebar div,.fkx.fkx-sitemap div \{display:flex; flex-wrap:wrap; gap:.65em 1.65em; font-size:.93em; color:var(--hint)\}\n")
     word_builder::append(out, ".fkx-sitebar [aria-current],.fkx-sitemap [aria-current] \{color:inherit; text-decoration:underline; text-decoration-color:var(--brand); text-decoration-thickness:2px\}\n")
     word_builder::append(out, ".fkx-starfield \{\n")
