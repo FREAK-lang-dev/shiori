@@ -1,6 +1,6 @@
 # Shiori Component Gallery and Site Designer
 
-A local FREAK workbench with 112 examples across eleven categories. Search by component name, choose a category, and use the code icon on any preview to see its FREAK call. **Kumiki source** opens the complete component module.
+A local FREAK workbench with 128 examples across twelve categories. Search by component name, choose a category, and use the code icon on any preview to see its FREAK call. **Kumiki source** opens the complete component module.
 
 Open **Visual builder** to edit one of 18 components. Choose a palette and corners, then change the label, detail or percentage. The preview and FREAK snippet update over the WebSocket. Select the snippet and copy it into a Kamishibai rendering task with a Koma named k, the matching Kumiki imports (including frame_start), shut from Kamishibai and irodori.css. The builder emits calls only and never executes submitted text.
 
@@ -12,7 +12,7 @@ The Interactive, Insights, Forms and Social sections contain 13 recipes each. Th
 
 Open **Open site designer** from the gallery or visit `/designer`. Start with the two-page studio template or choose **New blank site**.
 
-1. Drag from the 20-block palette into the canvas. On touch screens hold briefly before dragging. You can also click a block to insert it after the selection. Reorder on the canvas, in **Layers**, or with **Up** and **Down**.
+1. Drag from the 36-block palette into the canvas. On touch screens hold briefly before dragging. You can also click a block to insert it after the selection. Reorder on the canvas, in **Layers**, or with **Up** and **Down**.
 2. Select a block to edit its text, alignment, surface and spacing. Half and third widths form rows that collapse into a single column on small screens. Adjust colors and typography under **Site styles**.
 3. Use **+** to add pages. A **Menu** block links all pages automatically. **Navbar** and **Button** accept a manual route, anchor, HTTPS, mailto or tel link. Renaming a page keeps its original path. Check manual links after deleting a page.
 4. Choose **Mobile** or **Desktop**, then **Preview** to try internal links and FAQ disclosures. The preview displays external destinations without following them.
@@ -25,7 +25,32 @@ freak build main.fk --c --O0
 
 Open http://127.0.0.1:8128/. This standalone FREAK server uses the standard HTTP library and emits HTML and CSS. It needs no Shiori runtime, JavaScript or third-party packages. Its loopback listener is for local use. An HTTPS image remains a remote reference, so it requires network access.
 
-**Saving and privacy.** The designer uses browser JavaScript, saves one project per browser origin and keeps up to 50 undo steps in memory. Use **Save JSON** for a portable backup before replacing a site or switching devices. Import only trusted projects, since the browser loads their HTTPS images. Project data stays in the browser. The editor supports up to 24 pages and 100 blocks per page. Use JSON backups for large projects that exceed browser storage.
+**Saving and privacy.** The designer uses browser JavaScript, saves one project per browser origin and keeps up to 50 undo steps in memory. Use **Save JSON** for a portable backup before replacing a site or switching devices. Import only trusted projects, since the browser loads their HTTPS images. Editing, previewing and downloading source do not send your project to a compiler. The optional online build below sends the current page. The editor supports up to 24 pages and 100 blocks per page. Use JSON backups for large projects that exceed browser storage.
+
+### Motion
+
+Select **Motion** beside the palette search. **Insert six-block sequence** adds a staggered, responsive grid after the selected block. Each tile is independently editable and one undo removes the whole set.
+
+- **Orbit, Radar, Equalizer, Vinyl, Deck and Beacon** pair illustrated motion with an editable caption. These are decorative examples with sample text.
+- **Shine, Launch, Underline and Ticket** are links with hover and keyboard focus effects.
+- **Heart, Bookmark and Eclipse** are native checkboxes. They keep local state on the page. Connect them to your application to persist a favorite or change a theme.
+- **Flip, Envelope and Expand** are keyboard-accessible disclosures.
+
+Select any block and open **Motion** in its properties. Choose an entrance and easing, then adjust time and delay in milliseconds. Use **Replay** on the canvas to check the sequence. Use **Preview** to try hovers, links and controls. The inspector timing applies to the block entrance. Illustrations have their own short animations. The editor and both exports honor reduced motion. Older JSON projects start with block effects off.
+
+When copying Motion snippets into another Kamishibai project, include motion.css alongside irodori.css. The designer embeds the component styles in pages that use them.
+
+### Export a static page with Maverick
+
+**Export FREAK → Current page · WASM** generates a FREAK script that prints the current page's HTML and CSS. Download **page.fk** to keep the source locally. Only **Build on freaklang.dev** submits it to the Academy compiler. The compiler receives the current page, its content, URLs and any menu links. It temporarily caches builds. Keep private designs local.
+
+The browser submits a plain text form to `https://freaklang.dev/api/academy/compile`. The form's field name and separator form a FREAK comment. The 64 KiB limit includes this header and the final line break. Chromium downloads the resulting WASI Preview 1 module as `compile.wasm` or displays compiler errors in a separate tab. Use a WASI runtime such as Wasmtime to render it.
+
+```sh
+wasmtime compile.wasm > index.html
+```
+
+Serve the HTML at the page's configured path. For a multi-page static site, repeat for each route. The default **Website · Server** export serves every route from one native FREAK program.
 
 ## Start
 
@@ -52,16 +77,17 @@ The vendored sources are Kamishibai 0.3.0, Akuma 0.10.0 and Hyakki 0.1.0, with t
 
 ## Checks
 
-With FREAK on PATH and the server running, use Python with websockets 16 and Node with Playwright available. All four tests accept a loopback base URL as the first argument.
+With FREAK on PATH and the server running, use Python with websockets 16 and Node with Playwright available. All five tests accept a loopback base URL as the first argument.
 
 ```sh
 python3 tests/smoke.py
 CHROMIUM=/usr/bin/chromium node tests/gallery.cjs
 CHROMIUM=/usr/bin/chromium node tests/builder.cjs
 CHROMIUM=/usr/bin/chromium node tests/designer.cjs
+CHROMIUM=/usr/bin/chromium node tests/motion.cjs
 ```
 
-The designer test needs port 8128 free for the downloaded server. It covers drag and drop, touch emulation, editing, import, persistence and a three-page build.
+The designer test needs port 8128 free for the downloaded server. It covers drag and drop, touch emulation, editing, import, persistence and a three-page build. It checks the generated server against the preview with and without motion components. The motion suite intercepts the build form locally to check its payload and byte limit without contacting the public service.
 
 Leave CHROMIUM unset to use Playwright's own Chromium. The protocol test covers initial HTML, exact CSS and source bytes, health, 404, WebSocket events and tab isolation. The browser test covers filters, retained field values, snippets, native overlays, pagination, keyboard interaction, commands and viewport widths. These checks do not constitute a full accessibility or cross-browser audit.
 

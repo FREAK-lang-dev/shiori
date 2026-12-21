@@ -6,6 +6,7 @@
     <title>Shiori · Site designer</title>
     <link rel="icon" href="/favicon.svg" />
     <link rel="stylesheet" href="/designer.css" />
+    <link id="motion-sheet" rel="stylesheet" href="/motion.css" />
     <script defer src="/designer.js"></script>
   </head>
   <body>
@@ -38,7 +39,12 @@
         </div>
         <div id="layers" hidden></div>
         <div id="library">
-          <p>Drag onto the page or click to add.</p>
+          <div class="row">
+            <input id="find" aria-label="Find a block" placeholder="Find a block" type="search" />
+            <button id="kinetic" aria-pressed="false">Motion</button>
+          </div>
+          <p id="count">Drag onto the page or click to add.</p>
+          <button id="sequence" hidden>＋ Insert six-block sequence</button>
           <div id="palette"></div>
         </div>
         <h2>Project</h2>
@@ -52,9 +58,13 @@
       <section id="workspace">
         <div class="bar">
           <strong id="path"></strong>
+          <button id="replay" title="Replay page animations">▷ Replay</button>
           <button id="mobile" aria-pressed="false">Mobile</button>
           <button id="fit" aria-pressed="true">Desktop</button>
         </div>
+        <p id="missing" role="alert" hidden>
+          Motion styles failed to load. Save your JSON and reload before exporting.
+        </p>
         <div id="canvas" class="site" aria-label="Page canvas"></div>
         <details id="live">
           <summary>Live FREAK source</summary>
@@ -66,6 +76,14 @@
         <div id="theme"></div>
         <h2 id="selected">Properties</h2>
         <datalist id="destinations"></datalist>
+        <details id="motion" open>
+          <summary>
+            Motion
+            <span id="effect"></span>
+          </summary>
+          <div id="timing"></div>
+          <small id="reduced">Your system has reduced motion enabled. Effects will stay still.</small>
+        </details>
         <div id="fields"></div>
         <div id="tools">
           <div class="row">
@@ -82,13 +100,40 @@
     <dialog id="output">
       <form method="dialog"><button>Close</button></form>
       <h1>Export FREAK</h1>
-      <p>
+      <div class="row">
+        <button id="server" aria-pressed="true">Website · Server</button>
+        <button id="wasm" aria-pressed="false">Current page · WASM</button>
+      </div>
+      <p id="nativeInfo">
         Save as main.fk in an empty folder. With FREAK 0.16.1 and Clang installed, run
         <code>freak build main.fk --c --O0</code>
         then
         <code>./main</code>
         . Open http://127.0.0.1:8128.
       </p>
+      <div id="wasmInfo" hidden>
+        <p>
+          Build a static page with Maverick. Running the module with
+          <code>wasmtime compile.wasm &gt; index.html</code>
+          prints this page’s HTML and CSS. Other pages need separate builds.
+        </p>
+        <form
+          id="compile"
+          method="post"
+          enctype="text/plain"
+          target="_blank"
+          rel="noopener noreferrer"
+          action="https://freaklang.dev/api/academy/compile"
+        >
+          <input type="hidden" name="-- Shiori" id="scriptSource" />
+          <p>
+            Build sends the script shown below to freaklang.dev, including page content and menu links.
+            The compiler temporarily caches builds. Keep private designs local.
+          </p>
+          <button id="build" class="primary">Build on freaklang.dev ↗</button>
+          <small role="status" id="size"></small>
+        </form>
+      </div>
       <div class="row">
         <button class="primary" id="download">Download main.fk</button>
         <button id="copy">Copy code</button>

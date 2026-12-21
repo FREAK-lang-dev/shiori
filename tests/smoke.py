@@ -25,6 +25,7 @@ assert 'href="/designer"' in html
 for route, filename, mime in [
     ("/designer", "designer.html", "text/html"),
     ("/designer.js", "designer.js", "text/javascript"),
+    ("/motion.css", "motion.css", "text/css"),
     ("/designer.css", "designer.css", "text/css"),
 ]:
     assert fetch(route, mime) == (root / filename).read_bytes()
