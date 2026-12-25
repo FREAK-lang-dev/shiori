@@ -3,7 +3,7 @@
 use std::test::{test_assert, test_assert_int}
 use akuma::{summon, akuma_quiet}
 use kamishibai::{Koma, Ito, koma_name, shut, kamishibai_on, scene, act, acting, ito_fake, fake_cue, ito_html}
-use self::kumiki::{button, badge, progress, dialog, tabs, pagination, stepper, reaction, frame_start, ring_gauge, card, motion_shine, motion_heart, motion_flip, section_artist, section_footnote, section_patch, section_stars, freak_starfield, freak_quiz, freak_download, freak_sitemap}
+use self::kumiki::{button, badge, progress, dialog, tabs, pagination, stepper, reaction, frame_start, ring_gauge, card, motion_shine, motion_heart, motion_flip, section_artist, section_footnote, section_patch, section_stars, freak_starfield, freak_quiz, freak_download, freak_sitemap, studio_session, studio_runbook, studio_player}
 
 task showcase(k: Koma) -> void {
     button(k, "Launch", "launch", false, false)
@@ -27,6 +27,9 @@ task showcase(k: Koma) -> void {
     freak_quiz(k, "Who?", "Haruka", "Mika", "Look up")
     freak_download(k, "Linux", "x64", "freak.tar.gz", "Install", "/downloads")
     freak_sitemap(k, "FREAK", "Team", ["Docs", "Extra"], ["/docs"])
+    studio_session(k, "A < B", "14:00", "Room 1", "Bring a notebook")
+    studio_runbook(k, "Today", "Look", "Listen", "Build")
+    studio_player(k, "Music", "DJ", "Download", "https://example.com/song.mp3")
     section_stars(k, "Rating")
     motion_flip(k, "Flip me", "Other side")
     shut(k)
@@ -55,6 +58,9 @@ task main() {
     test_assert("download URL", html.contains("href=\"/downloads\""))
     test_assert("sitemap uses the site PNG", html.contains("src=\"/FKlg2.png\""))
     test_assert("sitemap uses paired links", html.contains("href=\"/docs\"") and not html.contains(">Extra<"))
+    test_assert("session escapes title", html.contains("A &lt; B"))
+    test_assert("runbook entries", html.contains("sx-runbook") and html.contains(">Listen<"))
+    test_assert("player source", html.contains("<audio") and html.contains("https://example.com/song.mp3"))
     test_assert("portfolio escaped name", html.contains("Ink &amp; paper"))
     test_assert("journal disclosure", html.contains("sc-footnote") and html.contains("Osaka"))
     test_assert("developer diff", html.contains(">old</del>") and html.contains(">new</ins>"))

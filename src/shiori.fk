@@ -1,18 +1,20 @@
 use akuma::{Akuma, Offering, summon, rite_get, ritual_name, reply_file, reply_text, reply_header_set}
 use kamishibai::{Koma, kamishibai_bind, kamishibai_answer, kamishibai_rite, kamishibai_title, kamishibai_head, scene, act, acting, el, cls, attr, shut, el_ink, ink, hold_int, hold_bool, cued, stir_int, stir_bool, hold_word, stir_word, cue, bind}
-use irodori::{irodori_css, irodori_collections_css, irodori_freak_css}
-use kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches, columns, reaction, carousel, live_meter, reveal, suggest, multi_select, chat_line, poster, feed_item, key_value, frame_start, ring_gauge, ticket_stub, split_bar, stamp, toggled_text, terminal_line, marquee_stat, sticky_note, route_map, rank_bar, label_input, status_light, motion_orbit, motion_radar, motion_equalizer, motion_vinyl, motion_deck, motion_beacon, motion_shine, motion_launch, motion_underline, motion_ticket, motion_heart, motion_bookmark, motion_eclipse, motion_flip, motion_envelope, motion_expand, section_poster, section_artist, section_filmstrip, section_postcard, section_record, section_exhibit, section_colorway, section_archive, section_masthead, section_feature, section_byline, section_chapter, section_pullquote, section_dropcap, section_footnote, section_glossary, section_browser, section_shell, section_endpoint, section_patch, section_release, section_toolchain, section_tree, section_keycaps, section_product, section_billing, section_sizes, section_stars, section_packing, section_delivery, section_voucher, section_comparison, freak_sitebar, freak_starfield, freak_actions, freak_installer, freak_pulse, freak_trait, freak_ticker, freak_pipeline, freak_syllabus, freak_lesson, freak_playground, freak_exercise, freak_quiz, freak_signature, freak_manual, freak_nextpage, freak_edition, freak_download, freak_changelog, freak_milestone, freak_preflight, freak_matrix, freak_benchmark, freak_upgrade, freak_bulletin, freak_post, freak_discussion, freak_unit, freak_backers, freak_celebration, freak_contribute, freak_sitemap}
+use irodori::{irodori_css, irodori_collections_css, irodori_freak_css, irodori_studio_css}
+use kumiki::{button, dialog, field, tick_box, slider, choice, badge, avatar, spinner, progress, alert_box, disclosure, link_to, pop_button, toast, drawer, tooltip, code_block, card, separator, crumb, pair_table, navigation, dropdown, pagination, tabs, layout_start, commands, memo, radios, stepper, meter_bar, metric, shortcut, timeline, skeleton, profile, quotation, notice, checklist, swatches, columns, reaction, carousel, live_meter, reveal, suggest, multi_select, chat_line, poster, feed_item, key_value, frame_start, ring_gauge, ticket_stub, split_bar, stamp, toggled_text, terminal_line, marquee_stat, sticky_note, route_map, rank_bar, label_input, status_light, motion_orbit, motion_radar, motion_equalizer, motion_vinyl, motion_deck, motion_beacon, motion_shine, motion_launch, motion_underline, motion_ticket, motion_heart, motion_bookmark, motion_eclipse, motion_flip, motion_envelope, motion_expand, section_poster, section_artist, section_filmstrip, section_postcard, section_record, section_exhibit, section_colorway, section_archive, section_masthead, section_feature, section_byline, section_chapter, section_pullquote, section_dropcap, section_footnote, section_glossary, section_browser, section_shell, section_endpoint, section_patch, section_release, section_toolchain, section_tree, section_keycaps, section_product, section_billing, section_sizes, section_stars, section_packing, section_delivery, section_voucher, section_comparison, freak_sitebar, freak_starfield, freak_actions, freak_installer, freak_pulse, freak_trait, freak_ticker, freak_pipeline, freak_syllabus, freak_lesson, freak_playground, freak_exercise, freak_quiz, freak_signature, freak_manual, freak_nextpage, freak_edition, freak_download, freak_changelog, freak_milestone, freak_preflight, freak_matrix, freak_benchmark, freak_upgrade, freak_bulletin, freak_post, freak_discussion, freak_unit, freak_backers, freak_celebration, freak_contribute, freak_sitemap, studio_festival, studio_lineup, studio_session, studio_speaker, studio_itinerary, studio_venue, studio_passes, studio_booking, studio_sprint, studio_kanban, studio_issue, studio_decision, studio_runbook, studio_standup, studio_handoff, studio_retrospective, studio_sleeve, studio_player, studio_tracklist, studio_episode, studio_transcript, studio_credits, studio_broadcast, studio_liner}
 
 task build_app() -> Akuma {
     pilot app = summon()
     pilot show = kamishibai_bind(app)
     kamishibai_title(show, "Shiori / Component Lab")
-    kamishibai_head(show, "<link rel='icon' type='image/svg+xml' href='/favicon.svg'><link rel='stylesheet' href='/irodori.css'><link rel='stylesheet' href='/shiori.css'><link rel='stylesheet' href='/motion.css'><link rel='stylesheet' href='/collections.css'><link rel='stylesheet' href='/freak.css'>")
+    kamishibai_head(show, "<link rel='icon' type='image/svg+xml' href='/favicon.svg'><link rel='stylesheet' href='/irodori.css'><link rel='stylesheet' href='/shiori.css'><link rel='stylesheet' href='/motion.css'><link rel='stylesheet' href='/collections.css'><link rel='stylesheet' href='/freak.css'><link rel='stylesheet' href='/studio.css'>")
     scene(show, "/", "gallery")
     rite_get(app, "/designer", "designer")
     rite_get(app, "/collections.css", "collections_css")
     rite_get(app, "/FKlg2.png", "freak_logo")
     rite_get(app, "/freak.css", "freak_css")
+    rite_get(app, "/studio.css", "studio_css")
+    rite_get(app, "/studio.js", "studio_js")
     rite_get(app, "/motion.css", "motion_css")
     rite_get(app, "/designer.css", "designer_css")
     rite_get(app, "/designer.js", "designer_js")
@@ -42,6 +44,11 @@ task dispatch_gallery(req: Offering) -> void {
             reply_text(req, 200, irodori_freak_css())
             pilot typed = reply_header_set(req, "Content-Type", "text/css; charset=utf-8")
         }
+        "studio_css" -> {
+            reply_text(req, 200, irodori_studio_css())
+            pilot typed = reply_header_set(req, "Content-Type", "text/css; charset=utf-8")
+        }
+        "studio_js" -> { reply_file(req, "studio.js") }
         "collections_css" -> {
             reply_text(req, 200, irodori_collections_css())
             pilot typed = reply_header_set(req, "Content-Type", "text/css; charset=utf-8")
@@ -170,6 +177,30 @@ task category(name: word) -> word {
         "Celebration" -> { give back "Community" }
         "Contribute" -> { give back "Community" }
         "Sitemap" -> { give back "Community" }
+        "Festival" -> { give back "Events" }
+        "Lineup" -> { give back "Events" }
+        "Session" -> { give back "Events" }
+        "Speaker" -> { give back "Events" }
+        "Itinerary" -> { give back "Events" }
+        "Venue" -> { give back "Events" }
+        "Passes" -> { give back "Events" }
+        "Booking" -> { give back "Events" }
+        "Sprint" -> { give back "Workflow" }
+        "Kanban" -> { give back "Workflow" }
+        "Issue" -> { give back "Workflow" }
+        "Decision" -> { give back "Workflow" }
+        "Runbook" -> { give back "Workflow" }
+        "Standup" -> { give back "Workflow" }
+        "Handoff" -> { give back "Workflow" }
+        "Retrospective" -> { give back "Workflow" }
+        "Sleeve" -> { give back "Audio" }
+        "Player" -> { give back "Audio" }
+        "Tracklist" -> { give back "Audio" }
+        "Episode" -> { give back "Audio" }
+        "Transcript" -> { give back "Audio" }
+        "Credits" -> { give back "Audio" }
+        "Broadcast" -> { give back "Audio" }
+        "Liner" -> { give back "Audio" }
         "Orbit" -> { give back "Motion" }
         "Radar" -> { give back "Motion" }
         "Equalizer" -> { give back "Motion" }
@@ -343,7 +374,7 @@ task edit_text(k: Koma, id: word, title: word, initial: word, hide: bool) -> wor
 task builder(k: Koma) -> void {
     el(k, "details")
     cls(k, "builder")
-    el_ink(k, "summary", "Visual builder")
+    el_ink(k, "summary", "Component playground")
     el(k, "div")
     cls(k, "workshop")
     el(k, "div")
@@ -460,7 +491,7 @@ task builder(k: Koma) -> void {
 task gallery(k: Koma) -> void {
     pilot mut light = hold_bool(k, "light", false)
     if cued(k, "theme") { light = stir_bool(k, "light", not light) }
-    pilot groups = ["All components", "Inputs", "Data display", "Feedback", "Overlays", "Layout", "Navigation", "Interactive", "Insights", "Forms", "Social", "Builder kit", "Motion", "Portfolio", "Journal", "Developer", "Shop", "FREAK", "Academy", "Releases", "Community"]
+    pilot groups = ["All components", "Inputs", "Data display", "Feedback", "Overlays", "Layout", "Navigation", "Interactive", "Insights", "Forms", "Social", "Builder kit", "Motion", "Portfolio", "Journal", "Developer", "Shop", "FREAK", "Academy", "Releases", "Community", "Events", "Workflow", "Audio"]
     pilot mut group = hold_word(k, "group", groups[0])
     for each i in 0..groups.length() {
         if cued(k, "group" + word_from_int(i)) { group = stir_word(k, "group", groups[i]) }
@@ -497,6 +528,12 @@ task gallery(k: Koma) -> void {
     attr(k, "rel", "noopener")
     icon(k, "code")
     ink(k, "Kumiki source")
+    shut(k)
+    el(k, "a")
+    cls(k, "designer-link")
+    attr(k, "href", "/designer")
+    ink(k, "Site designer")
+    icon(k, "arrow")
     shut(k)
     button(k, "Switch theme", "theme", true, false)
     shut(k)
@@ -552,7 +589,7 @@ task gallery(k: Koma) -> void {
     shut(k)
     shut(k)
     shut(k)
-    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette", "Stepper", "Metric", "Palette", "Radio group", "Text area", "Meter", "Profile", "Shortcut", "Timeline", "Skeleton", "Quote", "Notice", "Checklist", "Time picker", "File picker", "Rating", "Task list", "Reaction", "Carousel", "Live range", "Flashcard", "Autocomplete", "Multi-select", "Feedback poll", "Disclosure tree", "Setup wizard", "Font controls", "Share menu", "Help center", "Playback settings", "Column chart", "Usage summary", "Price breakdown", "Metric comparison", "Resource monitor", "Leaderboard", "Service status", "Report card", "Version history", "Release checklist", "Plan comparison", "Tracking receipt", "Color legend", "Date range", "Appointment", "Address block", "Contact method", "Monthly budget", "Weekly planner", "Reminder", "Issue report", "Event RSVP", "Search filters", "Repository picker", "Export settings", "Notification rules", "Conversation", "Team roster", "Post preview", "Comment", "Presence", "Invite panel", "Profile editor", "Event card", "Discussion topics", "Image caption", "Team invite", "Message composer", "Reaction bar", "Ring gauge", "Ticket", "Split bar", "Seal", "Spoiler", "Terminal", "Big number", "Sticky note", "Route", "Segmented meter", "Unit input", "Status light", "Orbit", "Radar", "Equalizer", "Vinyl", "Deck", "Beacon", "Shine", "Launch", "Underline", "Ticket link", "Heart", "Bookmark", "Eclipse", "Flip card", "Envelope", "Expand panel", "Poster", "Artist", "Filmstrip", "Postcard", "Record", "Exhibit", "Colorway", "Archive", "Masthead", "Feature", "Byline", "Chapter", "Pullquote", "Dropcap", "Footnote", "Glossary", "Browser", "Shell", "Endpoint", "Patch", "Release", "Toolchain", "Tree", "Keycaps", "Product", "Billing", "Sizes", "Stars", "Packing", "Delivery", "Voucher", "Comparison", "Sitebar", "Starfield", "Actions", "Installer", "Pulse", "Trait", "Ticker", "Pipeline", "Syllabus", "Lesson", "Playground", "Exercise", "Quiz", "Signature", "Manual", "Nextpage", "Edition", "Download", "Changelog", "Milestone", "Preflight", "Matrix", "Benchmark", "Upgrade", "Bulletin", "Post", "Discussion", "Unit", "Backers", "Celebration", "Contribute", "Sitemap"]
+    pilot names = ["Button", "Switch", "Badge", "Text field", "Slider", "Avatar", "Dialog", "Progress", "Select", "Checkbox", "Date picker", "Color picker", "Toast", "Alert", "Spinner", "Drawer", "Tooltip", "Accordion", "Card", "Separator", "Breadcrumbs", "Table", "Code block", "Tabs", "Navbar", "Sidebar", "Pagination", "Dropdown", "Grid", "Stack", "Command palette", "Stepper", "Metric", "Palette", "Radio group", "Text area", "Meter", "Profile", "Shortcut", "Timeline", "Skeleton", "Quote", "Notice", "Checklist", "Time picker", "File picker", "Rating", "Task list", "Reaction", "Carousel", "Live range", "Flashcard", "Autocomplete", "Multi-select", "Feedback poll", "Disclosure tree", "Setup wizard", "Font controls", "Share menu", "Help center", "Playback settings", "Column chart", "Usage summary", "Price breakdown", "Metric comparison", "Resource monitor", "Leaderboard", "Service status", "Report card", "Version history", "Release checklist", "Plan comparison", "Tracking receipt", "Color legend", "Date range", "Appointment", "Address block", "Contact method", "Monthly budget", "Weekly planner", "Reminder", "Issue report", "Event RSVP", "Search filters", "Repository picker", "Export settings", "Notification rules", "Conversation", "Team roster", "Post preview", "Comment", "Presence", "Invite panel", "Profile editor", "Event card", "Discussion topics", "Image caption", "Team invite", "Message composer", "Reaction bar", "Ring gauge", "Ticket", "Split bar", "Seal", "Spoiler", "Terminal", "Big number", "Sticky note", "Route", "Segmented meter", "Unit input", "Status light", "Orbit", "Radar", "Equalizer", "Vinyl", "Deck", "Beacon", "Shine", "Launch", "Underline", "Ticket link", "Heart", "Bookmark", "Eclipse", "Flip card", "Envelope", "Expand panel", "Poster", "Artist", "Filmstrip", "Postcard", "Record", "Exhibit", "Colorway", "Archive", "Masthead", "Feature", "Byline", "Chapter", "Pullquote", "Dropcap", "Footnote", "Glossary", "Browser", "Shell", "Endpoint", "Patch", "Release", "Toolchain", "Tree", "Keycaps", "Product", "Billing", "Sizes", "Stars", "Packing", "Delivery", "Voucher", "Comparison", "Sitebar", "Starfield", "Actions", "Installer", "Pulse", "Trait", "Ticker", "Pipeline", "Syllabus", "Lesson", "Playground", "Exercise", "Quiz", "Signature", "Manual", "Nextpage", "Edition", "Download", "Changelog", "Milestone", "Preflight", "Matrix", "Benchmark", "Upgrade", "Bulletin", "Post", "Discussion", "Unit", "Backers", "Celebration", "Contribute", "Sitemap", "Festival", "Lineup", "Session", "Speaker", "Itinerary", "Venue", "Passes", "Booking", "Sprint", "Kanban", "Issue", "Decision", "Runbook", "Standup", "Handoff", "Retrospective", "Sleeve", "Player", "Tracklist", "Episode", "Transcript", "Credits", "Broadcast", "Liner"]
     pilot mut total = 0
     pilot visible: List<bool> = []
     for each i in 0..names.length() {
@@ -1307,20 +1344,20 @@ task gallery(k: Koma) -> void {
                 sample = "freak_sitebar(k, \"FREAK\", [\"Docs\", \"Learn\", \"Blog\"], [\"https://freaklang.dev/docs\", \"https://freaklang.dev/learn\", \"https://freaklang.dev/blog\"])"
             }
             "Starfield" -> {
-                freak_starfield(k, "Alpha · v0.16.1", "Code for pilots.", "Built at freak speed.", "A compiled systems language for the kind of programming that only makes sense at 3am.")
-                sample = "freak_starfield(k, \"Alpha · v0.16.1\", \"Code for pilots.\", \"Built at freak speed.\", \"A compiled systems language for the kind of programming that only makes sense at 3am.\")"
+                freak_starfield(k, "Alpha · v0.16.2", "Code for pilots.", "Built at freak speed.", "A compiled systems language for the kind of programming that only makes sense at 3am.")
+                sample = "freak_starfield(k, \"Alpha · v0.16.2\", \"Code for pilots.\", \"Built at freak speed.\", \"A compiled systems language for the kind of programming that only makes sense at 3am.\")"
             }
             "Actions" -> {
-                freak_actions(k, "Get started →", "Download v0.16.1", "https://freaklang.dev/docs", "https://freaklang.dev/downloads")
-                sample = "freak_actions(k, \"Get started →\", \"Download v0.16.1\", \"https://freaklang.dev/docs\", \"https://freaklang.dev/downloads\")"
+                freak_actions(k, "Get started →", "Download v0.16.2", "https://freaklang.dev/docs", "https://freaklang.dev/downloads")
+                sample = "freak_actions(k, \"Get started →\", \"Download v0.16.2\", \"https://freaklang.dev/docs\", \"https://freaklang.dev/downloads\")"
             }
             "Installer" -> {
                 freak_installer(k, "Linux / macOS", "curl -fsSL https://raw.githubusercontent.com/FREAK-lang-dev/Freak-lang/main/install.sh | bash", "Windows", "irm https://raw.githubusercontent.com/FREAK-lang-dev/Freak-lang/main/install.ps1 | iex")
                 sample = "freak_installer(k, \"Linux / macOS\", \"curl -fsSL https://raw.githubusercontent.com/FREAK-lang-dev/Freak-lang/main/install.sh | bash\", \"Windows\", \"irm https://raw.githubusercontent.com/FREAK-lang-dev/Freak-lang/main/install.ps1 | iex\")"
             }
             "Pulse" -> {
-                freak_pulse(k, "Release snapshot", "v0.16.1", "Afterburner", "Release story →", "https://freaklang.dev/blog/0.16.1")
-                sample = "freak_pulse(k, \"Release snapshot\", \"v0.16.1\", \"Afterburner\", \"Release story →\", \"https://freaklang.dev/blog/0.16.1\")"
+                freak_pulse(k, "Release snapshot", "v0.16.2", "Christmas release", "Release story →", "https://github.com/FREAK-lang-dev/Freak-lang/releases/tag/v0.16.2")
+                sample = "freak_pulse(k, \"Release snapshot\", \"v0.16.2\", \"Christmas release\", \"Release story →\", \"https://github.com/FREAK-lang-dev/Freak-lang/releases/tag/v0.16.2\")"
             }
             "Trait" -> {
                 freak_trait(k, "ϟ", "Native binaries", "Compile straight to a native executable with Clang and LLVM.")
@@ -1367,16 +1404,16 @@ task gallery(k: Koma) -> void {
                 sample = "freak_nextpage(k, \"Up next\", \"Continue in the Academy\", \"https://freaklang.dev/learn\")"
             }
             "Edition" -> {
-                freak_edition(k, "FREAK 0.16.1", "Afterburner", "How a patch release cut the time it takes FREAK to compile itself.", "Read the release story →", "https://freaklang.dev/blog/0.16.1")
-                sample = "freak_edition(k, \"FREAK 0.16.1\", \"Afterburner\", \"How a patch release cut the time it takes FREAK to compile itself.\", \"Read the release story →\", \"https://freaklang.dev/blog/0.16.1\")"
+                freak_edition(k, "FREAK 0.16.2", "Christmas release", "Precompiled runtimes speed up first builds on Linux, macOS and Windows.", "Read the release story →", "https://github.com/FREAK-lang-dev/Freak-lang/releases/tag/v0.16.2")
+                sample = "freak_edition(k, \"FREAK 0.16.2\", \"Christmas release\", \"Precompiled runtimes speed up first builds on Linux, macOS and Windows.\", \"Read the release story →\", \"https://github.com/FREAK-lang-dev/Freak-lang/releases/tag/v0.16.2\")"
             }
             "Download" -> {
                 freak_download(k, "Linux", "x86_64", "freak-linux-x64.tar.gz", "Get FREAK", "https://freaklang.dev/downloads")
                 sample = "freak_download(k, \"Linux\", \"x86_64\", \"freak-linux-x64.tar.gz\", \"Get FREAK\", \"https://freaklang.dev/downloads\")"
             }
             "Changelog" -> {
-                freak_changelog(k, "v0.16.1", "Compiler changes", "Faster parsing and lower overhead when emitting C.", "See all changes →", "https://freaklang.dev/whats-new")
-                sample = "freak_changelog(k, \"v0.16.1\", \"Compiler changes\", \"Faster parsing and lower overhead when emitting C.\", \"See all changes →\", \"https://freaklang.dev/whats-new\")"
+                freak_changelog(k, "v0.16.2", "Compiler changes", "Matching runtime archives let the compiler skip rebuilding the runtime.", "See all changes →", "https://freaklang.dev/whats-new")
+                sample = "freak_changelog(k, \"v0.16.2\", \"Compiler changes\", \"Matching runtime archives let the compiler skip rebuilding the runtime.\", \"See all changes →\", \"https://freaklang.dev/whats-new\")"
             }
             "Milestone" -> {
                 freak_milestone(k, "V4", "Self-hosting compiler", "Roadmap", "Track the work to build the compiler in FREAK.")
@@ -1395,16 +1432,16 @@ task gallery(k: Koma) -> void {
                 sample = "freak_benchmark(k, \"V3.5 compiler → C\", \"0.16.0 · 2,395 ms\", \"0.16.1 · 242 ms\", \"9.9× faster\")"
             }
             "Upgrade" -> {
-                freak_upgrade(k, "Already on 0.16.0?", "freak upgrade", "freak doctor")
-                sample = "freak_upgrade(k, \"Already on 0.16.0?\", \"freak upgrade\", \"freak doctor\")"
+                freak_upgrade(k, "Already on 0.16.1?", "freak upgrade", "freak doctor")
+                sample = "freak_upgrade(k, \"Already on 0.16.1?\", \"freak upgrade\", \"freak doctor\")"
             }
             "Bulletin" -> {
                 freak_bulletin(k, "Kawaraban", "From the flight deck", "Compiler releases, field notes and projects from FREAK pilots.", "Browse the blog →", "https://freaklang.dev/blog")
                 sample = "freak_bulletin(k, \"Kawaraban\", \"From the flight deck\", \"Compiler releases, field notes and projects from FREAK pilots.\", \"Browse the blog →\", \"https://freaklang.dev/blog\")"
             }
             "Post" -> {
-                freak_post(k, "Release story", "Inside Afterburner", "FREAK team", "v0.16.1", "https://freaklang.dev/blog/0.16.1")
-                sample = "freak_post(k, \"Release story\", \"Inside Afterburner\", \"FREAK team\", \"v0.16.1\", \"https://freaklang.dev/blog/0.16.1\")"
+                freak_post(k, "Release story", "Inside the Christmas release", "FREAK team", "v0.16.2", "https://github.com/FREAK-lang-dev/Freak-lang/releases/tag/v0.16.2")
+                sample = "freak_post(k, \"Release story\", \"Inside the Christmas release\", \"FREAK team\", \"v0.16.2\", \"https://github.com/FREAK-lang-dev/Freak-lang/releases/tag/v0.16.2\")"
             }
             "Discussion" -> {
                 freak_discussion(k, "FK", "Showcase", "What are you building with FREAK?", "Join the discussion →", "https://freaklang.dev/discussions")
@@ -1430,6 +1467,102 @@ task gallery(k: Koma) -> void {
                 freak_sitemap(k, "FREAK", "Built by the FREAK community", ["Docs", "Learn", "Blog"], ["https://freaklang.dev/docs", "https://freaklang.dev/learn", "https://freaklang.dev/blog"])
                 sample = "freak_sitemap(k, \"FREAK\", \"Built by the FREAK community\", [\"Docs\", \"Learn\", \"Blog\"], [\"https://freaklang.dev/docs\", \"https://freaklang.dev/learn\", \"https://freaklang.dev/blog\"])"
             }
+            "Festival" -> {
+                studio_festival(k, "Signal Field", "Sound & design • 03", "12–14 July", "Yokohama, JP")
+                sample = "studio_festival(k, \"Signal Field\", \"Sound & design • 03\", \"12–14 July\", \"Yokohama, JP\")"
+            }
+            "Lineup" -> {
+                studio_lineup(k, "Garden stage", "17:00   Hikari", "19:00   Sunroom", "21:00   Soft Relay")
+                sample = "studio_lineup(k, \"Garden stage\", \"17:00   Hikari\", \"19:00   Sunroom\", \"21:00   Soft Relay\")"
+            }
+            "Session" -> {
+                studio_session(k, "Building with sound", "14:00 — 15:30", "Studio B", "Bring headphones. All instruments are provided.")
+                sample = "studio_session(k, \"Building with sound\", \"14:00 — 15:30\", \"Studio B\", \"Bring headphones. All instruments are provided.\")"
+            }
+            "Speaker" -> {
+                studio_speaker(k, "Yuri Ito", "YI", "Field recordist", "Recording the sound of cities at daybreak.")
+                sample = "studio_speaker(k, \"Yuri Ito\", \"YI\", \"Field recordist\", \"Recording the sound of cities at daybreak.\")"
+            }
+            "Itinerary" -> {
+                studio_itinerary(k, "My schedule", "Studio tour", "Live coding", "Listening party")
+                sample = "studio_itinerary(k, \"My schedule\", \"Studio tour\", \"Live coding\", \"Listening party\")"
+            }
+            "Venue" -> {
+                studio_venue(k, "Harbour Hall", "From the station", "East exit, then follow the blue signs.", "Step-free entry on Pier 2")
+                sample = "studio_venue(k, \"Harbour Hall\", \"From the station\", \"East exit, then follow the blue signs.\", \"Step-free entry on Pier 2\")"
+            }
+            "Passes" -> {
+                studio_passes(k, "Studio pass", "¥2,400", "¥4,200", "Full weekend")
+                sample = "studio_passes(k, \"Studio pass\", \"¥2,400\", \"¥4,200\", \"Full weekend\")"
+            }
+            "Booking" -> {
+                studio_booking(k, "Reserve a seat", "Email the host", "Include your preferred date and group size.", "mailto:events@example.com")
+                sample = "studio_booking(k, \"Reserve a seat\", \"Email the host\", \"Include your preferred date and group size.\", \"mailto:events@example.com\")"
+            }
+            "Sprint" -> {
+                studio_sprint(k, "Launch week", "Product studio", "Sprint 07", "Mon 10 – Fri 14")
+                sample = "studio_sprint(k, \"Launch week\", \"Product studio\", \"Sprint 07\", \"Mon 10 – Fri 14\")"
+            }
+            "Kanban" -> {
+                studio_kanban(k, "In progress", "Design system", "Kai", "High")
+                sample = "studio_kanban(k, \"In progress\", \"Design system\", \"Kai\", \"High\")"
+            }
+            "Issue" -> {
+                studio_issue(k, "Focus ring on mobile", "UI-104", "In review", "Check keyboard navigation on narrow screens.")
+                sample = "studio_issue(k, \"Focus ring on mobile\", \"UI-104\", \"In review\", \"Check keyboard navigation on narrow screens.\")"
+            }
+            "Decision" -> {
+                studio_decision(k, "Launch plan", "Invite only", "Public", "Show alternative")
+                sample = "studio_decision(k, \"Launch plan\", \"Invite only\", \"Public\", \"Show alternative\")"
+            }
+            "Runbook" -> {
+                studio_runbook(k, "Go live", "Check mobile", "Review links", "Export project")
+                sample = "studio_runbook(k, \"Go live\", \"Check mobile\", \"Review links\", \"Export project\")"
+            }
+            "Standup" -> {
+                studio_standup(k, "Stand-up", "Finished icon set", "Review contrast", "Waiting for copy")
+                sample = "studio_standup(k, \"Stand-up\", \"Finished icon set\", \"Review contrast\", \"Waiting for copy\")"
+            }
+            "Handoff" -> {
+                studio_handoff(k, "Design handoff", "Brand kit", "Revision 06", "Open files", "/#top")
+                sample = "studio_handoff(k, \"Design handoff\", \"Brand kit\", \"Revision 06\", \"Open files\", \"/#top\")"
+            }
+            "Retrospective" -> {
+                studio_retrospective(k, "Retrospective", "What worked?", "Daily pairing.", "What should we change?")
+                sample = "studio_retrospective(k, \"Retrospective\", \"What worked?\", \"Daily pairing.\", \"What should we change?\")"
+            }
+            "Sleeve" -> {
+                studio_sleeve(k, "Quiet City", "Field Notes 004", "Mika & Jun", "2026")
+                sample = "studio_sleeve(k, \"Quiet City\", \"Field Notes 004\", \"Mika & Jun\", \"2026\")"
+            }
+            "Player" -> {
+                studio_player(k, "T. rex roar", "MDN · CC0 audio sample", "Download audio", "https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3")
+                sample = "studio_player(k, \"T. rex roar\", \"MDN · CC0 audio sample\", \"Download audio\", \"https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3\")"
+            }
+            "Tracklist" -> {
+                studio_tracklist(k, "Side A", "01   Night bus", "02   Green light", "03   Last train")
+                sample = "studio_tracklist(k, \"Side A\", \"01   Night bus\", \"02   Green light\", \"03   Last train\")"
+            }
+            "Episode" -> {
+                studio_episode(k, "The morning mix", "EP. 012", "Behind the scenes at a tiny independent label.", "Listen now", "/#top")
+                sample = "studio_episode(k, \"The morning mix\", \"EP. 012\", \"Behind the scenes at a tiny independent label.\", \"Listen now\", \"/#top\")"
+            }
+            "Transcript" -> {
+                studio_transcript(k, "Read transcript", "00:00", "Studio notes", "The session starts with a single field recording.")
+                sample = "studio_transcript(k, \"Read transcript\", \"00:00\", \"Studio notes\", \"The session starts with a single field recording.\")"
+            }
+            "Credits" -> {
+                studio_credits(k, "Credits", "Mika", "Jun", "Sunroom Studio")
+                sample = "studio_credits(k, \"Credits\", \"Mika\", \"Jun\", \"Sunroom Studio\")"
+            }
+            "Broadcast" -> {
+                studio_broadcast(k, "Radio 04", "Mondays, 21:00 JST", "After hours", "Hosted by Yui")
+                sample = "studio_broadcast(k, \"Radio 04\", \"Mondays, 21:00 JST\", \"After hours\", \"Hosted by Yui\")"
+            }
+            "Liner" -> {
+                studio_liner(k, "Liner notes", "The city sounds different in the rain.", "Full story", "The last track was recorded under a railway bridge in late spring.")
+                sample = "studio_liner(k, \"Liner notes\", \"The city sounds different in the rain.\", \"Full story\", \"The last track was recorded under a railway bridge in late spring.\")"
+            }
             _ -> {}
         }
         shut(k)
@@ -1439,6 +1572,13 @@ task gallery(k: Koma) -> void {
         attr(k, "id", id)
         el_ink(k, "h3", names[i] + " · FREAK")
         code_block(k, sample)
+        if sample.starts_with("section_") or sample.starts_with("motion_") or sample.starts_with("freak_") or sample.starts_with("studio_") {
+            pilot mut kind = names[i]
+            if kind == "Ticket link" { kind = "Ticket" }
+            if kind == "Flip card" { kind = "Flip" }
+            if kind == "Expand panel" { kind = "Expand" }
+            link_to(k, "Use in designer →", "/designer?block=" + kind)
+        }
         link_to(k, "Full Kumiki source", "/source/kumiki.fk")
         pop_button(k, id, "Close")
         shut(k)

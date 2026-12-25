@@ -68,3 +68,8 @@ Pass trusted URLs to the link helpers. Sitebar and Sitemap pair page labels with
 - Stateful and overlay helpers (dialog, pop_button, toast, drawer, tabs, pagination, commands, radios, stepper, notice, reaction, carousel, live_meter, suggest, reveal) take an `id`. Give every instance its own id.
 - Pass only trusted URLs to the link helpers (`link_to`, `crumb`, `navigation`, `dropdown`, `poster`).
 - `button` needs a matching cue handler in your koma, like `increment` above.
+
+
+## Events, workflow and audio
+
+For the 24 `studio_*` blocks, serve `irodori_studio_css()` at `/studio.css` after the base stylesheet. Their disclosures, checkboxes and text areas use native browser controls. Supply trusted URLs for links and an HTTPS audio source for `studio_player`.

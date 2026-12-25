@@ -26,7 +26,10 @@ module.exports = async function testFreak(browser, base) {
   const errors = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.setDefaultTimeout(5000)
+  // Wait for Kamishibai to reconcile the prerender before decoding logo nodes.
+  const ready = page.waitForEvent('websocket').then(ws => ws.waitForEvent('framereceived'))
   await page.goto(base)
+  await ready
   for (const [kind, size] of [
     ['sitebar', 32],
     ['sitemap', 28],
