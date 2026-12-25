@@ -10,6 +10,7 @@
     <link id="collection-sheet" rel="stylesheet" href="/collections.css" />
     <link id="freak-sheet" rel="stylesheet" href="/freak.css" />
     <link id="studio-sheet" rel="stylesheet" href="/studio.css" />
+    <script defer src="/blueprint.js"></script>
     <script defer src="/designer.js"></script>
     <script defer src="/studio.js"></script>
   </head>
@@ -55,6 +56,17 @@
         <div id="library">
           <div class="row">
             <input id="find" aria-label="Find a block" placeholder="Find a block" type="search" />
+          </div>
+          <div class="live-tools">
+            <button id="kamiFamily" aria-pressed="false">Kamishibai</button>
+            <button id="blueprints" aria-haspopup="dialog">
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M5 6v4h10V6M10 10v4" />
+                <circle cx="5" cy="4" r="2" />
+                <circle cx="15" cy="4" r="2" />
+                <circle cx="10" cy="16" r="2" /></svg
+              >Blueprints
+            </button>
           </div>
           <button id="freakSite">New FREAK site</button>
           <div id="families" role="group" aria-label="Block collections">
@@ -110,6 +122,10 @@
         <div id="theme"></div>
         <h2 id="selected">Properties</h2>
         <datalist id="destinations"></datalist>
+        <details id="logic">
+          <summary>Interactions</summary>
+          <div id="logicFields"></div>
+        </details>
         <details id="motion" open>
           <summary>
             Motion
@@ -216,6 +232,10 @@
         </form>
         <button id="smart404">Enable smart 404s · kotoba 0.1.0</button>
         <p id="pinStatus" role="status"></p>
+        <p id="autoPins"></p>
+        <p id="pinWarning" hidden role="alert">
+          Remove incompatible pins to enable project export. Required versions are added automatically.
+        </p>
         <div id="pins"></div>
         <details>
           <summary>Inspect hangar.toml</summary>
@@ -256,6 +276,54 @@
         <div id="savedSections"></div>
       </div>
     </dialog>
+    <dialog id="graph" aria-labelledby="graphTitle">
+      <div class="graph-top">
+        <div>
+          <small>Kamishibai</small>
+          <h1 id="graphTitle">Blueprints</h1>
+        </div>
+        <button id="cancelGraph">Cancel</button>
+        <button class="primary" id="applyGraph">Apply</button>
+      </div>
+      <div class="graph-grid">
+        <svg id="cables" aria-hidden="true"></svg>
+        <div class="nodes">
+          <label>Event source<select id="trigger"></select></label>
+          <button id="newTrigger">＋ New button</button>
+          <h2>Actions</h2>
+          <div id="actions"></div>
+        </div>
+        <div class="graph-surface">
+          <div id="wires">
+            <div class="node event">
+              <small id="eventKind">Event · Click</small
+              ><input id="eventName" aria-label="Event source label" maxlength="1500" />
+            </div>
+            <div id="steps"></div>
+            <div class="node redraw"><small>Render</small><strong>Update this page</strong></div>
+          </div>
+          <p id="graphHint" role="status"></p>
+        </div>
+        <div class="sockets">
+          <h2>Page state</h2>
+          <p>
+            Drag a value to a matching port, or select a port and click a value. Matching names and types
+            share state on this page.
+          </p>
+          <div id="slots"></div>
+          <h2>Connected blocks</h2>
+          <div id="consumers"></div>
+          <p>
+            Each tab starts fresh. Preview uses sample replies. Only the exported server can contact your
+            services.
+          </p>
+        </div>
+      </div>
+      <div class="graph-bottom">
+        <label><input id="makeOutputs" type="checkbox" checked /> Add missing displays</label
+        ><span id="graphFoot" role="status"></span>
+      </div>
+    </dialog>
     <dialog id="output" aria-labelledby="outputTitle">
       <form method="dialog"><button>Close</button></form>
       <h1 id="outputTitle">Export FREAK</h1>
@@ -270,12 +338,19 @@
         <code>./main</code>
         . Open http://127.0.0.1:8128.
       </p>
+      <p id="liveInfo" hidden>
+        Live controls use Kamishibai and a WebSocket. Use the project ZIP for dependencies and server setup.
+        Pages with live behavior need a server and cannot be built as static WASM.
+      </p>
       <div id="projectExport">
+        <p id="conflict" role="alert" hidden>
+          Open Packages and remove incompatible runtime pins before downloading the ZIP.
+        </p>
         <button id="bundle">Download project ZIP</button>
         <span id="bundleNote"></span>
         <p>
           Review hangar.toml, then run <code>hangar install</code> and <code>freak build --c --O0</code> in
-          the unpacked project. Standalone source and WASM omit packages.
+          the unpacked project. <span id="plainHint">Standalone source and WASM omit packages.</span>
         </p>
       </div>
       <div id="wasmInfo" hidden>
@@ -311,6 +386,10 @@
       <form method="dialog"><button>Close</button></form>
       <h1>Preview</h1>
       <p id="previewPath"></p>
+      <p id="previewLive" hidden>
+        Kamishibai simulation · External actions use sample replies. No data leaves this preview through a
+        blueprint.
+      </p>
       <iframe sandbox="allow-same-origin" title="Website preview"></iframe>
     </dialog>
   </body>
