@@ -256,8 +256,7 @@ const pageBlocks = {
       ['Removed line', 'say "Hello"'],
       ['Added line', 'say "Hello, Shiori!"'],
     ],
-    template:
-      '<div class="sc sc-patch"><small>~title~</small><del>~detail~</del><ins>~extra~</ins></div>',
+    template: '<div class="sc sc-patch"><small>~title~</small><del>~detail~</del><ins>~extra~</ins></div>',
   },
   Release: {
     family: 'Developer',
@@ -410,7 +409,7 @@ const freakBlocks = {
     family: 'FREAK',
     icon: '✧',
     fields: [
-      ['Status', 'Alpha · v0.16.1'],
+      ['Status', 'Alpha · v0.16.2'],
       ['Headline', 'Code for pilots.'],
       ['Gradient line', 'Built at freak speed.'],
       [
@@ -426,7 +425,7 @@ const freakBlocks = {
     icon: '→',
     fields: [
       ['Primary action', 'Get started →'],
-      ['Secondary action', 'Download v0.16.1'],
+      ['Secondary action', 'Download v0.16.2'],
     ],
     template:
       '<div class="fkx fkx-actions"><a href="~url~">~title~</a><a href="~secondary~">~detail~</a></div>',
@@ -456,13 +455,13 @@ const freakBlocks = {
     icon: '◉',
     fields: [
       ['Label', 'Release snapshot'],
-      ['Version', 'v0.16.1'],
-      ['Name', 'Afterburner'],
+      ['Version', 'v0.16.2'],
+      ['Name', 'Christmas release'],
       ['Call to action', 'Release story →'],
     ],
     template:
       '<div class="fkx fkx-pulse"><small>~title~</small><strong>~detail~</strong><span>~extra~</span><a href="~url~">~note~</a></div>',
-    url: 'https://freaklang.dev/blog/0.16.1',
+    url: 'https://github.com/FREAK-lang-dev/Freak-lang/releases/tag/v0.16.2',
   },
   Trait: {
     family: 'FREAK',
@@ -597,14 +596,14 @@ const freakBlocks = {
     family: 'Releases',
     icon: '✳',
     fields: [
-      ['Edition', 'FREAK 0.16.1'],
-      ['Title', 'Afterburner'],
-      ['Description', 'How a patch release cut the time it takes FREAK to compile itself.'],
+      ['Edition', 'FREAK 0.16.2'],
+      ['Title', 'Christmas release'],
+      ['Description', 'Precompiled runtimes speed up first builds on Linux, macOS and Windows.'],
       ['Story link', 'Read the release story →'],
     ],
     template:
       '<div class="fkx fkx-edition"><small>~title~</small><strong>~detail~</strong><p>~extra~</p><a href="~url~">~note~</a></div>',
-    url: 'https://freaklang.dev/blog/0.16.1',
+    url: 'https://github.com/FREAK-lang-dev/Freak-lang/releases/tag/v0.16.2',
   },
   Download: {
     family: 'Releases',
@@ -623,9 +622,9 @@ const freakBlocks = {
     family: 'Releases',
     icon: '≡',
     fields: [
-      ['Version', 'v0.16.1'],
+      ['Version', 'v0.16.2'],
       ['Heading', 'Compiler changes'],
-      ['Details', 'Faster parsing and lower overhead when emitting C.'],
+      ['Details', 'Matching runtime archives let the compiler skip rebuilding the runtime.'],
       ['Link label', 'See all changes →'],
     ],
     template:
@@ -684,7 +683,7 @@ const freakBlocks = {
     family: 'Releases',
     icon: '⇧',
     fields: [
-      ['Title', 'Already on 0.16.0?'],
+      ['Title', 'Already on 0.16.1?'],
       ['Upgrade command', 'freak upgrade'],
       ['Check command', 'freak doctor'],
     ],
@@ -709,13 +708,13 @@ const freakBlocks = {
     icon: '▧',
     fields: [
       ['Category', 'Release story'],
-      ['Headline', 'Inside Afterburner'],
+      ['Headline', 'Inside the Christmas release'],
       ['Author', 'FREAK team'],
-      ['Edition', 'v0.16.1'],
+      ['Edition', 'v0.16.2'],
     ],
     template:
       '<a class="fkx fkx-post" href="~url~"><small>~title~</small><strong>~detail~</strong><div><span>~extra~</span><b>~note~</b></div></a>',
-    url: 'https://freaklang.dev/blog/0.16.1',
+    url: 'https://github.com/FREAK-lang-dev/Freak-lang/releases/tag/v0.16.2',
   },
   Discussion: {
     family: 'Community',
@@ -791,7 +790,299 @@ const freakBlocks = {
       '<footer class="fkx fkx-sitemap"><b><img src="~logo~" alt="">~title~</b><div>~links~</div><small>~detail~</small></footer>',
   },
 }
-const collections = { ...pageBlocks, ...freakBlocks }
+const studioBlocks = {
+  Festival: {
+    family: 'Events',
+    icon: '✺',
+    fields: [
+      ['Name', 'Signal Field'],
+      ['Edition', 'Sound & design • 03'],
+      ['Date', '12–14 July'],
+      ['Location', 'Yokohama, JP'],
+    ],
+    template:
+      '<div class="sx sx-festival"><small>~detail~</small><h1>~title~</h1><div><b>~extra~</b><span>~note~</span></div></div>',
+  },
+  Lineup: {
+    family: 'Events',
+    icon: 'Ⅲ',
+    fields: [
+      ['Stage', 'Garden stage'],
+      ['First act', '17:00   Hikari'],
+      ['Second act', '19:00   Sunroom'],
+      ['Third act', '21:00   Soft Relay'],
+    ],
+    template:
+      '<div class="sx sx-lineup"><strong>~title~</strong><ol><li>~detail~</li><li>~extra~</li><li>~note~</li></ol></div>',
+  },
+  Session: {
+    family: 'Events',
+    icon: '◷',
+    fields: [
+      ['Session', 'Building with sound'],
+      ['Time', '14:00 — 15:30'],
+      ['Room', 'Studio B'],
+      ['Details', 'Bring headphones. All instruments are provided.'],
+    ],
+    template:
+      '<details class="sx sx-session"><summary><small>~detail~</small><strong>~title~</strong><span>~extra~</span></summary><p>~note~</p></details>',
+  },
+  Speaker: {
+    family: 'Events',
+    icon: '◉',
+    fields: [
+      ['Speaker', 'Yuri Ito'],
+      ['Initials', 'YI'],
+      ['Role', 'Field recordist'],
+      ['Bio', 'Recording the sound of cities at daybreak.'],
+    ],
+    template:
+      '<div class="sx sx-speaker"><b aria-hidden="true">~detail~</b><div><strong>~title~</strong><small>~extra~</small><p>~note~</p></div></div>',
+  },
+  Itinerary: {
+    family: 'Events',
+    icon: '☑',
+    fields: [
+      ['Heading', 'My schedule'],
+      ['Choice 1', 'Studio tour'],
+      ['Choice 2', 'Live coding'],
+      ['Choice 3', 'Listening party'],
+    ],
+    template:
+      '<div class="sx sx-itinerary"><strong>~title~</strong><label><input type="checkbox"><span>~detail~</span></label><label><input type="checkbox"><span>~extra~</span></label><label><input type="checkbox"><span>~note~</span></label></div>',
+  },
+  Venue: {
+    family: 'Events',
+    icon: '⌖',
+    fields: [
+      ['Venue', 'Harbour Hall'],
+      ['Transit', 'From the station'],
+      ['Directions', 'East exit, then follow the blue signs.'],
+      ['Access', 'Step-free entry on Pier 2'],
+    ],
+    template:
+      '<div class="sx sx-venue"><strong>~title~</strong><details><summary>~detail~</summary><p>~extra~</p></details><small>~note~</small></div>',
+  },
+  Passes: {
+    family: 'Events',
+    icon: '▥',
+    fields: [
+      ['Pass', 'Studio pass'],
+      ['Single day', '¥2,400'],
+      ['Weekend', '¥4,200'],
+      ['Toggle', 'Full weekend'],
+    ],
+    template:
+      '<div class="sx sx-passes"><small>~title~</small><label><input type="checkbox"><span>~note~</span></label><strong>~detail~</strong><strong>~extra~</strong></div>',
+  },
+  Booking: {
+    family: 'Events',
+    icon: '↗',
+    fields: [
+      ['Title', 'Reserve a seat'],
+      ['Link label', 'Email the host'],
+      ['Note', 'Include your preferred date and group size.'],
+    ],
+    template:
+      '<div class="sx sx-booking"><strong>~title~</strong><p>~extra~</p><a href="~url~">~detail~</a></div>',
+    url: 'mailto:events@example.com',
+  },
+  Sprint: {
+    family: 'Workflow',
+    icon: '➟',
+    fields: [
+      ['Sprint', 'Launch week'],
+      ['Team', 'Product studio'],
+      ['Stage', 'Sprint 07'],
+      ['Dates', 'Mon 10 – Fri 14'],
+    ],
+    template:
+      '<div class="sx sx-sprint"><small>~detail~</small><strong>~title~</strong><div><b>~extra~</b><span>~note~</span></div></div>',
+  },
+  Kanban: {
+    family: 'Workflow',
+    icon: '▤',
+    fields: [
+      ['Lane', 'In progress'],
+      ['Task', 'Design system'],
+      ['Owner', 'Kai'],
+      ['Priority', 'High'],
+    ],
+    template:
+      '<div class="sx sx-kanban"><small>~title~</small><div><strong>~detail~</strong><div><span>~extra~</span><b>~note~</b></div></div></div>',
+  },
+  Issue: {
+    family: 'Workflow',
+    icon: '⊙',
+    fields: [
+      ['Summary', 'Focus ring on mobile'],
+      ['Reference', 'UI-104'],
+      ['Status', 'In review'],
+      ['Description', 'Check keyboard navigation on narrow screens.'],
+    ],
+    template:
+      '<details class="sx sx-issue"><summary><small>~detail~</small><strong>~title~</strong><b>~extra~</b></summary><p>~note~</p></details>',
+  },
+  Decision: {
+    family: 'Workflow',
+    icon: '⇄',
+    fields: [
+      ['Choice', 'Launch plan'],
+      ['Option A', 'Invite only'],
+      ['Option B', 'Public'],
+      ['Switch', 'Show alternative'],
+    ],
+    template:
+      '<div class="sx sx-decision"><small>~title~</small><label><input type="checkbox"><span>~note~</span></label><strong>~detail~</strong><strong>~extra~</strong></div>',
+  },
+  Runbook: {
+    family: 'Workflow',
+    icon: '✓',
+    fields: [
+      ['Title', 'Go live'],
+      ['Task 1', 'Check mobile'],
+      ['Task 2', 'Review links'],
+      ['Task 3', 'Export project'],
+    ],
+    template:
+      '<div class="sx sx-runbook"><strong>~title~</strong><label><input type="checkbox"><span>~detail~</span></label><label><input type="checkbox"><span>~extra~</span></label><label><input type="checkbox"><span>~note~</span></label></div>',
+  },
+  Standup: {
+    family: 'Workflow',
+    icon: '☷',
+    fields: [
+      ['Title', 'Stand-up'],
+      ['Completed', 'Finished icon set'],
+      ['Next', 'Review contrast'],
+      ['Blocked', 'Waiting for copy'],
+    ],
+    template:
+      '<div class="sx sx-standup"><strong>~title~</strong><dl><dt>Done</dt><dd>~detail~</dd><dt>Next</dt><dd>~extra~</dd><dt>Blocked</dt><dd>~note~</dd></dl></div>',
+  },
+  Handoff: {
+    family: 'Workflow',
+    icon: '⇥',
+    fields: [
+      ['Title', 'Design handoff'],
+      ['Asset', 'Brand kit'],
+      ['Version', 'Revision 06'],
+      ['Label', 'Open files'],
+    ],
+    template:
+      '<div class="sx sx-handoff"><small>~title~</small><strong>~detail~</strong><span>~extra~</span><a href="~url~">~note~</a></div>',
+    url: '/#top',
+  },
+  Retrospective: {
+    family: 'Workflow',
+    icon: '↺',
+    fields: [
+      ['Title', 'Retrospective'],
+      ['Question 1', 'What worked?'],
+      ['Answer', 'Daily pairing.'],
+      ['Question 2', 'What should we change?'],
+    ],
+    template:
+      '<div class="sx sx-retrospective"><strong>~title~</strong><details><summary>~detail~</summary><p>~extra~</p></details><label>~note~<textarea rows="3"></textarea></label></div>',
+  },
+  Sleeve: {
+    family: 'Audio',
+    icon: '◍',
+    fields: [
+      ['Album', 'Quiet City'],
+      ['Label', 'Field Notes 004'],
+      ['Artist', 'Mika & Jun'],
+      ['Year', '2026'],
+    ],
+    template:
+      '<div class="sx sx-sleeve"><small>~detail~</small><strong>~title~</strong><div><b>~extra~</b><span>~note~</span></div></div>',
+  },
+  Player: {
+    family: 'Audio',
+    icon: '▷',
+    fields: [
+      ['Track', 'T. rex roar'],
+      ['Artist', 'MDN · CC0 audio sample'],
+      ['Fallback', 'Download audio'],
+    ],
+    template:
+      '<div class="sx sx-player"><strong>~title~</strong><small>~detail~</small><audio controls="" preload="none" aria-label="~title~" src="~url~"><a href="~url~">~extra~</a></audio></div>',
+    url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3',
+  },
+  Tracklist: {
+    family: 'Audio',
+    icon: '♫',
+    fields: [
+      ['Heading', 'Side A'],
+      ['Track 1', '01   Night bus'],
+      ['Track 2', '02   Green light'],
+      ['Track 3', '03   Last train'],
+    ],
+    template:
+      '<div class="sx sx-tracklist"><small>~title~</small><ul><li>~detail~</li><li>~extra~</li><li>~note~</li></ul></div>',
+  },
+  Episode: {
+    family: 'Audio',
+    icon: '◖',
+    fields: [
+      ['Episode', 'The morning mix'],
+      ['Number', 'EP. 012'],
+      ['Description', 'Behind the scenes at a tiny independent label.'],
+      ['Action', 'Listen now'],
+    ],
+    template:
+      '<div class="sx sx-episode"><small>~detail~</small><strong>~title~</strong><p>~extra~</p><a href="~url~">~note~</a></div>',
+    url: '/#top',
+  },
+  Transcript: {
+    family: 'Audio',
+    icon: '≡',
+    fields: [
+      ['Heading', 'Read transcript'],
+      ['Timestamp', '00:00'],
+      ['Speaker', 'Studio notes'],
+      ['Text', 'The session starts with a single field recording.'],
+    ],
+    template:
+      '<details class="sx sx-transcript"><summary>~title~</summary><small>~detail~</small><b>~extra~</b><p>~note~</p></details>',
+  },
+  Credits: {
+    family: 'Audio',
+    icon: '♬',
+    fields: [
+      ['Title', 'Credits'],
+      ['Music', 'Mika'],
+      ['Mix', 'Jun'],
+      ['Master', 'Sunroom Studio'],
+    ],
+    template:
+      '<div class="sx sx-credits"><strong>~title~</strong><dl><dt>Music</dt><dd>~detail~</dd><dt>Mix</dt><dd>~extra~</dd><dt>Master</dt><dd>~note~</dd></dl></div>',
+  },
+  Broadcast: {
+    family: 'Audio',
+    icon: '◌',
+    fields: [
+      ['Station', 'Radio 04'],
+      ['Slot', 'Mondays, 21:00 JST'],
+      ['Program', 'After hours'],
+      ['Host', 'Hosted by Yui'],
+    ],
+    template:
+      '<div class="sx sx-broadcast"><small>~title~</small><strong>~extra~</strong><span>~detail~</span><p>~note~</p></div>',
+  },
+  Liner: {
+    family: 'Audio',
+    icon: '♪',
+    fields: [
+      ['Title', 'Liner notes'],
+      ['Excerpt', 'The city sounds different in the rain.'],
+      ['Button', 'Full story'],
+      ['Body', 'The last track was recorded under a railway bridge in late spring.'],
+    ],
+    template:
+      '<div class="sx sx-liner"><small>~title~</small><q>~detail~</q><details><summary>~extra~</summary><p>~note~</p></details></div>',
+  },
+}
+const collections = { ...pageBlocks, ...freakBlocks, ...studioBlocks }
 const contentKeys = ['title', 'body', 'extra', 'note']
 for (const [kind, spec] of Object.entries(collections)) {
   const title = spec.fields[0][1]
@@ -880,6 +1171,20 @@ starter.pages.push({
 const key = 'shiori.designer.v1'
 const color = /^#[0-9a-f]{6}$/i
 const anchor = /^[a-z][a-z0-9-]{0,48}$/
+const blockLimit = 160
+// Only emit bare TOML keys and exact stable versions, including for imported projects.
+function validPin({ name, version, suggestions }) {
+  return (
+    typeof name === 'string' &&
+    /^[a-z][a-z0-9_-]{0,63}$/.test(name) &&
+    name !== 'shiori-site' &&
+    typeof version === 'string' &&
+    version.length <= 32 &&
+    /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/.test(version) &&
+    (suggestions === undefined || (suggestions === true && name === 'kotoba' && version === '0.1.0'))
+  )
+}
+const languageTag = /^[a-z]{2,8}(-[a-z0-9]{1,8})*$/i
 function validate(s) {
   function check(ok) {
     if (!ok) throw Error('Invalid project')
@@ -887,23 +1192,32 @@ function validate(s) {
   check([s.ink, s.paper, s.accent].every((v) => typeof v === 'string' && color.test(v)))
   check(['Sans', 'Serif', 'Mono'].includes(s.font))
   check(Array.isArray(s.pages) && s.pages.length && s.pages.length <= 24)
+  if (s.dependencies !== undefined) {
+    check(Array.isArray(s.dependencies) && s.dependencies.length <= 32)
+    check(s.dependencies.every(validPin))
+    check(new Set(s.dependencies.map((d) => d.name)).size === s.dependencies.length)
+  }
   const paths = new Set()
   s.pages.forEach((p, i) => {
     check(typeof p.name === 'string' && p.name.length <= 80 && typeof p.path === 'string')
     check((i ? /^\/[a-z][a-z0-9-]{0,48}$/.test(p.path) : p.path === '/') && !paths.has(p.path))
     paths.add(p.path)
-    check(Array.isArray(p.blocks) && p.blocks.length <= 100)
+    for (const [field, length] of [
+      ['seo', 120],
+      ['description', 300],
+      ['locale', 35],
+    ]) {
+      if (p[field] !== undefined) check(typeof p[field] === 'string' && p[field].length <= length)
+    }
+    check(!p.locale || languageTag.test(p.locale))
+    check(Array.isArray(p.blocks) && p.blocks.length <= blockLimit)
     for (const b of p.blocks) {
       check(Object.hasOwn(types, b.kind) && typeof b.kind === 'string' && tones.includes(b.tone))
       if (b.art === undefined) b.art = 'None'
       check(artwork.includes(b.art))
       for (const [field, value] of Object.entries(defaults)) if (b[field] === undefined) b[field] = value
-      check(
-        entrances.includes(b.enter) && Object.keys(curves).includes(b.curve) && hovers.includes(b.hover),
-      )
-      check(
-        Number.isInteger(b.duration) && b.duration >= 150 && b.duration <= 2000 && b.duration % 50 === 0,
-      )
+      check(entrances.includes(b.enter) && Object.keys(curves).includes(b.curve) && hovers.includes(b.hover))
+      check(Number.isInteger(b.duration) && b.duration >= 150 && b.duration <= 2000 && b.duration % 50 === 0)
       check(Number.isInteger(b.delay) && b.delay >= 0 && b.delay <= 2000 && b.delay % 50 === 0)
       check(
         widths.includes(b.width) &&
@@ -1038,11 +1352,7 @@ function theme() {
   return `--ink:${site.ink};--paper:${site.paper};--accent:${site.accent};--font:${font}`
 }
 const escapeHTML = (value) =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
+  value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 function safeUrl(url, image = false) {
   if (/^https:\/\/[^\s\\]+$/i.test(url)) return url
   if (!image && /^(?:\/(?![\/\\])|#|mailto:|tel:)[^\s\\]*$/i.test(url)) return url
@@ -1113,8 +1423,8 @@ function menuLinks(p) {
     .join('')
 }
 function properties(b, p) {
-  const url = safeUrl(b.url, b.kind === 'Image')
-  const kind = b.kind === 'Image' && !url ? 'Text' : b.kind
+  const url = safeUrl(b.url, ['Image', 'Player'].includes(b.kind))
+  const kind = ['Image', 'Player'].includes(b.kind) && !url ? 'Text' : b.kind
   const values = { title: b.title, detail: b.body, extra: b.extra, note: b.note, url }
   if (collections[kind]?.secondary) values.secondary = safeUrl(b.secondary)
   if (templates[kind].includes('~links~')) values.links = menuLinks(p)
@@ -1159,6 +1469,11 @@ const stylePacks = [
     css: componentStyles('#freak-sheet'),
     matches: (kind) => Object.hasOwn(freakBlocks, kind),
   },
+  {
+    name: 'studio_styles',
+    css: componentStyles('#studio-sheet'),
+    matches: (kind) => Object.hasOwn(studioBlocks, kind),
+  },
 ]
 const packsFor = (p) => stylePacks.filter((pack) => p.blocks.some((b) => pack.matches(b.kind)))
 const missingStyles = (p) => packsFor(p).some((pack) => !pack.css)
@@ -1194,8 +1509,9 @@ async function prepareLogo() {
   }
 }
 function headParts(p) {
+  const description = p.description ? `<meta name="description" content="${escapeHTML(p.description)}">` : ''
   return [
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(p.name)}</title>`,
+    `<!doctype html><html lang="${p.locale || 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(p.seo || p.name)}</title>${description}`,
     `<body id="top"><main class="site" style="${theme()}">`,
   ]
 }
@@ -1222,16 +1538,26 @@ function component(kind) {
   }
 }
 function styleTask(name, css) {
-  const calls = css
-    .split(/(?<=\n)/)
-    .map((line) => '    word_builder::append(out, ' + literal(line) + ')')
+  const calls = css.split(/(?<=\n)/).map((line) => '    word_builder::append(out, ' + literal(line) + ')')
   return `task ${name}() -> word {
     pilot out = word_builder::new()
 ${calls.join('\n')}
     give back word_builder::finish(out)
 }`
 }
-function generate() {
+function generate(withPackages = false) {
+  const smart = withPackages && site.dependencies?.some((d) => d.suggestions)
+  const missing = smart
+    ? `
+task missing_page(path: word) -> word {
+    if path.length() <= 52 {
+        pilot suggestion = kotoba_did_you_mean(path, [${site.pages.map((p) => literal(p.path)).join(', ')}], 2)
+        if suggestion != "" { give back "Page not found. Did you mean " + suggestion + "?" }
+    }
+    give back "Page not found"
+}
+`
+    : ''
   const used = new Map()
   const sheets = new Set()
   const pages = site.pages.map((p, i) => {
@@ -1251,7 +1577,9 @@ function generate() {
       const { start, kind, values } = properties(block, p)
       const task = component(kind)
       used.set(kind, task.source)
-      const args = task.params.map((key) => key === 'logo' ? 'site_logo()' : literal(values[key])).join(', ')
+      const args = task.params
+        .map((key) => (key === 'logo' ? 'site_logo()' : literal(values[key])))
+        .join(', ')
       append(literal(start))
       append(`${task.name}(${args})`)
       append(literal('</div>'))
@@ -1263,15 +1591,17 @@ ${lines.join('\n')}
     give back word_builder::finish(out)
 }`
   })
-  const branding = site.pages.some(usesLogo) ? `task site_logo() -> word {
+  const branding = site.pages.some(usesLogo)
+    ? `task site_logo() -> word {
     give back ${literal(exportLogo)}
 }
 task site_icon() -> word {
     give back ${literal('<link rel="icon" type="image/png" href="')} + site_logo() + ${literal('">')}
-}` : ''
+}`
+    : ''
   const routes = site.pages.map((p, i) => `        "${p.path}" -> { give back page_${i}() }`)
-  return `-- Generated by Shiori. Run with FREAK 0.16.1.
-use std::http_server::{http_bind, http_server_status, http_server_error, http_next_request, http_request_status, http_request_path, http_response_status, http_response_header, http_send_text, http_request_release, http_close}
+  return `-- Generated by Shiori. Run with FREAK 0.16.2.
+${smart ? 'use kotoba::{kotoba_did_you_mean}\n' : ''}use std::http_server::{http_bind, http_server_status, http_server_error, http_next_request, http_request_status, http_request_path, http_response_status, http_response_header, http_send_text, http_request_release, http_close}
 
 task escape_text(value: word) -> word {
     give back value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace(${literal('"')}, "&quot;")
@@ -1292,7 +1622,7 @@ ${routes.join('\n')}
     }
 }
 
-task main() {
+${missing}task main() {
     pilot server = http_bind("127.0.0.1", 8128, 0)
     if http_server_status(server) != 0 {
         say http_server_error(server)
@@ -1307,7 +1637,7 @@ task main() {
             pilot html = render(http_request_path(request))
             if html == "" {
                 pilot status = http_response_status(request, 404)
-                pilot sent = http_send_text(request, "Page not found")
+                pilot sent = http_send_text(request, ${smart ? 'missing_page(http_request_path(request))' : '"Page not found"'})
             } else {
                 pilot header = http_response_header(request, "Content-Type", "text/html; charset=utf-8")
                 pilot sent = http_send_text(request, html)
@@ -1343,9 +1673,10 @@ function updateExportState() {
   $('#export').disabled = missing || needLogo
   $('#preview').disabled = missingStyles(page()) || needLogo
   $('#missing').hidden = !missing && !needLogo
-  $('#missing').textContent = needLogo && logoPending
-    ? 'Preparing the FREAK icon…'
-    : 'Component styles or logo failed to load. Save your JSON and reload before exporting.'
+  $('#missing').textContent =
+    needLogo && logoPending
+      ? 'Preparing the FREAK icon…'
+      : 'Component styles or logo failed to load. Save your JSON and reload before exporting.'
   if ($('#live').open) showSource()
 }
 function paint() {
@@ -1362,9 +1693,12 @@ function paint() {
     el.removeAttribute('id')
     el.dataset.kind = blocks()[i].kind
     el.classList.toggle('selected', i === selected)
-    el.tabIndex = 0
+    el.tabIndex = i === selected ? 0 : -1
+    el.setAttribute('aria-pressed', i === selected)
     el.setAttribute('role', 'button')
-    el.setAttribute('aria-label', 'Edit ' + blocks()[i].kind + ' ' + (i + 1))
+    const label = blocks()[i].title.trim().slice(0, 60)
+    el.setAttribute('aria-label', 'Edit ' + blocks()[i].kind + ' ' + (i + 1) + (label ? ' · ' + label : ''))
+    el.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown Delete Enter')
     // The block owns focus and drag gestures here. Controls are live in Preview.
     for (const child of el.children) child.inert = true
     el.onclick = (event) => {
@@ -1373,6 +1707,23 @@ function paint() {
       draw()
     }
     el.onkeydown = (event) => {
+      if (['ArrowDown', 'ArrowUp', 'Delete'].includes(event.key)) {
+        event.preventDefault()
+        selected = i
+        if (event.key === 'Delete') $('#remove').click()
+        else {
+          const down = event.key === 'ArrowDown'
+          const next = i + (down ? 1 : -1)
+          if (!blocks()[next]) return
+          if (event.altKey) insert({ index: i }, down ? i + 2 : i - 1)
+          else {
+            selected = next
+            draw()
+          }
+        }
+        focusBlock()
+        return
+      }
       if (['Enter', ' '].includes(event.key)) {
         event.preventDefault()
         selected = i
@@ -1475,8 +1826,7 @@ function draw() {
         )
       })
     } else {
-      if (type.length > 1)
-        control(fields, b, 'title', b.kind === 'Image' ? 'Alt text' : 'Text', 'textarea')
+      if (type.length > 1) control(fields, b, 'title', b.kind === 'Image' ? 'Alt text' : 'Text', 'textarea')
       if (templates[b.kind].includes('~detail~'))
         control(
           fields,
@@ -1491,13 +1841,20 @@ function draw() {
       if (b.kind !== 'Image') url.setAttribute('list', 'destinations')
       const validateURL = () =>
         url.setCustomValidity(
-          safeUrl(url.value, b.kind === 'Image') !== url.value ? 'Unsupported address' : '',
+          safeUrl(url.value, ['Image', 'Player'].includes(b.kind)) !== url.value ? 'Unsupported address' : '',
         )
       url.addEventListener('input', validateURL)
       validateURL()
     }
     if (type.length > 3)
-      linkControl('url', b.kind === 'Image' ? 'Image URL (HTTPS)' : 'Link · /path, #id, HTTPS, mailto or tel')
+      linkControl(
+        'url',
+        b.kind === 'Image'
+          ? 'Image URL (HTTPS)'
+          : b.kind === 'Player'
+            ? 'Audio URL (HTTPS)'
+            : 'Link · /path, #id, HTTPS, mailto or tel',
+      )
     if (collections[b.kind]?.secondary) linkControl('secondary', 'Secondary link')
     if (b.kind === 'Hero') control(fields, b, 'art', 'Artwork', artwork)
     control(fields, b, 'tone', 'Surface', tones)
@@ -1508,6 +1865,9 @@ function draw() {
     $('#up').disabled = selected === 0
     $('#down').disabled = selected === blocks().length - 1
   }
+  const targets = site.pages.flatMap((p, i) => (i === pageIndex ? [] : [new Option(p.name, i)]))
+  $('#targetPage').replaceChildren(...targets)
+  $('#targetPage').parentElement.hidden = !targets.length
   paint()
   persist()
 }
@@ -1623,7 +1983,7 @@ function finishReorder() {
   }
 }
 function insert(item, pos) {
-  if (item.kind && blocks().length >= 100) return alert('Limit of 100 blocks per page')
+  if (item.kind && blocks().length >= blockLimit) return alert('Limit of ' + blockLimit + ' blocks per page')
   remember()
   const before = new Map(blocks().map((model, i) => [model, canvas.children[i].getBoundingClientRect()]))
   const block = item.kind ? make(item.kind) : blocks().splice(item.index, 1)[0]
@@ -1695,6 +2055,20 @@ for (const [kind, [icon]] of Object.entries(types)) {
 }
 // Keep each preset as ordinary blocks, including the staggered Motion sequence.
 const layouts = {
+  Events: [['Festival'], ['Lineup', 'Session'], ['Speaker', 'Itinerary'], ['Venue', 'Passes'], ['Booking']],
+  Workflow: [
+    ['Sprint'],
+    ['Kanban', 'Issue', 'Decision'],
+    ['Runbook', 'Standup'],
+    ['Handoff', 'Retrospective'],
+  ],
+  Audio: [
+    ['Sleeve'],
+    ['Player'],
+    ['Tracklist', 'Episode'],
+    ['Transcript', 'Credits'],
+    ['Broadcast', 'Liner'],
+  ],
   FREAK: [
     ['Sitebar'],
     ['Starfield'],
@@ -1746,13 +2120,7 @@ const layouts = {
     ['Pullquote'],
     ['Footnote', 'Glossary'],
   ],
-  Developer: [
-    ['Browser'],
-    ['Shell', 'Endpoint'],
-    ['Patch', 'Tree'],
-    ['Release'],
-    ['Toolchain', 'Keycaps'],
-  ],
+  Developer: [['Browser'], ['Shell', 'Endpoint'], ['Patch', 'Tree'], ['Release'], ['Toolchain', 'Keycaps']],
   Shop: [['Product', 'Billing'], ['Sizes', 'Stars', 'Delivery'], ['Voucher'], ['Packing', 'Comparison']],
 }
 let family = 'All'
@@ -1775,8 +2143,7 @@ function filterPalette() {
 $('#find').oninput = filterPalette
 function selectFamily(name) {
   family = name
-  for (const btn of $('#families').children)
-    btn.setAttribute('aria-pressed', btn.textContent === family)
+  for (const btn of $('#families').children) btn.setAttribute('aria-pressed', btn.textContent === family)
   $('#find').value = ''
   filterPalette()
 }
@@ -1814,7 +2181,7 @@ function makeLayout(name) {
 $('#sequence').onclick = () => {
   if (!layouts[family]) return
   const sequence = makeLayout(family)
-  if (blocks().length + sequence.length > 100)
+  if (blocks().length + sequence.length > blockLimit)
     return alert('This layout needs ' + sequence.length + ' free blocks on the page.')
   remember()
   selected = Math.min(selected + 1, blocks().length)
@@ -1841,7 +2208,7 @@ $('#sequence').onclick = () => {
 $('#up').onclick = () => insert({ index: selected }, selected - 1)
 $('#down').onclick = () => insert({ index: selected }, selected + 2)
 $('#clone').onclick = () => {
-  if (blocks().length >= 100) return alert('Limit of 100 blocks per page')
+  if (blocks().length >= blockLimit) return alert('Limit of ' + blockLimit + ' blocks per page')
   remember()
   const copy = { ...current(), anchor: '' }
   blocks().splice(++selected, 0, copy)
@@ -1933,13 +2300,16 @@ $('#freakSite').onclick = () => {
 $('#blank').onclick = () => {
   if (confirm('Start a new site? Save JSON first to keep a backup.')) replaceSite(fresh())
 }
-function device(phone) {
+function device(phone, tablet = false) {
+  canvas.classList.toggle('tablet', tablet)
+  $('#tablet').setAttribute('aria-pressed', tablet)
   canvas.classList.toggle('phone', phone)
   $('#mobile').setAttribute('aria-pressed', phone)
-  $('#fit').setAttribute('aria-pressed', !phone)
+  $('#fit').setAttribute('aria-pressed', !phone && !tablet)
 }
 $('#mobile').onclick = () => device(true)
 $('#fit').onclick = () => device(false)
+$('#tablet').onclick = () => device(false, true)
 function showPage(p, hash = '') {
   const frame = $('#viewer iframe')
   $('#previewPath').textContent = p.path
@@ -1981,13 +2351,19 @@ function renderPage(p) {
   ].join('')
 }
 $('#preview').onclick = () => {
-  $('#viewer iframe').style.maxWidth = canvas.classList.contains('phone') ? '375px' : '100%'
+  $('#viewer iframe').style.maxWidth = canvas.classList.contains('phone')
+    ? '375px'
+    : canvas.classList.contains('tablet')
+      ? '768px'
+      : '100%'
   showPage(page())
   $('#viewer').showModal()
 }
 function save(name, data) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([data], { type: 'text/plain;charset=utf-8' }))
+  link.href = URL.createObjectURL(
+    data instanceof Blob ? data : new Blob([data], { type: 'text/plain;charset=utf-8' }),
+  )
   link.download = name
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 10000)
@@ -2020,6 +2396,11 @@ function chooseTarget(wasm) {
   $('#wasm').setAttribute('aria-pressed', wasm)
   $('#server').setAttribute('aria-pressed', !wasm)
   $('#nativeInfo').hidden = wasm
+  $('#projectExport').hidden = wasm
+  const pins = site.dependencies || []
+  $('#bundleNote').textContent = pins.length
+    ? 'Includes ' + pins.map((d) => d.name + '@' + d.version).join(', ')
+    : 'Includes main.fk, hangar.toml and editable JSON'
   $('#wasmInfo').hidden = !wasm
   $('#download').textContent = wasm ? 'Download page.fk' : 'Download main.fk'
   const code = wasm ? 'say ' + literal(renderPage(page())) : generate()

@@ -17,3 +17,4 @@ packages/*/hangar.lock
 !motion.css
 !designer.css
 !designer.js
+!studio.js

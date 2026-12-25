@@ -1,9 +1,9 @@
 FROM ubuntu:24.04 AS freak
 # TARGETARCH comes from BuildKit (amd64 or arm64); the release names them x64 / arm64.
 ARG TARGETARCH
-ARG FREAK_VERSION=0.16.1
-ARG FREAK_SHA256_X64=447bc0cc8912eae19df1e1931e436367a886a8bfc915f1715464b305e3dc932d
-ARG FREAK_SHA256_ARM64=880e8975696aad9bd9f267291d49db9a34962fff7393e190c4c9809ac8be820d
+ARG FREAK_VERSION=0.16.2
+ARG FREAK_SHA256_X64=972c393a3984778b11831f41ef4b285304100b65a75b102e71155427c6e3c068
+ARG FREAK_SHA256_ARM64=5aed3dab4136e195e4596de4b5833f43cc872671022badd206891dd31d4bef88
 RUN apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates curl clang lld \
  && rm -rf /var/lib/apt/lists/*
@@ -22,12 +22,12 @@ COPY hangar.toml vendor.sha256 ./
 COPY vendor/ vendor/
 COPY src/*.fk src/
 COPY packages/ packages/
-COPY designer.html designer.css designer.js motion.css shiori.css icons.svg favicon.svg dusk.png ./
+COPY designer.html designer.css designer.js studio.js motion.css shiori.css icons.svg favicon.svg dusk.png ./
 RUN sha256sum --quiet -c vendor.sha256 && freak build --c --O0 \
  && install -D -m 0555 src/main /out/shiori \
  && install -D -m 0444 packages/irodori/FKlg2.png /out/packages/irodori/FKlg2.png \
  && install -D -m 0444 packages/kumiki/src/kumiki.fk /out/packages/kumiki/src/kumiki.fk \
- && install -m 0444 designer.html designer.css designer.js motion.css shiori.css icons.svg favicon.svg dusk.png /out/
+ && install -m 0444 designer.html designer.css designer.js studio.js motion.css shiori.css icons.svg favicon.svg dusk.png /out/
 
 FROM ubuntu:24.04
 COPY --from=freak /out/ /srv/

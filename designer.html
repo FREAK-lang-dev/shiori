@@ -9,23 +9,33 @@
     <link id="motion-sheet" rel="stylesheet" href="/motion.css" />
     <link id="collection-sheet" rel="stylesheet" href="/collections.css" />
     <link id="freak-sheet" rel="stylesheet" href="/freak.css" />
+    <link id="studio-sheet" rel="stylesheet" href="/studio.css" />
     <script defer src="/designer.js"></script>
+    <script defer src="/studio.js"></script>
   </head>
   <body>
+    <a class="skip" href="#workspace">Skip to canvas</a>
+    <a class="skip" href="#inspector">Skip to properties</a>
+    <div class="sr" id="announcement" role="status"></div>
     <header>
       <a href="/">
         <img src="/favicon.svg" alt="" width="31" />
         Shiori
       </a>
-      <span>Site designer</span>
+      <h1>Site designer</h1>
       <small id="status" role="status"></small>
+      <button id="commands" aria-haspopup="dialog" aria-keyshortcuts="Control+k Meta+k">
+        Search <kbd>Ctrl K</kbd>
+      </button>
+      <button id="packages" aria-haspopup="dialog">Packages</button>
+      <button id="checks" aria-haspopup="dialog">Check site</button>
       <button id="undo">Undo</button>
       <button id="redo">Redo</button>
       <button id="preview">Preview</button>
       <button class="primary" id="export">Export FREAK</button>
     </header>
     <main>
-      <aside>
+      <aside id="catalog" aria-label="Page and block library" tabindex="-1">
         <h2>Pages</h2>
         <div class="row">
           <select aria-label="Page" id="pages"></select>
@@ -33,11 +43,13 @@
         </div>
         <div class="row">
           <button id="rename">Rename</button>
-          <button id="removePage">Delete page</button>
+          <button id="settings" aria-haspopup="dialog">Settings</button>
+          <button id="removePage" aria-label="Delete page">Delete</button>
         </div>
         <div class="row switcher">
           <button aria-pressed="true" id="showBlocks">Blocks</button>
           <button aria-pressed="false" id="showLayers">Layers</button>
+          <button id="sections" aria-haspopup="dialog">Sections</button>
         </div>
         <div id="layers" hidden></div>
         <div id="library">
@@ -56,37 +68,45 @@
             <button aria-pressed="false">Academy</button>
             <button aria-pressed="false">Releases</button>
             <button aria-pressed="false">Community</button>
+            <button aria-pressed="false">Events</button>
+            <button aria-pressed="false">Workflow</button>
+            <button aria-pressed="false">Audio</button>
           </div>
           <p id="count" aria-live="polite">Drag onto the page or click to add.</p>
           <button id="sequence" hidden>＋ Insert six-block sequence</button>
           <div id="palette"></div>
         </div>
-        <h2>Project</h2>
+        <h2 id="project" tabindex="-1">Project</h2>
         <div class="row">
           <button id="save">Save JSON</button>
           <button id="load">Import</button>
+          <button id="blank">New blank site</button>
         </div>
         <input hidden id="file" type="file" accept=".json" />
-        <button id="blank">New blank site</button>
       </aside>
-      <section id="workspace">
+      <section id="workspace" tabindex="-1" aria-label="Workspace">
         <div class="bar">
           <strong id="path"></strong>
           <button id="replay" title="Replay page animations">▷ Replay</button>
           <button id="mobile" aria-pressed="false">Mobile</button>
+          <button id="tablet" aria-pressed="false">Tablet</button>
           <button id="fit" aria-pressed="true">Desktop</button>
         </div>
         <p id="missing" role="alert" hidden>
           Component styles failed to load. Save your JSON and reload before exporting.
         </p>
-        <div id="canvas" class="site" aria-label="Page canvas"></div>
+        <p id="keys" class="sr">
+          Arrow keys navigate blocks. Alt and up or down moves a block. Enter edits. Delete removes.
+        </p>
+        <div id="canvas" class="site" role="group" aria-describedby="keys" aria-label="Page canvas"></div>
         <details id="live">
           <summary>Live FREAK source</summary>
           <pre id="source"></pre>
         </details>
       </section>
-      <aside>
+      <aside id="inspector" aria-label="Site and block properties" tabindex="-1">
         <h2>Site styles</h2>
+        <div id="presets" role="group" aria-label="Color presets"></div>
         <div id="theme"></div>
         <h2 id="selected">Properties</h2>
         <datalist id="destinations"></datalist>
@@ -108,23 +128,156 @@
             <button id="clone">Duplicate</button>
             <button id="remove">Delete</button>
           </div>
+          <div class="row">
+            <select id="targetPage" aria-label="Copy destination"></select>
+            <button id="copyTo">Copy to page</button>
+          </div>
         </div>
       </aside>
     </main>
-    <dialog id="output">
+    <nav id="dock" aria-label="Designer panels">
+      <a href="#catalog">Library</a>
+      <a href="#workspace">Canvas</a>
+      <a href="#inspector">Inspect</a>
+      <a href="#project">Project</a>
+      <button id="quick" aria-haspopup="dialog">Search</button>
+    </nav>
+    <dialog id="commandBox" aria-labelledby="commandTitle" class="sheet">
       <form method="dialog"><button>Close</button></form>
-      <h1>Export FREAK</h1>
+      <h1 id="commandTitle">Quick actions</h1>
+      <input
+        id="query"
+        type="search"
+        aria-label="Find actions, pages and blocks"
+        placeholder="Find actions, pages and blocks…"
+        autofocus
+      />
+      <p>↑ ↓ to choose · Enter to run · Esc to close</p>
+      <div id="results"></div>
+      <p>
+        On canvas, use ↑ ↓ to navigate, Alt + ↑ ↓ to reorder, Enter to edit and Delete to remove. Ctrl or ⌘ +
+        K opens search.
+      </p>
+    </dialog>
+    <dialog id="preferences" aria-labelledby="pageTitle" class="sheet">
+      <form method="dialog"><button>Close</button></form>
+      <h1 id="pageTitle">Page settings</h1>
+      <form id="metadata">
+        <label>Browser title<input id="seo" maxlength="120" /></label>
+        <label>Search description<textarea id="description" maxlength="300"></textarea></label>
+        <label
+          >Language tag<input
+            id="locale"
+            placeholder="en"
+            maxlength="35"
+            pattern="[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8})*"
+            title="For example en or pt-BR"
+        /></label>
+        <div class="row">
+          <button class="primary">Apply settings</button>
+          <button type="button" id="duplicatePage">Duplicate page</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="audit" aria-labelledby="auditTitle" class="sheet">
+      <form method="dialog"><button>Close</button></form>
+      <h1 id="auditTitle">Check site</h1>
+      <p>
+        Checks headings, anchor IDs, link formats, local destinations, image descriptions and theme contrast.
+        External links stay offline. Select an issue to edit its page.
+      </p>
+      <div id="issues"></div>
+    </dialog>
+    <dialog id="libraryBox" aria-labelledby="libraryTitle" class="sheet">
+      <form method="dialog"><button>Close</button></form>
+      <h1 id="libraryTitle">Packages &amp; sections</h1>
+      <div class="row">
+        <button id="hangarTab" aria-pressed="true">Hangar</button>
+        <button id="sectionsTab" aria-pressed="false">My sections</button>
+      </div>
+      <div id="hangarPanel">
+        <p>
+          Pin FREAK dependencies for the project ZIP. Review packages before installing locally. Only the
+          registry button requests data from Hangar.
+        </p>
+        <form id="pinForm" class="row">
+          <label
+            >Package<input required id="unitName" placeholder="kotoba" maxlength="64" autocomplete="off"
+          /></label>
+          <label
+            >Exact version<input
+              required
+              id="unitVersion"
+              placeholder="0.1.0"
+              maxlength="32"
+              autocomplete="off"
+          /></label>
+          <button>Pin</button>
+        </form>
+        <button id="smart404">Enable smart 404s · kotoba 0.1.0</button>
+        <p id="pinStatus" role="status"></p>
+        <div id="pins"></div>
+        <details>
+          <summary>Inspect hangar.toml</summary>
+          <pre id="manifest"></pre>
+        </details>
+        <h2>Hangar registry</h2>
+        <div class="row">
+          <input
+            type="search"
+            id="packageSearch"
+            placeholder="Filter registry"
+            aria-label="Filter registry"
+          />
+          <button id="browse">Load registry</button>
+        </div>
+        <p role="status" id="registryStatus"></p>
+        <div id="units"></div>
+      </div>
+      <div id="sectionPanel" hidden>
+        <p>
+          Keep editable groups of blocks in this browser. Import a trusted Shiori JSON pack to use someone
+          else’s sections. Inserted images can load from external sites.
+        </p>
+        <form id="capture">
+          <label>Section name<input id="sectionName" maxlength="60" required /></label>
+          <div class="row">
+            <label>From block<select id="firstBlock"></select></label>
+            <label>Through block<select id="lastBlock"></select></label>
+          </div>
+          <button id="saveSection" class="primary">Save selection</button>
+        </form>
+        <div class="row">
+          <button id="importPack">Import pack</button>
+          <button id="exportPack">Download pack</button>
+          <input type="file" id="packFile" accept=".json" hidden />
+        </div>
+        <p id="packStatus" role="status"></p>
+        <div id="savedSections"></div>
+      </div>
+    </dialog>
+    <dialog id="output" aria-labelledby="outputTitle">
+      <form method="dialog"><button>Close</button></form>
+      <h1 id="outputTitle">Export FREAK</h1>
       <div class="row">
         <button id="server" aria-pressed="true">Website · Server</button>
         <button id="wasm" aria-pressed="false">Current page · WASM</button>
       </div>
       <p id="nativeInfo">
-        Save as main.fk in an empty folder. With FREAK 0.16.1 and Clang installed, run
+        Save as main.fk in an empty folder. With FREAK 0.16.2 and Clang installed, run
         <code>freak build main.fk --c --O0</code>
         then
         <code>./main</code>
         . Open http://127.0.0.1:8128.
       </p>
+      <div id="projectExport">
+        <button id="bundle">Download project ZIP</button>
+        <span id="bundleNote"></span>
+        <p>
+          Review hangar.toml, then run <code>hangar install</code> and <code>freak build --c --O0</code> in
+          the unpacked project. Standalone source and WASM omit packages.
+        </p>
+      </div>
       <div id="wasmInfo" hidden>
         <p>
           Build a static page with Maverick. Running the module with
@@ -141,8 +294,8 @@
         >
           <input type="hidden" name="-- Shiori" id="scriptSource" />
           <p>
-            Build sends the script shown below to freaklang.dev, including page content and menu links.
-            The compiler temporarily caches builds. Keep private designs local.
+            Build sends the script shown below to freaklang.dev, including page content and menu links. The
+            compiler temporarily caches builds. Keep private designs local.
           </p>
           <button id="build" class="primary">Build on freaklang.dev ↗</button>
           <small role="status" id="size"></small>
@@ -154,7 +307,7 @@
       </div>
       <textarea readonly id="code" aria-label="Generated FREAK" spellcheck="false"></textarea>
     </dialog>
-    <dialog id="viewer">
+    <dialog id="viewer" aria-label="Website preview">
       <form method="dialog"><button>Close</button></form>
       <h1>Preview</h1>
       <p id="previewPath"></p>
