@@ -19,6 +19,13 @@ module.exports = async function (browser, base, dir) {
   await page.click('#kamiFamily')
   assert.equal(await page.locator('#palette button:visible').count(), 8)
   await page.click('#sequence')
+  // The callout uses a semantic aside. It must not inherit the designer's sticky sidebar.
+  const calloutStyle = (root) =>
+    root.locator('.callout').evaluate((node) => {
+      const style = getComputedStyle(node)
+      return [style.backgroundColor, style.color, style.position]
+    })
+  const canvasCallout = await calloutStyle(page.locator('#canvas'))
   const original = await rows()
   assert.equal(original.length, 7)
   await page.click('#sequence')
@@ -81,6 +88,7 @@ module.exports = async function (browser, base, dir) {
   await frame.getByRole('button', { name: 'Reserve' }).click()
   await frame.getByText('Mock echo', { exact: false }).waitFor()
   await frame.getByText('See you there!').first().waitFor()
+  assert.deepEqual(canvasCallout, await calloutStyle(frame))
   await frame.locator('input').press('Enter')
   await frame.getByText('result · Visitor').waitFor()
   await escape()

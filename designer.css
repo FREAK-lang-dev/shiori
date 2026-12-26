@@ -58,7 +58,7 @@ main {
   display: grid;
   grid-template-columns: 235px minmax(0, 1fr) 260px;
 }
-aside {
+main > aside {
   background: var(--panel);
   padding: 20px;
   position: sticky;
@@ -271,7 +271,7 @@ iframe {
   main {
     grid-template-columns: 178px minmax(0, 1fr) 205px;
   }
-  aside {
+  main > aside {
     padding: 10px;
   }
   .row {
@@ -296,7 +296,7 @@ iframe {
     display: flex;
     flex-direction: column;
   }
-  aside {
+  main > aside {
     height: auto;
     position: static;
   }
@@ -824,7 +824,7 @@ dialog {
   main {
     grid-template-columns: 262px minmax(0, 1fr) 278px;
   }
-  aside {
+  main > aside {
     padding: 16px;
   }
   #families {
