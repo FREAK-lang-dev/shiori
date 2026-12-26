@@ -51,7 +51,11 @@ async function test(browser, dir) {
   await page.reload()
   assert.equal(await block('Badge').innerText(), title)
   await page.click('#mobile')
-  assert.ok((await block('Card').boundingBox()).width > 350)
+  // A half-width card briefly narrows before the container query stacks it.
+  await page.waitForFunction(
+    () => document.querySelector('#canvas').getBoundingClientRect().width === 375,
+  )
+  assert.equal((await block('Card').boundingBox()).width, 375)
   await page.click('#fit')
   await page.click('#preview')
   const frame = page.frameLocator('#viewer iframe')
@@ -67,7 +71,7 @@ async function test(browser, dir) {
     .evaluateAll((nodes) => nodes.map((el) => el.lastChild.textContent))) {
     await palette(name).click()
   }
-  assert.equal((await order()).length, 36)
+  assert.equal((await order()).length, 124)
   await block('Image').click()
   await page.getByLabel('Image URL (HTTPS)').fill('https://example.invalid/art.png')
   await block('Button').click()
@@ -104,7 +108,9 @@ async function test(browser, dir) {
   fs.mkdirSync(project)
   const source = path.join(project, 'main.fk')
   await (await download).saveAs(source)
-  assert.equal(fs.readFileSync(source, 'utf8'), await page.inputValue('#code'))
+  const exported = fs.readFileSync(source, 'utf8')
+  assert.equal(exported, await page.inputValue('#code'))
+  assert.equal(exported.match(/data:image\/png;base64,/g)?.length, 1)
   await page.keyboard.press('Escape')
   for (const width of [1440, 980, 768, 390, 320]) {
     await page.setViewportSize({ width, height: 800 })
@@ -132,11 +138,16 @@ async function test(browser, dir) {
     assert.match(result.headers()['content-type'], /^text\/html/)
     assert.equal(await page.locator('.pill').innerText(), title)
     assert.equal(await page.locator('script').count(), 0)
+    assert.equal(await page.locator('link[rel=icon]').count(), 0)
     await page.getByRole('link', { name: 'About' }).click()
     await page.getByText('Small team. Big ideas.').waitFor()
     await page.getByRole('link', { name: 'Extras' }).click()
     await page.waitForURL(origin + '/extras')
-    assert.equal(await page.locator('.block').count(), 36)
+    assert.equal(await page.locator('.block').count(), 124)
+    const icon = await page.locator('link[rel=icon]').getAttribute('href')
+    assert.match(icon, /^data:image\/png;base64,/)
+    assert.equal(await page.locator('.fkx-sitebar img').getAttribute('src'), icon)
+    assert.equal(await page.locator('.fkx-sitemap img').getAttribute('src'), icon)
     assert.equal(await page.locator('.mx').count(), 16)
     assert.equal(
       await page
@@ -202,6 +213,9 @@ async function main() {
   try {
     await test(browser, dir)
     await touchTest(browser)
+    await require('./collections.cjs')(browser, process.argv[2] || 'http://127.0.0.1:8091')
+    await require('./freak.cjs')(browser, process.argv[2] || 'http://127.0.0.1:8091')
+    await require('./studio.cjs')(browser, process.argv[2] || 'http://127.0.0.1:8091', dir)
   } finally {
     await browser.close()
     fs.rmSync(dir, { recursive: true })

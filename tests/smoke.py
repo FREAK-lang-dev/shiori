@@ -25,6 +25,11 @@ assert 'href="/designer"' in html
 for route, filename, mime in [
     ("/designer", "designer.html", "text/html"),
     ("/designer.js", "designer.js", "text/javascript"),
+    ("/collections.css", "packages/irodori/collections.css", "text/css"),
+    ("/FKlg2.png", "packages/irodori/FKlg2.png", "image/png"),
+    ("/freak.css", "packages/irodori/freak.css", "text/css"),
+    ("/studio.css", "packages/irodori/studio.css", "text/css"),
+    ("/studio.js", "studio.js", "text/javascript"),
     ("/motion.css", "motion.css", "text/css"),
     ("/designer.css", "designer.css", "text/css"),
 ]:
