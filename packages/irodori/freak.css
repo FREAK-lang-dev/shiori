@@ -1,0 +1,183 @@
+/* Adapted from freaklang.dev's home, academy, releases and community pages.
+   All sizes follow the host block. Standalone Kumiki users can set --accent. */
+:is(.block,.demo):has(> .fkx) {container-type:inline-size}
+.fkx {
+  --brand:var(--accent,#e040fb);
+  --bright:color-mix(in srgb,var(--brand) 66%,#fff);
+  --edge:color-mix(in srgb,currentColor 15%,transparent);
+  --soft:color-mix(in srgb,currentColor 5%,transparent);
+  --hint:color-mix(in srgb,currentColor 78%,transparent);
+  --mono:ui-monospace,'Cascadia Code',monospace;
+  width:100%; min-width:0; margin:0 auto; display:grid; gap:.75em;
+  font:inherit; line-height:1.5; color:inherit; overflow-wrap:anywhere; align-content:start;
+}
+.fkx,.fkx * {box-sizing:border-box}
+.fkx :where(div,strong,p,code,small,a,label,li,ol,fieldset,legend) {min-width:0; max-width:100%; margin:0}
+.fkx small {font:600 .76em/1.5 var(--mono); letter-spacing:.04em}
+.fkx strong {font-size:1.35em; line-height:1.16; letter-spacing:-.035em}
+.fkx p,.site .fkx p {margin:0; font-size:.96em; color:var(--hint); white-space:pre-wrap}
+.fkx a,.fkx:is(a) {font-weight:600; color:inherit; text-decoration:none; text-underline-offset:.25em}
+.fkx a:hover,.fkx:is(a):hover strong {text-decoration:underline; text-decoration-color:var(--brand)}
+.fkx :is(code,samp) {display:block; white-space:pre-wrap; font: .9em/1.65 var(--mono); text-align:left; user-select:all; overflow-wrap:anywhere}
+.fkx input {margin:0; flex:none; width:1.1em; height:1.1em; accent-color:var(--brand)}
+.fkx label,.fkx input {cursor:pointer}
+.fkx:focus-visible,.fkx :focus-visible {outline:2px solid currentColor; outline-offset:3px}
+.fkx :is(summary,legend) {font-weight:650; line-height:1.45}
+.fkx summary {cursor:pointer; list-style:none; display:flex; align-items:center; gap:.55em; flex-wrap:wrap}
+.fkx summary::-webkit-details-marker {display:none}
+.fkx summary::after {content:"+"; margin-left:auto; font:1.2em var(--mono)}
+.fkx[open]>summary::after,.fkx details[open]>summary::after {content:"−"}
+.fkx details[open]>summary,.fkx[open]>summary {margin-bottom:1em}
+.fkx:is(.fkx-pulse,.fkx-trait,.fkx-syllabus,.fkx-exercise,.fkx-quiz,.fkx-signature,.fkx-manual,.fkx-nextpage,.fkx-download,.fkx-changelog,.fkx-milestone,.fkx-preflight,.fkx-matrix,.fkx-benchmark,.fkx-upgrade,.fkx-post,.fkx-discussion,.fkx-unit,.fkx-backers) {
+  padding:clamp(16px,5cqi,30px); border-radius:14px; border:1px solid var(--edge);
+  background:linear-gradient(130deg,var(--soft),transparent),color-mix(in srgb,var(--brand) 3%,transparent);
+}
+.fkx:is(.fkx-pulse,.fkx-trait,.fkx-discussion,.fkx-milestone,.fkx-post,.fkx-unit,.fkx-nextpage) div {display:grid; gap:.6em}
+.fkx:is(.fkx-pulse,.fkx-discussion,.fkx-manual,.fkx-changelog,.fkx-backers) a {text-decoration:underline; text-decoration-color:var(--brand); font-size:.92em}
+.fkx:is(.fkx-signature,.fkx-unit,.fkx-upgrade) code {background:var(--soft); border-radius:8px; padding:.6em 1em}
+/* Navigation and the two-line flight deck. */
+.fkx.fkx-sitebar,.fkx.fkx-sitemap {display:flex; align-items:center; gap:1em; flex-wrap:wrap; justify-content:space-between}
+.site .Half:has(> .fkx) {display:grid}
+.site .Half:has(> .fkx) > .fkx {align-self:stretch}
+.fkx.fkx-sitebar {border-bottom:1px solid var(--edge); padding:6px 0 17px}
+.fkx-sitebar b,.fkx-sitemap b {display:flex; align-items:center; gap:.45em; font-weight:900; letter-spacing:-.055em; font-size:1.46em}
+.fkx-sitebar b img,.fkx-sitemap b img {width:32px; height:32px; flex:none; object-fit:contain; border-radius:4px}
+.fkx-sitemap b img {width:28px; height:28px}
+.fkx.fkx-sitebar div,.fkx.fkx-sitemap div {display:flex; flex-wrap:wrap; gap:.65em 1.65em; font-size:.93em; color:var(--hint)}
+.fkx-sitebar [aria-current],.fkx-sitemap [aria-current] {color:inherit; text-decoration:underline; text-decoration-color:var(--brand); text-decoration-thickness:2px}
+.fkx-starfield {
+  isolation:isolate; position:relative; overflow:clip; padding:clamp(30px,7cqi,95px) 4%;
+  gap:clamp(15px,2.4cqi,32px); justify-items:center; text-align:center; color:#f0f2ff; background:
+  radial-gradient(ellipse 42% 85% at 15% 73%,color-mix(in srgb,var(--brand) 19%,transparent),transparent),
+  radial-gradient(ellipse 36% 75% at 85% 30%,#773eff35,transparent),#07080d;
+  border-radius:14px;
+}
+.fkx-starfield::before,.fkx-starfield::after,.fkx-starfield i {content:""; pointer-events:none; position:absolute; inset:0; z-index:-1}
+/* Separate longhands preserve variable gradients through CSSOM serialization. */
+.fkx-starfield::before {background-image:
+  radial-gradient(1.3px at 12% 18%,#fff,transparent),radial-gradient(1.1px at 67% 13%,#fff,transparent),
+  radial-gradient(1.7px at 36% 49%,var(--bright),transparent),radial-gradient(1.2px at 88% 73%,#fff,transparent),
+  radial-gradient(1px at 8% 81%,#fff,transparent); background-size:175px 149px; opacity:.72}
+.fkx-starfield i {inset:auto -60% 0; height:65%; transform:perspective(380px) rotateX(63deg); transform-origin:50% 100%;
+  background-image:linear-gradient(var(--brand) 1px,transparent 1px),linear-gradient(90deg,var(--brand) 1px,transparent 1px);
+  background-size:53px 53px; mask-image:linear-gradient(transparent 5%,#000); opacity:.27}
+.fkx-starfield::after {inset:5% auto auto 75%; width:7em; height:1px; background:linear-gradient(90deg,transparent,#fff); transform:rotate(145deg); opacity:0}
+.fkx-starfield small {display:inline-flex; align-items:center; gap:.65em; padding:.35em .9em; color:var(--bright); border:1px solid #ffffff36; border-radius:4em; background:#ffffff0b}
+.fkx-starfield small::before,.fkx-pulse small::before {content:""; display:inline-block; width:.6em; height:.6em; flex:none; border-radius:50%; background:#4ade80; box-shadow:0 0 .85em #4ade8099}
+.fkx-starfield h1,.site .fkx-starfield h1 {display:block; margin:0; min-width:0; max-width:100%; font-size:clamp(1.5em,8cqi,6em); font-weight:850; letter-spacing:-.055em; line-height:1.07; text-wrap:balance}
+.fkx-starfield h1 span {display:block; padding:0 .06em .1em; background-image:linear-gradient(105deg,var(--bright),var(--brand) 40%,#fd8bd5 65%,var(--bright)); background-size:160% 100%; color:transparent; background-clip:text}
+.fkx-starfield p,.site .fkx-starfield p {max-width:48ch; font-size:clamp(.9em,2cqi,1.22em); color:#c1c4d9; text-wrap:balance}
+.fkx-actions {display:flex; gap:12px; flex-wrap:wrap; justify-content:center}
+.fkx-actions a,.site .fkx-actions a,.fkx-download a,.site .fkx-download a,.fkx-contribute a,.site .fkx-contribute a {padding:.72em 1.4em; border:1px solid var(--edge); border-radius:8px; background:var(--soft); justify-self:start}
+.fkx-actions a:first-child,.site .fkx-actions a:first-child,.fkx-download a,.site .fkx-download a,.fkx-contribute a,.site .fkx-contribute a {background:var(--brand); color:#0a0814; border-color:transparent; box-shadow:0 4px 24px color-mix(in srgb,var(--brand) 22%,transparent)}
+.fkx-installer,.fkx-playground {max-width:820px; padding:1.15em; border:1px solid #292838; border-radius:14px; color:#f0f2ff; background:#0e1017; text-align:left}
+.fkx-installer {display:flex; align-items:center; flex-wrap:wrap; gap:.55em}
+.fkx-installer label,.fkx-quiz label {display:flex; gap:.5em; align-items:center; border-radius:8px; padding:.4em .8em; font-size:.9em}
+.fkx-installer label:has(:checked),.fkx-quiz label:has(:checked) {background:color-mix(in srgb,var(--brand) 17%,transparent); box-shadow:0 0 0 1px var(--brand) inset}
+.fkx-installer code {order:1; width:100%; padding-top:.8em; border-top:1px solid #292838}
+.fkx-installer label:not(:has(:checked)) + code {display:none}
+.fkx-installer code::before,.fkx-upgrade code::before {content:"$ "; opacity:.7}
+.fkx-installer code:last-child::before {content:"PS> "}
+.fkx-pulse small {display:flex; gap:.6em; align-items:center}
+.fkx-pulse strong,.fkx-benchmark strong {font-size:clamp(1.7em,10cqi,3em)}
+.fkx-trait b,.fkx-milestone b,.fkx-discussion b {display:grid; place-items:center; width:fit-content; min-width:2.1em; min-height:2.1em; padding:.25em .6em; background:color-mix(in srgb,var(--brand) 16%,transparent); border-radius:10px; font-size:1.35em}
+.fkx-ticker {display:flex; gap:0; overflow:hidden; padding:.3em 0; border-block:1px solid var(--edge); font-size:clamp(1.15em,4cqi,3.8em); font-weight:900; letter-spacing:-.05em; mask-image:linear-gradient(90deg,transparent,#000 6%,#000 94%,transparent)}
+.fkx-ticker div {flex:none; min-width:100%; max-width:none; display:flex; align-items:center; justify-content:space-around; white-space:nowrap}
+.fkx-ticker span::after {content:"✦"; margin:0 .8em; color:var(--brand); -webkit-text-stroke:0; -webkit-text-fill-color:var(--brand)}
+.fkx-ticker span:nth-child(even) {-webkit-text-stroke:1px currentColor; -webkit-text-fill-color:transparent}
+.fkx-pipeline strong,.fkx-lesson strong,.fkx-bulletin strong,.fkx-contribute strong {font-size:clamp(1.6em,5cqi,3.3em); text-wrap:balance}
+.fkx-pipeline ol,.fkx-syllabus ol {padding:0; display:grid; gap:.7em; list-style:none; counter-reset:step}
+.fkx-pipeline li,.fkx-syllabus li {display:flex; align-items:baseline; gap:.85em; font-size:.94em; padding:.8em; border-bottom:1px solid var(--edge); counter-increment:step}
+.fkx-pipeline li {font-family:var(--mono)}
+.fkx-pipeline li::before,.fkx-syllabus li::before {content:counter(step,decimal-leading-zero); font:600 .84em var(--mono); padding:.38em; border-radius:6px; background:color-mix(in srgb,var(--brand) 15%,transparent)}
+@container (min-width:680px) {.fkx-pipeline ol {grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Academy */
+.fkx-lesson small,.fkx-bulletin small,.fkx-milestone small,.fkx-post small,.fkx-changelog small,.fkx-discussion small,.fkx-celebration b {justify-self:start; width:fit-content; padding:.3em .8em; background:color-mix(in srgb,var(--brand) 16%,transparent); border-radius:90px}
+.fkx-playground small {color:var(--bright); padding-bottom:.9em; border-bottom:1px solid #292838}
+.fkx-playground summary,.site .fkx-playground summary {font-size:.92em; color:#c6c6d9}
+.fkx-playground samp {color:#81efc6; border-left:2px solid; padding-left:1em}
+.fkx-exercise code {background:var(--soft); border-radius:6px; padding:.75em}
+.fkx-quiz fieldset {border:0; margin:0; padding:0}
+.fkx-quiz legend {padding:0; font-size:1.13em}
+.fkx-quiz label {margin-top:.7em; background:var(--soft); padding:.75em}
+.fkx-quiz p,.site .fkx-quiz p {margin-top:.75em}
+.fkx-quiz p>* {display:none}
+.fkx-quiz:has(label:first-of-type :checked) p b,.fkx-quiz:has(label:last-of-type :checked) p :is(strong,span) {display:block; font-size:1em}
+.fkx-signature div,.fkx-download div,.fkx-unit div,.fkx.fkx-post div,.fkx-backers div {display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:.75em}
+.fkx-signature b,.fkx-unit strong {font:700 1.2em var(--mono)}
+.fkx-signature small,.fkx-unit small,.fkx-download small,.fkx-post b,.fkx-backers span {background:var(--soft); padding:.3em .7em; border:1px solid var(--edge); border-radius:6px; font-size:.8em}
+.fkx-manual[open]>*+*,.fkx-changelog[open]>*+* {display:block; margin-top:.8em}
+.fkx-nextpage {grid-template-columns:1fr auto; align-items:center}
+.fkx-nextpage strong {grid-column:1}
+.fkx-nextpage::after {content:"→"; grid-column:2; grid-row:1/3; font-size:1.8em}
+/* Release story, downloads and roadmap */
+.fkx-edition,.fkx-bulletin {isolation:isolate; position:relative; overflow:clip; padding:clamp(20px,6cqi,76px); border-radius:14px; gap:1.2em; background:#ece7dc; color:#111216}
+.fkx-edition {background:linear-gradient(100deg,#ffd988,#ff9573); color:#211514}
+.fkx-edition::before,.fkx-bulletin::before {content:""; position:absolute; z-index:-1; right:-8%; top:-30%; width:50%; aspect-ratio:1; border-radius:50%; background:repeating-radial-gradient(circle,#241411 0 2%,transparent 2.2% 5%); mask-image:linear-gradient(100deg,transparent 15%,#000)}
+.fkx-edition strong {font-size:clamp(1.45em,10cqi,7em); letter-spacing:-.06em; line-height:1}
+.fkx-edition p,.fkx-bulletin p {max-width:48ch}
+.fkx-edition a,.fkx-bulletin a {justify-self:start; border-bottom:2px solid}
+.fkx-milestone,.fkx-discussion {grid-template-columns:auto minmax(0,1fr); align-items:start}
+.fkx-milestone b,.fkx-discussion b {max-width:5em; border-radius:50%; aspect-ratio:1}
+.fkx-preflight label {display:flex; gap:.85em; align-items:center}
+.fkx-preflight input:checked + span {text-decoration:line-through; color:var(--hint)}
+.fkx-matrix dl {display:grid; grid-template-columns:1fr 1fr; margin:0}
+.fkx-matrix :is(dt,dd) {margin:0; border-top:1px solid var(--edge); padding:.5em 0}
+.fkx-matrix dd {text-align:right; font:600 .85em/1.76 var(--mono)}
+.fkx-benchmark div {display:grid; gap:.5em; font:.9em var(--mono)}
+.fkx-benchmark :is(span,b) {border-left:3px solid var(--edge); padding:.7em 1em; background:var(--soft)}
+.fkx-benchmark b {border-color:var(--brand)}
+/* Community */
+.fkx-bulletin {background:linear-gradient(120deg,#1d1029,#0d111d); color:#f0f2ff}
+.fkx-bulletin::before {background:repeating-linear-gradient(45deg,transparent 0 4%,var(--brand) 4% 5%); opacity:.5}
+.fkx-post div {font-size:.86em; color:var(--hint)}
+.fkx-post strong {font-size:1.65em}
+.fkx-unit strong::before {content:"⬡ "; font-size:1.2em}
+.fkx-backers div {justify-content:start}
+.fkx-celebration {display:flex; gap:1em; flex-wrap:wrap; align-items:center; font-size:.92em; padding:1em; border:1px solid var(--edge); border-radius:8px; background:linear-gradient(110deg,color-mix(in srgb,var(--brand) 18%,transparent),var(--soft))}
+.fkx-celebration a {margin-left:auto}
+.fkx-contribute {padding:2em 0; justify-items:center; text-align:center; background:radial-gradient(ellipse at 50% 100%,color-mix(in srgb,var(--brand) 17%,transparent),transparent 70%)}
+.fkx-contribute a,.site .fkx-contribute a {justify-self:center}
+.fkx.fkx-sitemap {border-top:1px solid var(--edge); padding:2em 0}
+.fkx-sitemap small {width:100%; color:var(--hint)}
+@container (max-width:440px) {
+  .fkx.fkx-sitebar div,.fkx.fkx-sitemap div {gap:.6em 1em; font-size:.8em}
+}
+@container (max-width:380px) {
+  .fkx-milestone,.fkx-discussion {grid-template-columns:1fr}
+  .fkx-edition::before,.fkx-bulletin::before {opacity:.12; top:-10%}
+  .fkx-celebration a {margin-left:0}
+}
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes fkx-grid {to {background-position:0 53px,0 0}}
+  @keyframes fkx-stars {to {opacity:.33; translate:0 -4px}}
+  @keyframes fkx-streak {0%,72% {opacity:0; translate:10cqi 0} 75% {opacity:.9} 90%,100% {opacity:0; translate:-22cqi 22cqi}}
+  @keyframes fkx-words {to {transform:translateX(-100%)}}
+  @keyframes fkx-glow {to {background-position:100% 0}}
+  @keyframes fkx-open {from {opacity:0; transform:translateY(-4px)}}
+  .fkx-starfield i {animation:fkx-grid 4s linear infinite}
+  .fkx-starfield::before {animation:fkx-stars 2.6s ease-in-out infinite alternate}
+  .fkx-starfield::after {animation:fkx-streak 7s ease-out infinite}
+  .fkx-starfield h1 span {animation:fkx-glow 5s ease infinite alternate}
+  .fkx-ticker div {animation:fkx-words 24s linear infinite}
+  .fkx-ticker:hover div {animation-play-state:paused}
+  .fkx details[open]>*+*,.fkx[open]>*+*,.fkx-installer code {animation:fkx-open .24s ease-out}
+  .fkx-actions a,.fkx-nextpage::after,.fkx-sitebar a {transition:transform .28s cubic-bezier(.2,1.4,.4,1)}
+  .fkx-actions a:hover,.fkx-sitebar a:hover {transform:translateY(-3px)}
+  .fkx-nextpage:hover::after {transform:translateX(4px)}
+}
+@media (prefers-reduced-motion:reduce) {
+  .fkx-ticker {mask-image:none}
+  .fkx-ticker div {display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-width:100%; gap:.5em; text-align:center; white-space:normal}
+  .fkx-ticker span::after {content:none}
+  .fkx-ticker [aria-hidden] {display:none}
+}
+@container (min-width:800px) {
+  @media (prefers-reduced-motion:reduce) {
+    .fkx-ticker div {grid-template-columns:repeat(4,minmax(0,1fr))}
+  }
+}
+@media (forced-colors:active) {
+  .fkx-starfield h1 span {color:CanvasText}
+  .fkx-ticker span:nth-child(even) {-webkit-text-fill-color:currentColor}
+}

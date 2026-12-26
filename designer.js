@@ -41,7 +41,7 @@ const types = {
 }
 // The ordered fields supply inspector labels and starter copy. Placeholders
 // in each template map to title, detail (body), extra and note in that order.
-const collections = {
+const pageBlocks = {
   Poster: {
     family: 'Portfolio',
     icon: '◩',
@@ -256,8 +256,7 @@ const collections = {
       ['Removed line', 'say "Hello"'],
       ['Added line', 'say "Hello, Shiori!"'],
     ],
-    template:
-      '<div class="sc sc-patch"><small>~title~</small><del>~detail~</del><ins>~extra~</ins></div>',
+    template: '<div class="sc sc-patch"><small>~title~</small><del>~detail~</del><ins>~extra~</ins></div>',
   },
   Release: {
     family: 'Developer',
@@ -398,11 +397,697 @@ const collections = {
       '<div class="sc sc-comparison"><strong>~title~</strong><label><input type="checkbox">~detail~</label><div aria-live="polite"><span>~extra~</span><span>~note~</span></div></div>',
   },
 }
+// Four collections based on the public freaklang.dev pages.
+const freakBlocks = {
+  Sitebar: {
+    family: 'FREAK',
+    icon: '◈',
+    fields: [['Brand', 'FREAK']],
+    template: '<nav class="fkx fkx-sitebar"><b><img src="~logo~" alt="">~title~</b><div>~links~</div></nav>',
+  },
+  Starfield: {
+    family: 'FREAK',
+    icon: '✧',
+    fields: [
+      ['Status', 'Alpha · v0.16.2'],
+      ['Headline', 'Code for pilots.'],
+      ['Gradient line', 'Built at freak speed.'],
+      [
+        'Introduction',
+        'A compiled systems language for the kind of programming that only makes sense at 3am.',
+      ],
+    ],
+    template:
+      '<div class="fkx fkx-starfield"><i aria-hidden="true"></i><small>~title~</small><h1>~detail~<span>~extra~</span></h1><p>~note~</p></div>',
+  },
+  Actions: {
+    family: 'FREAK',
+    icon: '→',
+    fields: [
+      ['Primary action', 'Get started →'],
+      ['Secondary action', 'Download v0.16.2'],
+    ],
+    template:
+      '<div class="fkx fkx-actions"><a href="~url~">~title~</a><a href="~secondary~">~detail~</a></div>',
+    url: 'https://freaklang.dev/docs',
+    secondary: 'https://freaklang.dev/downloads',
+  },
+  Installer: {
+    family: 'FREAK',
+    icon: '$_',
+    fields: [
+      ['First platform', 'Linux / macOS'],
+      [
+        'First command',
+        'curl -fsSL https://raw.githubusercontent.com/FREAK-lang-dev/Freak-lang/main/install.sh | bash',
+      ],
+      ['Second platform', 'Windows'],
+      [
+        'Second command',
+        'irm https://raw.githubusercontent.com/FREAK-lang-dev/Freak-lang/main/install.ps1 | iex',
+      ],
+    ],
+    template:
+      '<form class="fkx fkx-installer"><label><input type="radio" name="platform" checked="checked"><span>~title~</span></label><code>~detail~</code><label><input type="radio" name="platform"><span>~extra~</span></label><code>~note~</code></form>',
+  },
+  Pulse: {
+    family: 'FREAK',
+    icon: '◉',
+    fields: [
+      ['Label', 'Release snapshot'],
+      ['Version', 'v0.16.2'],
+      ['Name', 'Christmas release'],
+      ['Call to action', 'Release story →'],
+    ],
+    template:
+      '<div class="fkx fkx-pulse"><small>~title~</small><strong>~detail~</strong><span>~extra~</span><a href="~url~">~note~</a></div>',
+    url: 'https://github.com/FREAK-lang-dev/Freak-lang/releases/tag/v0.16.2',
+  },
+  Trait: {
+    family: 'FREAK',
+    icon: 'ϟ',
+    fields: [
+      ['Symbol', 'ϟ'],
+      ['Feature name', 'Native binaries'],
+      ['Description', 'Compile straight to a native executable with Clang and LLVM.'],
+    ],
+    template:
+      '<div class="fkx fkx-trait"><b aria-hidden="true">~title~</b><strong>~detail~</strong><p>~extra~</p></div>',
+  },
+  Ticker: {
+    family: 'FREAK',
+    icon: '✦',
+    fields: [
+      ['First phrase', 'pilot'],
+      ['Second phrase', 'training arc'],
+      ['Third phrase', 'give back'],
+      ['Fourth phrase', 'foreshadow'],
+    ],
+    template:
+      '<div class="fkx fkx-ticker"><div><span>~title~</span><span>~detail~</span><span>~extra~</span><span>~note~</span></div><div aria-hidden="true"><span>~title~</span><span>~detail~</span><span>~extra~</span><span>~note~</span></div></div>',
+  },
+  Pipeline: {
+    family: 'FREAK',
+    icon: '▷',
+    fields: [
+      ['Heading', 'One file in. One binary out.'],
+      ['Source', 'hello.fk'],
+      ['Build command', 'freak build hello.fk'],
+      ['Output', './hello'],
+    ],
+    template:
+      '<div class="fkx fkx-pipeline"><strong>~title~</strong><ol><li>~detail~</li><li>~extra~</li><li>~note~</li></ol></div>',
+  },
+  Syllabus: {
+    family: 'Academy',
+    icon: '☷',
+    fields: [
+      ['Course', 'Flight school'],
+      ['First lesson', 'Say hello'],
+      ['Second lesson', 'Meet your first pilot'],
+      ['Third lesson', 'Write a task'],
+    ],
+    template:
+      '<div class="fkx fkx-syllabus"><strong>~title~</strong><ol><li>~detail~</li><li>~extra~</li><li>~note~</li></ol></div>',
+  },
+  Lesson: {
+    family: 'Academy',
+    icon: '01',
+    fields: [
+      ['Lesson number', 'Lesson 01 / 03'],
+      ['Title', 'Your first transmission'],
+      ['Introduction', 'Use say to print a line of text. Wrap the words you want to send in double quotes.'],
+    ],
+    template:
+      '<div class="fkx fkx-lesson"><small>~title~</small><strong>~detail~</strong><p>~extra~</p></div>',
+  },
+  Playground: {
+    family: 'Academy',
+    icon: '▶',
+    fields: [
+      ['Filename', 'hello.fk'],
+      ['Source code', 'pilot name = "Mika"\nsay "Hello, {name}!"'],
+      ['Disclosure', 'Show sample output'],
+      ['Sample output', 'Hello, Mika!'],
+    ],
+    template:
+      '<div class="fkx fkx-playground"><small>~title~</small><code>~detail~</code><details><summary>~extra~</summary><samp>~note~</samp></details></div>',
+  },
+  Exercise: {
+    family: 'Academy',
+    icon: '⌁',
+    fields: [
+      ['Challenge', 'Send a greeting to the crew.'],
+      ['Hint', 'Put the greeting in double quotes.'],
+      ['Solution label', 'Reveal solution'],
+      ['Solution', 'say "Hello, crew!"'],
+    ],
+    template:
+      '<div class="fkx fkx-exercise"><strong>~title~</strong><p>~detail~</p><details><summary>~extra~</summary><code>~note~</code></details></div>',
+  },
+  Quiz: {
+    family: 'Academy',
+    icon: '?',
+    fields: [
+      ['Question', 'Which keyword declares a variable?'],
+      ['Distractor', 'task'],
+      ['Correct answer', 'pilot'],
+      ['Explanation', 'A pilot holds a value. A task defines a function.'],
+    ],
+    template:
+      '<form class="fkx fkx-quiz"><fieldset><legend>~title~</legend><label><input type="radio" name="choice"><span>~detail~</span></label><label><input type="radio" name="choice"><span>~extra~</span></label><p aria-live="polite"><b>Try again</b><strong>Correct</strong><span>~note~</span></p></fieldset></form>',
+  },
+  Signature: {
+    family: 'Academy',
+    icon: 'ƒ',
+    fields: [
+      ['Keyword', 'say'],
+      ['Type', 'word'],
+      ['Meaning', 'Print a value followed by a newline.'],
+      ['Example', 'say "Ready."'],
+    ],
+    template:
+      '<div class="fkx fkx-signature"><div><b>~title~</b><small>~detail~</small></div><p>~extra~</p><code>~note~</code></div>',
+  },
+  Manual: {
+    family: 'Academy',
+    icon: '▤',
+    fields: [
+      ['Section', 'Language guide'],
+      ['Chapter', '01 · Pilots and tasks'],
+      ['Summary', 'Explore declarations, types and function calls.'],
+      ['Link label', 'Open the book →'],
+    ],
+    template:
+      '<details class="fkx fkx-manual"><summary>~title~</summary><strong>~detail~</strong><p>~extra~</p><a href="~url~">~note~</a></details>',
+    url: 'https://freaklang.dev/book',
+  },
+  Nextpage: {
+    family: 'Academy',
+    icon: '→',
+    fields: [
+      ['Eyebrow', 'Up next'],
+      ['Next section', 'Continue in the Academy'],
+    ],
+    template: '<a class="fkx fkx-nextpage" href="~url~"><small>~title~</small><strong>~detail~</strong></a>',
+    url: 'https://freaklang.dev/learn',
+  },
+  Edition: {
+    family: 'Releases',
+    icon: '✳',
+    fields: [
+      ['Edition', 'FREAK 0.16.2'],
+      ['Title', 'Christmas release'],
+      ['Description', 'Precompiled runtimes speed up first builds on Linux, macOS and Windows.'],
+      ['Story link', 'Read the release story →'],
+    ],
+    template:
+      '<div class="fkx fkx-edition"><small>~title~</small><strong>~detail~</strong><p>~extra~</p><a href="~url~">~note~</a></div>',
+    url: 'https://github.com/FREAK-lang-dev/Freak-lang/releases/tag/v0.16.2',
+  },
+  Download: {
+    family: 'Releases',
+    icon: '↓',
+    fields: [
+      ['Platform', 'Linux'],
+      ['Architecture', 'x86_64'],
+      ['Filename', 'freak-linux-x64.tar.gz'],
+      ['Link label', 'Get FREAK'],
+    ],
+    template:
+      '<div class="fkx fkx-download"><div><strong>~title~</strong><small>~detail~</small></div><code>~extra~</code><a href="~url~">~note~</a></div>',
+    url: 'https://freaklang.dev/downloads',
+  },
+  Changelog: {
+    family: 'Releases',
+    icon: '≡',
+    fields: [
+      ['Version', 'v0.16.2'],
+      ['Heading', 'Compiler changes'],
+      ['Details', 'Matching runtime archives let the compiler skip rebuilding the runtime.'],
+      ['Link label', 'See all changes →'],
+    ],
+    template:
+      '<details class="fkx fkx-changelog"><summary><small>~title~</small>~detail~</summary><p>~extra~</p><a href="~url~">~note~</a></details>',
+    url: 'https://freaklang.dev/whats-new',
+  },
+  Milestone: {
+    family: 'Releases',
+    icon: '◌',
+    fields: [
+      ['Phase', 'V4'],
+      ['Title', 'Self-hosting compiler'],
+      ['Status', 'Roadmap'],
+      ['Description', 'Track the work to build the compiler in FREAK.'],
+    ],
+    template:
+      '<div class="fkx fkx-milestone"><b>~title~</b><div><small>~extra~</small><strong>~detail~</strong><p>~note~</p></div></div>',
+  },
+  Preflight: {
+    family: 'Releases',
+    icon: '✓',
+    fields: [
+      ['Checklist', 'Release checklist'],
+      ['First task', 'Build packages'],
+      ['Second task', 'Verify checksums'],
+      ['Third task', 'Publish notes'],
+    ],
+    template:
+      '<div class="fkx fkx-preflight"><strong>~title~</strong><label><input type="checkbox"><span>~detail~</span></label><label><input type="checkbox"><span>~extra~</span></label><label><input type="checkbox"><span>~note~</span></label></div>',
+  },
+  Matrix: {
+    family: 'Releases',
+    icon: '▦',
+    fields: [
+      ['Caption', 'Build matrix · example'],
+      ['Linux status', 'Passed'],
+      ['macOS status', 'Passed'],
+      ['Windows status', 'Queued'],
+    ],
+    template:
+      '<div class="fkx fkx-matrix"><strong>~title~</strong><dl><dt>Linux</dt><dd>~detail~</dd><dt>macOS</dt><dd>~extra~</dd><dt>Windows</dt><dd>~note~</dd></dl></div>',
+  },
+  Benchmark: {
+    family: 'Releases',
+    icon: '⇄',
+    fields: [
+      ['Workload', 'V3.5 compiler → C'],
+      ['Earlier result', '0.16.0 · 2,395 ms'],
+      ['New result', '0.16.1 · 242 ms'],
+      ['Comparison', '9.9× faster'],
+    ],
+    template:
+      '<div class="fkx fkx-benchmark"><small>~title~</small><strong>~note~</strong><div><span>~detail~</span><b>~extra~</b></div></div>',
+  },
+  Upgrade: {
+    family: 'Releases',
+    icon: '⇧',
+    fields: [
+      ['Title', 'Already on 0.16.1?'],
+      ['Upgrade command', 'freak upgrade'],
+      ['Check command', 'freak doctor'],
+    ],
+    template:
+      '<div class="fkx fkx-upgrade"><strong>~title~</strong><code>~detail~</code><code>~extra~</code></div>',
+  },
+  Bulletin: {
+    family: 'Community',
+    icon: '✴',
+    fields: [
+      ['Category', 'Kawaraban'],
+      ['Title', 'From the flight deck'],
+      ['Description', 'Compiler releases, field notes and projects from FREAK pilots.'],
+      ['Link label', 'Browse the blog →'],
+    ],
+    template:
+      '<div class="fkx fkx-bulletin"><small>~title~</small><strong>~detail~</strong><p>~extra~</p><a href="~url~">~note~</a></div>',
+    url: 'https://freaklang.dev/blog',
+  },
+  Post: {
+    family: 'Community',
+    icon: '▧',
+    fields: [
+      ['Category', 'Release story'],
+      ['Headline', 'Inside the Christmas release'],
+      ['Author', 'FREAK team'],
+      ['Edition', 'v0.16.2'],
+    ],
+    template:
+      '<a class="fkx fkx-post" href="~url~"><small>~title~</small><strong>~detail~</strong><div><span>~extra~</span><b>~note~</b></div></a>',
+    url: 'https://github.com/FREAK-lang-dev/Freak-lang/releases/tag/v0.16.2',
+  },
+  Discussion: {
+    family: 'Community',
+    icon: '☵',
+    fields: [
+      ['Avatar', 'FK'],
+      ['Category', 'Showcase'],
+      ['Prompt', 'What are you building with FREAK?'],
+      ['Link label', 'Join the discussion →'],
+    ],
+    template:
+      '<div class="fkx fkx-discussion"><b aria-hidden="true">~title~</b><div><small>~detail~</small><strong>~extra~</strong><a href="~url~">~note~</a></div></div>',
+    url: 'https://freaklang.dev/discussions',
+  },
+  Unit: {
+    family: 'Community',
+    icon: '⬡',
+    fields: [
+      ['Package', 'akuma'],
+      ['Registry', 'Hangar'],
+      ['Description', 'A web framework for FREAK.'],
+      ['Command', 'hangar add akuma'],
+    ],
+    template:
+      '<a class="fkx fkx-unit" href="~url~"><div><strong>~title~</strong><small>~detail~</small></div><p>~extra~</p><code>~note~</code></a>',
+    url: 'https://hangar.freaklang.dev/units/akuma',
+  },
+  Backers: {
+    family: 'Community',
+    icon: '♡',
+    fields: [
+      ['Heading', 'Support the project'],
+      ['First option', 'Sponsor'],
+      ['Second option', 'Contribute'],
+      ['Link label', 'Ways to help →'],
+    ],
+    template:
+      '<div class="fkx fkx-backers"><strong>~title~</strong><div><span>~detail~</span><span>~extra~</span></div><a href="~url~">~note~</a></div>',
+    url: 'https://freaklang.dev/tips',
+  },
+  Celebration: {
+    family: 'Community',
+    icon: '✷',
+    fields: [
+      ['Badge', 'NEW'],
+      ['Announcement', 'The Shiori component lab is open.'],
+      ['Link label', 'Visit Shiori →'],
+    ],
+    template:
+      '<div class="fkx fkx-celebration"><b>~title~</b><span>~detail~</span><a href="~url~">~extra~</a></div>',
+    url: 'https://shiori.freaklang.dev/',
+  },
+  Contribute: {
+    family: 'Community',
+    icon: '⌘',
+    fields: [
+      ['Heading', 'Take your first issue'],
+      ['Introduction', 'Start with the contributor guide.'],
+      ['Link label', 'Get involved →'],
+    ],
+    template:
+      '<div class="fkx fkx-contribute"><strong>~title~</strong><p>~detail~</p><a href="~url~">~extra~</a></div>',
+    url: 'https://freaklang.dev/contributing',
+  },
+  Sitemap: {
+    family: 'Community',
+    icon: '⌗',
+    fields: [
+      ['Title', 'FREAK'],
+      ['Credit', 'Built by the FREAK community'],
+    ],
+    template:
+      '<footer class="fkx fkx-sitemap"><b><img src="~logo~" alt="">~title~</b><div>~links~</div><small>~detail~</small></footer>',
+  },
+}
+const studioBlocks = {
+  Festival: {
+    family: 'Events',
+    icon: '✺',
+    fields: [
+      ['Name', 'Signal Field'],
+      ['Edition', 'Sound & design • 03'],
+      ['Date', '12–14 July'],
+      ['Location', 'Yokohama, JP'],
+    ],
+    template:
+      '<div class="sx sx-festival"><small>~detail~</small><h1>~title~</h1><div><b>~extra~</b><span>~note~</span></div></div>',
+  },
+  Lineup: {
+    family: 'Events',
+    icon: 'Ⅲ',
+    fields: [
+      ['Stage', 'Garden stage'],
+      ['First act', '17:00   Hikari'],
+      ['Second act', '19:00   Sunroom'],
+      ['Third act', '21:00   Soft Relay'],
+    ],
+    template:
+      '<div class="sx sx-lineup"><strong>~title~</strong><ol><li>~detail~</li><li>~extra~</li><li>~note~</li></ol></div>',
+  },
+  Session: {
+    family: 'Events',
+    icon: '◷',
+    fields: [
+      ['Session', 'Building with sound'],
+      ['Time', '14:00 — 15:30'],
+      ['Room', 'Studio B'],
+      ['Details', 'Bring headphones. All instruments are provided.'],
+    ],
+    template:
+      '<details class="sx sx-session"><summary><small>~detail~</small><strong>~title~</strong><span>~extra~</span></summary><p>~note~</p></details>',
+  },
+  Speaker: {
+    family: 'Events',
+    icon: '◉',
+    fields: [
+      ['Speaker', 'Yuri Ito'],
+      ['Initials', 'YI'],
+      ['Role', 'Field recordist'],
+      ['Bio', 'Recording the sound of cities at daybreak.'],
+    ],
+    template:
+      '<div class="sx sx-speaker"><b aria-hidden="true">~detail~</b><div><strong>~title~</strong><small>~extra~</small><p>~note~</p></div></div>',
+  },
+  Itinerary: {
+    family: 'Events',
+    icon: '☑',
+    fields: [
+      ['Heading', 'My schedule'],
+      ['Choice 1', 'Studio tour'],
+      ['Choice 2', 'Live coding'],
+      ['Choice 3', 'Listening party'],
+    ],
+    template:
+      '<div class="sx sx-itinerary"><strong>~title~</strong><label><input type="checkbox"><span>~detail~</span></label><label><input type="checkbox"><span>~extra~</span></label><label><input type="checkbox"><span>~note~</span></label></div>',
+  },
+  Venue: {
+    family: 'Events',
+    icon: '⌖',
+    fields: [
+      ['Venue', 'Harbour Hall'],
+      ['Transit', 'From the station'],
+      ['Directions', 'East exit, then follow the blue signs.'],
+      ['Access', 'Step-free entry on Pier 2'],
+    ],
+    template:
+      '<div class="sx sx-venue"><strong>~title~</strong><details><summary>~detail~</summary><p>~extra~</p></details><small>~note~</small></div>',
+  },
+  Passes: {
+    family: 'Events',
+    icon: '▥',
+    fields: [
+      ['Pass', 'Studio pass'],
+      ['Single day', '¥2,400'],
+      ['Weekend', '¥4,200'],
+      ['Toggle', 'Full weekend'],
+    ],
+    template:
+      '<div class="sx sx-passes"><small>~title~</small><label><input type="checkbox"><span>~note~</span></label><strong>~detail~</strong><strong>~extra~</strong></div>',
+  },
+  Booking: {
+    family: 'Events',
+    icon: '↗',
+    fields: [
+      ['Title', 'Reserve a seat'],
+      ['Link label', 'Email the host'],
+      ['Note', 'Include your preferred date and group size.'],
+    ],
+    template:
+      '<div class="sx sx-booking"><strong>~title~</strong><p>~extra~</p><a href="~url~">~detail~</a></div>',
+    url: 'mailto:events@example.com',
+  },
+  Sprint: {
+    family: 'Workflow',
+    icon: '➟',
+    fields: [
+      ['Sprint', 'Launch week'],
+      ['Team', 'Product studio'],
+      ['Stage', 'Sprint 07'],
+      ['Dates', 'Mon 10 – Fri 14'],
+    ],
+    template:
+      '<div class="sx sx-sprint"><small>~detail~</small><strong>~title~</strong><div><b>~extra~</b><span>~note~</span></div></div>',
+  },
+  Kanban: {
+    family: 'Workflow',
+    icon: '▤',
+    fields: [
+      ['Lane', 'In progress'],
+      ['Task', 'Design system'],
+      ['Owner', 'Kai'],
+      ['Priority', 'High'],
+    ],
+    template:
+      '<div class="sx sx-kanban"><small>~title~</small><div><strong>~detail~</strong><div><span>~extra~</span><b>~note~</b></div></div></div>',
+  },
+  Issue: {
+    family: 'Workflow',
+    icon: '⊙',
+    fields: [
+      ['Summary', 'Focus ring on mobile'],
+      ['Reference', 'UI-104'],
+      ['Status', 'In review'],
+      ['Description', 'Check keyboard navigation on narrow screens.'],
+    ],
+    template:
+      '<details class="sx sx-issue"><summary><small>~detail~</small><strong>~title~</strong><b>~extra~</b></summary><p>~note~</p></details>',
+  },
+  Decision: {
+    family: 'Workflow',
+    icon: '⇄',
+    fields: [
+      ['Choice', 'Launch plan'],
+      ['Option A', 'Invite only'],
+      ['Option B', 'Public'],
+      ['Switch', 'Show alternative'],
+    ],
+    template:
+      '<div class="sx sx-decision"><small>~title~</small><label><input type="checkbox"><span>~note~</span></label><strong>~detail~</strong><strong>~extra~</strong></div>',
+  },
+  Runbook: {
+    family: 'Workflow',
+    icon: '✓',
+    fields: [
+      ['Title', 'Go live'],
+      ['Task 1', 'Check mobile'],
+      ['Task 2', 'Review links'],
+      ['Task 3', 'Export project'],
+    ],
+    template:
+      '<div class="sx sx-runbook"><strong>~title~</strong><label><input type="checkbox"><span>~detail~</span></label><label><input type="checkbox"><span>~extra~</span></label><label><input type="checkbox"><span>~note~</span></label></div>',
+  },
+  Standup: {
+    family: 'Workflow',
+    icon: '☷',
+    fields: [
+      ['Title', 'Stand-up'],
+      ['Completed', 'Finished icon set'],
+      ['Next', 'Review contrast'],
+      ['Blocked', 'Waiting for copy'],
+    ],
+    template:
+      '<div class="sx sx-standup"><strong>~title~</strong><dl><dt>Done</dt><dd>~detail~</dd><dt>Next</dt><dd>~extra~</dd><dt>Blocked</dt><dd>~note~</dd></dl></div>',
+  },
+  Handoff: {
+    family: 'Workflow',
+    icon: '⇥',
+    fields: [
+      ['Title', 'Design handoff'],
+      ['Asset', 'Brand kit'],
+      ['Version', 'Revision 06'],
+      ['Label', 'Open files'],
+    ],
+    template:
+      '<div class="sx sx-handoff"><small>~title~</small><strong>~detail~</strong><span>~extra~</span><a href="~url~">~note~</a></div>',
+    url: '/#top',
+  },
+  Retrospective: {
+    family: 'Workflow',
+    icon: '↺',
+    fields: [
+      ['Title', 'Retrospective'],
+      ['Question 1', 'What worked?'],
+      ['Answer', 'Daily pairing.'],
+      ['Question 2', 'What should we change?'],
+    ],
+    template:
+      '<div class="sx sx-retrospective"><strong>~title~</strong><details><summary>~detail~</summary><p>~extra~</p></details><label>~note~<textarea rows="3"></textarea></label></div>',
+  },
+  Sleeve: {
+    family: 'Audio',
+    icon: '◍',
+    fields: [
+      ['Album', 'Quiet City'],
+      ['Label', 'Field Notes 004'],
+      ['Artist', 'Mika & Jun'],
+      ['Year', '2026'],
+    ],
+    template:
+      '<div class="sx sx-sleeve"><small>~detail~</small><strong>~title~</strong><div><b>~extra~</b><span>~note~</span></div></div>',
+  },
+  Player: {
+    family: 'Audio',
+    icon: '▷',
+    fields: [
+      ['Track', 'T. rex roar'],
+      ['Artist', 'MDN · CC0 audio sample'],
+      ['Fallback', 'Download audio'],
+    ],
+    template:
+      '<div class="sx sx-player"><strong>~title~</strong><small>~detail~</small><audio controls="" preload="none" aria-label="~title~" src="~url~"><a href="~url~">~extra~</a></audio></div>',
+    url: 'https://interactive-examples.mdn.mozilla.net/media/cc0-audio/t-rex-roar.mp3',
+  },
+  Tracklist: {
+    family: 'Audio',
+    icon: '♫',
+    fields: [
+      ['Heading', 'Side A'],
+      ['Track 1', '01   Night bus'],
+      ['Track 2', '02   Green light'],
+      ['Track 3', '03   Last train'],
+    ],
+    template:
+      '<div class="sx sx-tracklist"><small>~title~</small><ul><li>~detail~</li><li>~extra~</li><li>~note~</li></ul></div>',
+  },
+  Episode: {
+    family: 'Audio',
+    icon: '◖',
+    fields: [
+      ['Episode', 'The morning mix'],
+      ['Number', 'EP. 012'],
+      ['Description', 'Behind the scenes at a tiny independent label.'],
+      ['Action', 'Listen now'],
+    ],
+    template:
+      '<div class="sx sx-episode"><small>~detail~</small><strong>~title~</strong><p>~extra~</p><a href="~url~">~note~</a></div>',
+    url: '/#top',
+  },
+  Transcript: {
+    family: 'Audio',
+    icon: '≡',
+    fields: [
+      ['Heading', 'Read transcript'],
+      ['Timestamp', '00:00'],
+      ['Speaker', 'Studio notes'],
+      ['Text', 'The session starts with a single field recording.'],
+    ],
+    template:
+      '<details class="sx sx-transcript"><summary>~title~</summary><small>~detail~</small><b>~extra~</b><p>~note~</p></details>',
+  },
+  Credits: {
+    family: 'Audio',
+    icon: '♬',
+    fields: [
+      ['Title', 'Credits'],
+      ['Music', 'Mika'],
+      ['Mix', 'Jun'],
+      ['Master', 'Sunroom Studio'],
+    ],
+    template:
+      '<div class="sx sx-credits"><strong>~title~</strong><dl><dt>Music</dt><dd>~detail~</dd><dt>Mix</dt><dd>~extra~</dd><dt>Master</dt><dd>~note~</dd></dl></div>',
+  },
+  Broadcast: {
+    family: 'Audio',
+    icon: '◌',
+    fields: [
+      ['Station', 'Radio 04'],
+      ['Slot', 'Mondays, 21:00 JST'],
+      ['Program', 'After hours'],
+      ['Host', 'Hosted by Yui'],
+    ],
+    template:
+      '<div class="sx sx-broadcast"><small>~title~</small><strong>~extra~</strong><span>~detail~</span><p>~note~</p></div>',
+  },
+  Liner: {
+    family: 'Audio',
+    icon: '♪',
+    fields: [
+      ['Title', 'Liner notes'],
+      ['Excerpt', 'The city sounds different in the rain.'],
+      ['Button', 'Full story'],
+      ['Body', 'The last track was recorded under a railway bridge in late spring.'],
+    ],
+    template:
+      '<div class="sx sx-liner"><small>~title~</small><q>~detail~</q><details><summary>~extra~</summary><p>~note~</p></details></div>',
+  },
+}
+const collections = { ...pageBlocks, ...freakBlocks, ...studioBlocks }
 const contentKeys = ['title', 'body', 'extra', 'note']
 for (const [kind, spec] of Object.entries(collections)) {
   const title = spec.fields[0][1]
   types[kind] = [spec.icon, title, spec.fields[1]?.[1] ?? '']
-  if (spec.template.includes('~url~')) types[kind].push('/#top')
+  if (spec.template.includes('~url~')) types[kind].push(spec.url ?? '/#top')
 }
 const entrances = ['None', 'Fade', 'Rise', 'Drift', 'Scale', 'Wipe', 'Swing', 'Fold', 'Spring']
 const curves = {
@@ -433,6 +1118,7 @@ function make(kind, overrides = {}) {
       extra: collections[kind].fields[2]?.[1] ?? '',
       note: collections[kind].fields[3]?.[1] ?? '',
     }),
+    ...(collections[kind]?.secondary && { secondary: collections[kind].secondary }),
     gap: 24,
     ...defaults,
     ...overrides,
@@ -485,6 +1171,20 @@ starter.pages.push({
 const key = 'shiori.designer.v1'
 const color = /^#[0-9a-f]{6}$/i
 const anchor = /^[a-z][a-z0-9-]{0,48}$/
+const blockLimit = 160
+// Only emit bare TOML keys and exact stable versions, including for imported projects.
+function validPin({ name, version, suggestions }) {
+  return (
+    typeof name === 'string' &&
+    /^[a-z][a-z0-9_-]{0,63}$/.test(name) &&
+    name !== 'shiori-site' &&
+    typeof version === 'string' &&
+    version.length <= 32 &&
+    /^(?:0|[1-9]\d*)(?:\.(?:0|[1-9]\d*)){2}$/.test(version) &&
+    (suggestions === undefined || (suggestions === true && name === 'kotoba' && version === '0.1.0'))
+  )
+}
+const languageTag = /^[a-z]{2,8}(-[a-z0-9]{1,8})*$/i
 function validate(s) {
   function check(ok) {
     if (!ok) throw Error('Invalid project')
@@ -492,23 +1192,32 @@ function validate(s) {
   check([s.ink, s.paper, s.accent].every((v) => typeof v === 'string' && color.test(v)))
   check(['Sans', 'Serif', 'Mono'].includes(s.font))
   check(Array.isArray(s.pages) && s.pages.length && s.pages.length <= 24)
+  if (s.dependencies !== undefined) {
+    check(Array.isArray(s.dependencies) && s.dependencies.length <= 32)
+    check(s.dependencies.every(validPin))
+    check(new Set(s.dependencies.map((d) => d.name)).size === s.dependencies.length)
+  }
   const paths = new Set()
   s.pages.forEach((p, i) => {
     check(typeof p.name === 'string' && p.name.length <= 80 && typeof p.path === 'string')
     check((i ? /^\/[a-z][a-z0-9-]{0,48}$/.test(p.path) : p.path === '/') && !paths.has(p.path))
     paths.add(p.path)
-    check(Array.isArray(p.blocks) && p.blocks.length <= 100)
+    for (const [field, length] of [
+      ['seo', 120],
+      ['description', 300],
+      ['locale', 35],
+    ]) {
+      if (p[field] !== undefined) check(typeof p[field] === 'string' && p[field].length <= length)
+    }
+    check(!p.locale || languageTag.test(p.locale))
+    check(Array.isArray(p.blocks) && p.blocks.length <= blockLimit)
     for (const b of p.blocks) {
       check(Object.hasOwn(types, b.kind) && typeof b.kind === 'string' && tones.includes(b.tone))
       if (b.art === undefined) b.art = 'None'
       check(artwork.includes(b.art))
       for (const [field, value] of Object.entries(defaults)) if (b[field] === undefined) b[field] = value
-      check(
-        entrances.includes(b.enter) && Object.keys(curves).includes(b.curve) && hovers.includes(b.hover),
-      )
-      check(
-        Number.isInteger(b.duration) && b.duration >= 150 && b.duration <= 2000 && b.duration % 50 === 0,
-      )
+      check(entrances.includes(b.enter) && Object.keys(curves).includes(b.curve) && hovers.includes(b.hover))
+      check(Number.isInteger(b.duration) && b.duration >= 150 && b.duration <= 2000 && b.duration % 50 === 0)
       check(Number.isInteger(b.delay) && b.delay >= 0 && b.delay <= 2000 && b.delay % 50 === 0)
       check(
         widths.includes(b.width) &&
@@ -517,7 +1226,8 @@ function validate(s) {
           b.gap >= 0 &&
           b.gap <= 100,
       )
-      const fields = collections[b.kind] ? contentKeys : ['title', 'body']
+      const fields = collections[b.kind] ? [...contentKeys] : ['title', 'body']
+      if (collections[b.kind]?.secondary) fields.push('secondary')
       for (const field of [...fields, 'url', 'anchor'])
         check(typeof b[field] === 'string' && b[field].length <= 1500)
     }
@@ -642,11 +1352,7 @@ function theme() {
   return `--ink:${site.ink};--paper:${site.paper};--accent:${site.accent};--font:${font}`
 }
 const escapeHTML = (value) =>
-  value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
+  value.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;').replaceAll('"', '&quot;')
 function safeUrl(url, image = false) {
   if (/^https:\/\/[^\s\\]+$/i.test(url)) return url
   if (!image && /^(?:\/(?![\/\\])|#|mailto:|tel:)[^\s\\]*$/i.test(url)) return url
@@ -717,10 +1423,11 @@ function menuLinks(p) {
     .join('')
 }
 function properties(b, p) {
-  const url = safeUrl(b.url, b.kind === 'Image')
-  const kind = b.kind === 'Image' && !url ? 'Text' : b.kind
+  const url = safeUrl(b.url, ['Image', 'Player'].includes(b.kind))
+  const kind = ['Image', 'Player'].includes(b.kind) && !url ? 'Text' : b.kind
   const values = { title: b.title, detail: b.body, extra: b.extra, note: b.note, url }
-  if (kind === 'Menu') values.links = menuLinks(p)
+  if (collections[kind]?.secondary) values.secondary = safeUrl(b.secondary)
+  if (templates[kind].includes('~links~')) values.links = menuLinks(p)
   const id = anchor.test(b.anchor) && b.anchor !== 'top' ? ` id="${b.anchor}"` : ''
   const art = b.kind === 'Hero' && b.art === 'Bloom' ? ' bloom' : ''
   const enter = b.enter === 'None' ? '' : ` data-enter="${b.enter}"`
@@ -731,8 +1438,9 @@ function properties(b, p) {
   const start = `<div${id}${enter}${hover} class="block ${b.width} ${b.tone}${art}" style="--gap:${b.gap}px;--align:${b.align.toLowerCase()}${timing}">`
   return { start, kind, values }
 }
-function blockHTML(b, p) {
+function blockHTML(b, p, logo = exportLogo) {
   const { start, kind, values } = properties(b, p)
+  values.logo = logo
   const body = templates[kind].replace(/~(\w+)~/g, (_, name) =>
     name === 'links' ? values.links : escapeHTML(values[name]),
   )
@@ -754,7 +1462,17 @@ const stylePacks = [
   {
     name: 'collection_styles',
     css: componentStyles('#collection-sheet'),
-    matches: (kind) => Object.hasOwn(collections, kind),
+    matches: (kind) => Object.hasOwn(pageBlocks, kind),
+  },
+  {
+    name: 'freak_styles',
+    css: componentStyles('#freak-sheet'),
+    matches: (kind) => Object.hasOwn(freakBlocks, kind),
+  },
+  {
+    name: 'studio_styles',
+    css: componentStyles('#studio-sheet'),
+    matches: (kind) => Object.hasOwn(studioBlocks, kind),
   },
 ]
 const packsFor = (p) => stylePacks.filter((pack) => p.blocks.some((b) => pack.matches(b.kind)))
@@ -762,9 +1480,38 @@ const missingStyles = (p) => packsFor(p).some((pack) => !pack.css)
 function siteCSS() {
   return `body{margin:0;container-type:inline-size;background:${site.paper}}\n${styles}\n`
 }
+// Only the two branded components need the site icon. Keep the 1000px source
+// in the gallery and editor. One 2x rendition fits self-contained WASM pages.
+const logoSource = '/FKlg2.png'
+const usesLogo = (p) => p.blocks.some((b) => b.kind === 'Sitebar' || b.kind === 'Sitemap')
+let exportLogo = ''
+let logoPending = false
+let logoFailed = false
+async function prepareLogo() {
+  logoPending = true
+  try {
+    const image = new Image()
+    image.src = logoSource
+    await image.decode()
+    const icon = document.createElement('canvas')
+    icon.width = icon.height = 64
+    const ctx = icon.getContext('2d')
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(image, 0, 0, 64, 64)
+    const png = icon.toDataURL('image/png')
+    if (!png.startsWith('data:image/png;base64,')) throw Error('PNG encoding failed')
+    exportLogo = png
+  } catch {
+    logoFailed = true
+  } finally {
+    logoPending = false
+    updateExportState()
+  }
+}
 function headParts(p) {
+  const description = p.description ? `<meta name="description" content="${escapeHTML(p.description)}">` : ''
   return [
-    `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(p.name)}</title>`,
+    `<!doctype html><html lang="${p.locale || 'en'}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${escapeHTML(p.seo || p.name)}</title>${description}`,
     `<body id="top"><main class="site" style="${theme()}">`,
   ]
 }
@@ -775,7 +1522,8 @@ function literal(text) {
 }
 function component(kind) {
   const fragments = templates[kind].split('~')
-  const params = fragments.filter((_, i) => i % 2)
+  // The seamless ticker repeats a phrase without duplicating its FREAK parameter.
+  const params = [...new Set(fragments.filter((_, i) => i % 2))]
   const name = 'site_' + kind.toLowerCase()
   const expression = fragments
     .map((part, i) => (i % 2 ? (part === 'links' ? part : `escape_text(${part})`) : literal(part)))
@@ -790,23 +1538,35 @@ function component(kind) {
   }
 }
 function styleTask(name, css) {
-  const calls = css
-    .split(/(?<=\n)/)
-    .map((line) => '    word_builder::append(out, ' + literal(line) + ')')
+  const calls = css.split(/(?<=\n)/).map((line) => '    word_builder::append(out, ' + literal(line) + ')')
   return `task ${name}() -> word {
     pilot out = word_builder::new()
 ${calls.join('\n')}
     give back word_builder::finish(out)
 }`
 }
-function generate() {
+function generate(withPackages = false) {
+  const smart = withPackages && site.dependencies?.some((d) => d.suggestions)
+  const missing = smart
+    ? `
+task missing_page(path: word) -> word {
+    if path.length() <= 52 {
+        pilot suggestion = kotoba_did_you_mean(path, [${site.pages.map((p) => literal(p.path)).join(', ')}], 2)
+        if suggestion != "" { give back "Page not found. Did you mean " + suggestion + "?" }
+    }
+    give back "Page not found"
+}
+`
+    : ''
   const used = new Map()
   const sheets = new Set()
   const pages = site.pages.map((p, i) => {
     const lines = []
     const append = (expr) => lines.push(`    word_builder::append(out, ${expr})`)
     const [head, body] = headParts(p)
-    append(literal(head + '<style>'))
+    append(literal(head))
+    if (usesLogo(p)) append('site_icon()')
+    append(literal('<style>'))
     append('stylesheet()')
     for (const pack of packsFor(p)) {
       sheets.add(pack)
@@ -817,7 +1577,9 @@ function generate() {
       const { start, kind, values } = properties(block, p)
       const task = component(kind)
       used.set(kind, task.source)
-      const args = task.params.map((key) => literal(values[key])).join(', ')
+      const args = task.params
+        .map((key) => (key === 'logo' ? 'site_logo()' : literal(values[key])))
+        .join(', ')
       append(literal(start))
       append(`${task.name}(${args})`)
       append(literal('</div>'))
@@ -829,14 +1591,23 @@ ${lines.join('\n')}
     give back word_builder::finish(out)
 }`
   })
+  const branding = site.pages.some(usesLogo)
+    ? `task site_logo() -> word {
+    give back ${literal(exportLogo)}
+}
+task site_icon() -> word {
+    give back ${literal('<link rel="icon" type="image/png" href="')} + site_logo() + ${literal('">')}
+}`
+    : ''
   const routes = site.pages.map((p, i) => `        "${p.path}" -> { give back page_${i}() }`)
-  return `-- Generated by Shiori. Run with FREAK 0.16.1.
-use std::http_server::{http_bind, http_server_status, http_server_error, http_next_request, http_request_status, http_request_path, http_response_status, http_response_header, http_send_text, http_request_release, http_close}
+  return `-- Generated by Shiori. Run with FREAK 0.16.2.
+${smart ? 'use kotoba::{kotoba_did_you_mean}\n' : ''}use std::http_server::{http_bind, http_server_status, http_server_error, http_next_request, http_request_status, http_request_path, http_response_status, http_response_header, http_send_text, http_request_release, http_close}
 
 task escape_text(value: word) -> word {
     give back value.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace(${literal('"')}, "&quot;")
 }
 
+${branding}
 ${styleTask('stylesheet', siteCSS())}
 ${Array.from(sheets, (pack) => styleTask(pack.name, pack.css)).join('\n')}
 
@@ -851,7 +1622,7 @@ ${routes.join('\n')}
     }
 }
 
-task main() {
+${missing}task main() {
     pilot server = http_bind("127.0.0.1", 8128, 0)
     if http_server_status(server) != 0 {
         say http_server_error(server)
@@ -866,7 +1637,7 @@ task main() {
             pilot html = render(http_request_path(request))
             if html == "" {
                 pilot status = http_response_status(request, 404)
-                pilot sent = http_send_text(request, "Page not found")
+                pilot sent = http_send_text(request, ${smart ? 'missing_page(http_request_path(request))' : '"Page not found"'})
             } else {
                 pilot header = http_response_header(request, "Content-Type", "text/html; charset=utf-8")
                 pilot sent = http_send_text(request, html)
@@ -896,26 +1667,38 @@ function motionPreference() {
 }
 reduced.addEventListener('change', motionPreference)
 motionPreference()
+function updateExportState() {
+  const needLogo = !exportLogo && site.pages.some(usesLogo)
+  const missing = site.pages.some(missingStyles)
+  $('#export').disabled = missing || needLogo
+  $('#preview').disabled = missingStyles(page()) || needLogo
+  $('#missing').hidden = !missing && !needLogo
+  $('#missing').textContent =
+    needLogo && logoPending
+      ? 'Preparing the FREAK icon…'
+      : 'Component styles or logo failed to load. Save your JSON and reload before exporting.'
+  if ($('#live').open) showSource()
+}
 function paint() {
   if (!$('#layers').hidden) drawLayers()
   canvas.style.cssText = theme()
   $('#path').textContent = page().path
   canvas.innerHTML = blocks()
-    .map((b) => blockHTML(b, page()))
+    .map((b) => blockHTML(b, page(), logoSource))
     .join('')
-  const missing = site.pages.some(missingStyles)
-  $('#export').disabled = missing
-  $('#preview').disabled = missingStyles(page())
-  $('#missing').hidden = !missing
-  if ($('#live').open) showSource()
+  if (site.pages.some(usesLogo) && !exportLogo && !logoPending && !logoFailed) prepareLogo()
+  updateExportState()
   Array.from(canvas.children).forEach((el, i) => {
     // Page anchors only belong in the preview and exported document.
     el.removeAttribute('id')
     el.dataset.kind = blocks()[i].kind
     el.classList.toggle('selected', i === selected)
-    el.tabIndex = 0
+    el.tabIndex = i === selected ? 0 : -1
+    el.setAttribute('aria-pressed', i === selected)
     el.setAttribute('role', 'button')
-    el.setAttribute('aria-label', 'Edit ' + blocks()[i].kind + ' ' + (i + 1))
+    const label = blocks()[i].title.trim().slice(0, 60)
+    el.setAttribute('aria-label', 'Edit ' + blocks()[i].kind + ' ' + (i + 1) + (label ? ' · ' + label : ''))
+    el.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown Delete Enter')
     // The block owns focus and drag gestures here. Controls are live in Preview.
     for (const child of el.children) child.inert = true
     el.onclick = (event) => {
@@ -924,6 +1707,23 @@ function paint() {
       draw()
     }
     el.onkeydown = (event) => {
+      if (['ArrowDown', 'ArrowUp', 'Delete'].includes(event.key)) {
+        event.preventDefault()
+        selected = i
+        if (event.key === 'Delete') $('#remove').click()
+        else {
+          const down = event.key === 'ArrowDown'
+          const next = i + (down ? 1 : -1)
+          if (!blocks()[next]) return
+          if (event.altKey) insert({ index: i }, down ? i + 2 : i - 1)
+          else {
+            selected = next
+            draw()
+          }
+        }
+        focusBlock()
+        return
+      }
       if (['Enter', ' '].includes(event.key)) {
         event.preventDefault()
         selected = i
@@ -1010,7 +1810,7 @@ function draw() {
   $('#tools').hidden = !b
   if (b) {
     const type = types[b.kind]
-    if (b.kind === 'Menu') {
+    if (templates[b.kind].includes('~links~')) {
       const hint = document.createElement('p')
       hint.textContent = 'This menu links to every page automatically.'
       fields.append(hint)
@@ -1022,12 +1822,11 @@ function draw() {
           b,
           contentKeys[i],
           label,
-          sample.length > 30 || b.kind === 'Patch' ? 'textarea' : 'text',
+          sample.length > 30 || sample.includes('\n') || b.kind === 'Patch' ? 'textarea' : 'text',
         )
       })
     } else {
-      if (type.length > 1)
-        control(fields, b, 'title', b.kind === 'Image' ? 'Alt text' : 'Text', 'textarea')
+      if (type.length > 1) control(fields, b, 'title', b.kind === 'Image' ? 'Alt text' : 'Text', 'textarea')
       if (templates[b.kind].includes('~detail~'))
         control(
           fields,
@@ -1037,21 +1836,26 @@ function draw() {
           'textarea',
         )
     }
-    if (type.length > 3) {
-      const url = control(
-        fields,
-        b,
-        'url',
-        b.kind === 'Image' ? 'Image URL (HTTPS)' : 'Link · /path, #id, HTTPS, mailto or tel',
-      )
+    const linkControl = (key, label) => {
+      const url = control(fields, b, key, label)
       if (b.kind !== 'Image') url.setAttribute('list', 'destinations')
       const validateURL = () =>
         url.setCustomValidity(
-          safeUrl(url.value, b.kind === 'Image') !== url.value ? 'Unsupported address' : '',
+          safeUrl(url.value, ['Image', 'Player'].includes(b.kind)) !== url.value ? 'Unsupported address' : '',
         )
       url.addEventListener('input', validateURL)
       validateURL()
     }
+    if (type.length > 3)
+      linkControl(
+        'url',
+        b.kind === 'Image'
+          ? 'Image URL (HTTPS)'
+          : b.kind === 'Player'
+            ? 'Audio URL (HTTPS)'
+            : 'Link · /path, #id, HTTPS, mailto or tel',
+      )
+    if (collections[b.kind]?.secondary) linkControl('secondary', 'Secondary link')
     if (b.kind === 'Hero') control(fields, b, 'art', 'Artwork', artwork)
     control(fields, b, 'tone', 'Surface', tones)
     control(fields, b, 'width', 'Width', widths)
@@ -1061,6 +1865,9 @@ function draw() {
     $('#up').disabled = selected === 0
     $('#down').disabled = selected === blocks().length - 1
   }
+  const targets = site.pages.flatMap((p, i) => (i === pageIndex ? [] : [new Option(p.name, i)]))
+  $('#targetPage').replaceChildren(...targets)
+  $('#targetPage').parentElement.hidden = !targets.length
   paint()
   persist()
 }
@@ -1176,7 +1983,7 @@ function finishReorder() {
   }
 }
 function insert(item, pos) {
-  if (item.kind && blocks().length >= 100) return alert('Limit of 100 blocks per page')
+  if (item.kind && blocks().length >= blockLimit) return alert('Limit of ' + blockLimit + ' blocks per page')
   remember()
   const before = new Map(blocks().map((model, i) => [model, canvas.children[i].getBoundingClientRect()]))
   const block = item.kind ? make(item.kind) : blocks().splice(item.index, 1)[0]
@@ -1248,6 +2055,52 @@ for (const [kind, [icon]] of Object.entries(types)) {
 }
 // Keep each preset as ordinary blocks, including the staggered Motion sequence.
 const layouts = {
+  Events: [['Festival'], ['Lineup', 'Session'], ['Speaker', 'Itinerary'], ['Venue', 'Passes'], ['Booking']],
+  Workflow: [
+    ['Sprint'],
+    ['Kanban', 'Issue', 'Decision'],
+    ['Runbook', 'Standup'],
+    ['Handoff', 'Retrospective'],
+  ],
+  Audio: [
+    ['Sleeve'],
+    ['Player'],
+    ['Tracklist', 'Episode'],
+    ['Transcript', 'Credits'],
+    ['Broadcast', 'Liner'],
+  ],
+  FREAK: [
+    ['Sitebar'],
+    ['Starfield'],
+    ['Actions'],
+    ['Installer'],
+    ['Pulse', 'Trait'],
+    ['Ticker'],
+    ['Pipeline'],
+  ],
+  Academy: [
+    ['Lesson'],
+    ['Syllabus', 'Playground'],
+    ['Exercise', 'Quiz'],
+    ['Signature', 'Manual'],
+    ['Nextpage'],
+  ],
+  Releases: [
+    ['Edition'],
+    ['Benchmark', 'Download'],
+    ['Changelog'],
+    ['Milestone'],
+    ['Matrix', 'Preflight'],
+    ['Upgrade'],
+  ],
+  Community: [
+    ['Celebration'],
+    ['Bulletin'],
+    ['Post', 'Discussion'],
+    ['Unit', 'Backers'],
+    ['Contribute'],
+    ['Sitemap'],
+  ],
   Motion: [
     ['Orbit', 'Equalizer', 'Vinyl'],
     ['Radar', 'Deck', 'Beacon'],
@@ -1267,13 +2120,7 @@ const layouts = {
     ['Pullquote'],
     ['Footnote', 'Glossary'],
   ],
-  Developer: [
-    ['Browser'],
-    ['Shell', 'Endpoint'],
-    ['Patch', 'Tree'],
-    ['Release'],
-    ['Toolchain', 'Keycaps'],
-  ],
+  Developer: [['Browser'], ['Shell', 'Endpoint'], ['Patch', 'Tree'], ['Release'], ['Toolchain', 'Keycaps']],
   Shop: [['Product', 'Billing'], ['Sizes', 'Stars', 'Delivery'], ['Voucher'], ['Packing', 'Comparison']],
 }
 let family = 'All'
@@ -1294,29 +2141,33 @@ function filterPalette() {
   $('#palette').scrollLeft = 0
 }
 $('#find').oninput = filterPalette
+function selectFamily(name) {
+  family = name
+  for (const btn of $('#families').children) btn.setAttribute('aria-pressed', btn.textContent === family)
+  $('#find').value = ''
+  filterPalette()
+}
 for (const tab of $('#families').children)
-  tab.onclick = () => {
-    family = tab.textContent === family ? 'All' : tab.textContent
-    for (const btn of $('#families').children)
-      btn.setAttribute('aria-pressed', btn.textContent === family)
-    $('#find').value = ''
-    filterPalette()
-  }
+  tab.onclick = () => selectFamily(tab.textContent === family ? 'All' : tab.textContent)
 filterPalette()
-$('#sequence').onclick = () => {
-  const rows = layouts[family]
-  if (!rows) return
-  const sequence = rows.flatMap((row) =>
+function makeLayout(name) {
+  const sequence = layouts[name].flatMap((row) =>
     row.map((kind) => make(kind, { width: widths[row.length - 1] })),
   )
-  if (blocks().length + sequence.length > 100)
-    return alert('This layout needs ' + sequence.length + ' free blocks on the page.')
-  remember()
-  selected = Math.min(selected + 1, blocks().length)
   sequence.forEach((b, i) => {
     b.enter = 'Rise'
     b.delay = 200 + i * 100
-    if (family === 'Motion') {
+    if (Object.hasOwn(freakBlocks, b.kind)) {
+      b.delay = i * 100
+      b.gap = 12
+      if (b.kind === 'Sitebar') b.enter = 'Fade'
+      if (b.kind === 'Starfield') {
+        b.enter = 'Scale'
+        b.duration = 900
+        b.gap = 0
+      }
+      if (['Post', 'Unit', 'Trait', 'Pulse', 'Nextpage', 'Download'].includes(b.kind)) b.hover = 'Lift'
+    } else if (name === 'Motion') {
       b.tone = i % 2 ? 'Tint' : 'Ink'
       b.hover = 'Lift'
     } else {
@@ -1325,6 +2176,15 @@ $('#sequence').onclick = () => {
       if (['Artist', 'Toolchain', 'Billing', 'Byline'].includes(b.kind)) b.tone = 'Tint'
     }
   })
+  return sequence
+}
+$('#sequence').onclick = () => {
+  if (!layouts[family]) return
+  const sequence = makeLayout(family)
+  if (blocks().length + sequence.length > blockLimit)
+    return alert('This layout needs ' + sequence.length + ' free blocks on the page.')
+  remember()
+  selected = Math.min(selected + 1, blocks().length)
   // Keep the sample links local and give repeated layouts independent anchors.
   const linkTargets = {
     Portfolio: ['Archive', 'Filmstrip'],
@@ -1348,7 +2208,7 @@ $('#sequence').onclick = () => {
 $('#up').onclick = () => insert({ index: selected }, selected - 1)
 $('#down').onclick = () => insert({ index: selected }, selected + 2)
 $('#clone').onclick = () => {
-  if (blocks().length >= 100) return alert('Limit of 100 blocks per page')
+  if (blocks().length >= blockLimit) return alert('Limit of ' + blockLimit + ' blocks per page')
   remember()
   const copy = { ...current(), anchor: '' }
   blocks().splice(++selected, 0, copy)
@@ -1413,16 +2273,43 @@ function replaceSite(data) {
   selected = pageIndex = 0
   draw()
 }
+// The full starter is an explicit, undoable replacement. Inserting a single
+// layout leaves the existing project palette, page list and external links alone.
+function freakSite() {
+  const pages = ['FREAK', 'Academy', 'Releases', 'Community'].map((name, i) => {
+    const blocks = makeLayout(name)
+    if (i) blocks.unshift(make('Sitebar', { gap: 12 }))
+    return { name: i ? name : 'Home', path: i ? '/' + name.toLowerCase() : '/', blocks }
+  })
+  const actions = pages[0].blocks.find((b) => b.kind === 'Actions')
+  actions.url = '/academy'
+  actions.secondary = '/releases'
+  actions.body = 'Explore releases'
+  return { accent: '#e040fb', paper: '#07080d', ink: '#f0f2ff', font: 'Sans', pages }
+}
+$('#freakSite').onclick = () => {
+  if (!confirm('Replace the current site with four FREAK pages? Save JSON first to keep a backup.')) return
+  replaceSite(freakSite())
+  const tab = $('#families button[data-freak]')
+  selectFamily('FREAK')
+  $('#families').scrollLeft = tab.offsetLeft - $('#families').offsetLeft
+  $('#workspace').scrollTop = 0
+  $('#workspace').scrollIntoView({ block: 'start' })
+  play()
+}
 $('#blank').onclick = () => {
   if (confirm('Start a new site? Save JSON first to keep a backup.')) replaceSite(fresh())
 }
-function device(phone) {
+function device(phone, tablet = false) {
+  canvas.classList.toggle('tablet', tablet)
+  $('#tablet').setAttribute('aria-pressed', tablet)
   canvas.classList.toggle('phone', phone)
   $('#mobile').setAttribute('aria-pressed', phone)
-  $('#fit').setAttribute('aria-pressed', !phone)
+  $('#fit').setAttribute('aria-pressed', !phone && !tablet)
 }
 $('#mobile').onclick = () => device(true)
 $('#fit').onclick = () => device(false)
+$('#tablet').onclick = () => device(false, true)
 function showPage(p, hash = '') {
   const frame = $('#viewer iframe')
   $('#previewPath').textContent = p.path
@@ -1453,6 +2340,7 @@ function renderPage(p) {
   const [head, body] = headParts(p)
   return [
     head,
+    usesLogo(p) ? `<link rel="icon" type="image/png" href="${exportLogo}">` : '',
     '<style>',
     siteCSS(),
     ...packsFor(p).map((pack) => pack.css),
@@ -1463,13 +2351,19 @@ function renderPage(p) {
   ].join('')
 }
 $('#preview').onclick = () => {
-  $('#viewer iframe').style.maxWidth = canvas.classList.contains('phone') ? '375px' : '100%'
+  $('#viewer iframe').style.maxWidth = canvas.classList.contains('phone')
+    ? '375px'
+    : canvas.classList.contains('tablet')
+      ? '768px'
+      : '100%'
   showPage(page())
   $('#viewer').showModal()
 }
 function save(name, data) {
   const link = document.createElement('a')
-  link.href = URL.createObjectURL(new Blob([data], { type: 'text/plain;charset=utf-8' }))
+  link.href = URL.createObjectURL(
+    data instanceof Blob ? data : new Blob([data], { type: 'text/plain;charset=utf-8' }),
+  )
   link.download = name
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 10000)
@@ -1502,6 +2396,11 @@ function chooseTarget(wasm) {
   $('#wasm').setAttribute('aria-pressed', wasm)
   $('#server').setAttribute('aria-pressed', !wasm)
   $('#nativeInfo').hidden = wasm
+  $('#projectExport').hidden = wasm
+  const pins = site.dependencies || []
+  $('#bundleNote').textContent = pins.length
+    ? 'Includes ' + pins.map((d) => d.name + '@' + d.version).join(', ')
+    : 'Includes main.fk, hangar.toml and editable JSON'
   $('#wasmInfo').hidden = !wasm
   $('#download').textContent = wasm ? 'Download page.fk' : 'Download main.fk'
   const code = wasm ? 'say ' + literal(renderPage(page())) : generate()
