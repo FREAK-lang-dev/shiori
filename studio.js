@@ -170,6 +170,7 @@ $('#checks').onclick = () => {
       if (b.kind === 'Image' && !b.title.trim()) report('Review empty alternative text', j)
       for (const key of ['url', 'secondary']) {
         if (!templates[b.kind].includes('~' + key + '~')) continue
+        if (b.flow?.length) continue
         const url = b[key]
         if (!url || url === '#' || safeUrl(url, ['Image', 'Player'].includes(b.kind)) !== url) {
           report('Missing or unsupported ' + key, j)
@@ -217,6 +218,7 @@ function search() {
     )
   }
   for (const [name, id] of [
+    ['Blueprints · events and connections', 'blueprints'],
     ['Packages · Hangar', 'packages'],
     ['Sections · import or save', 'sections'],
     ['Page settings · duplicate page', 'settings'],
@@ -282,7 +284,7 @@ function readPack(data) {
     const clean = blocks.map((b) => {
       const result = make(b.kind)
       for (const prop of Object.keys(result)) result[prop] = b[prop]
-      return result
+      return Blueprint.copySettings(b, result)
     })
     return { name, blocks: clean }
   })
@@ -390,13 +392,21 @@ function manifest() {
     'entry = "src/main.fk"',
     '',
     '[dependencies]',
-    ...(site.dependencies || []).map((d) => d.name + ' = "=' + d.version + '"'),
+    ...Blueprint.pins().map((d) => d.name + ' = "=' + d.version + '"'),
     '',
   ].join('\n')
 }
 function renderPins() {
   const pins = site.dependencies || []
   $('#manifest').textContent = manifest()
+  const conflicts = Blueprint.conflicts()
+  $('#pinWarning').hidden = !conflicts.length
+  $('#autoPins').textContent = Blueprint.enabled()
+    ? 'Required for live pages · ' +
+      Blueprint.runtimePins()
+        .map((p) => p.name + ' ' + p.version)
+        .join(', ')
+    : ''
   $('#pins').replaceChildren()
   $('#smart404').disabled = pins.some((d) => d.suggestions)
   for (const d of pins) {
@@ -513,17 +523,20 @@ $('#browse').onclick = async () => {
 // A deterministic store-only ZIP. All filenames are fixed ASCII paths, with UTF-8
 // contents. The same bytes and checksum go into each local and central entry.
 function projectZip() {
+  if (Blueprint.conflicts().length) throw Error('Resolve conflicting runtime pins in Packages')
   const encoder = new TextEncoder()
   const parts = [],
     directory = []
   let offset = 0,
     size = 0
   const files = {
+    ...Blueprint.extraFiles(),
     'hangar.toml': manifest(),
     'src/main.fk': generate(true),
     'shiori.json': JSON.stringify(site, null, 2),
     'README.md': [
       '# Shiori site',
+      ...(Blueprint.enabled() ? ['Read BLUEPRINTS.md before enabling any service or database.'] : []),
       '',
       'Review hangar.toml and the selected packages before installing. Use FREAK 0.16.2 and Clang.',
       '',

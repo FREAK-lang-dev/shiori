@@ -1089,6 +1089,9 @@ for (const [kind, spec] of Object.entries(collections)) {
   types[kind] = [spec.icon, title, spec.fields[1]?.[1] ?? '']
   if (spec.template.includes('~url~')) types[kind].push(spec.url ?? '/#top')
 }
+for (const [kind, [icon, title, , body]] of Object.entries(Blueprint.controls)) {
+  types[kind] = body ? [icon, title, body] : [icon, title]
+}
 const entrances = ['None', 'Fade', 'Rise', 'Drift', 'Scale', 'Wipe', 'Swing', 'Fold', 'Spring']
 const curves = {
   Soft: 'cubic-bezier(.22,.82,.22,1)',
@@ -1213,6 +1216,7 @@ function validate(s) {
     check(Array.isArray(p.blocks) && p.blocks.length <= blockLimit)
     for (const b of p.blocks) {
       check(Object.hasOwn(types, b.kind) && typeof b.kind === 'string' && tones.includes(b.tone))
+      Blueprint.validate(b, check)
       if (b.art === undefined) b.art = 'None'
       check(artwork.includes(b.art))
       for (const [field, value] of Object.entries(defaults)) if (b[field] === undefined) b[field] = value
@@ -1345,7 +1349,7 @@ radial-gradient(ellipse 29% 20% at 71% 50%,currentColor 99%,transparent)}
 @container(max-width:540px){.site .Half,.site .Third{grid-column:span 6}.site .bloom::after{display:none}}
 `
 const sheet = document.createElement('style')
-sheet.textContent = styles
+sheet.textContent = styles + Blueprint.css
 document.head.append(sheet)
 function theme() {
   const font = { Sans: 'system-ui,sans-serif', Serif: 'Georgia,serif', Mono: 'monospace' }[site.font]
@@ -1361,6 +1365,7 @@ function safeUrl(url, image = false) {
 // A closed set of templates feeds the browser and the FREAK emitter.
 // Only text and validated URLs are substituted, never raw markup.
 const templates = {
+  ...Object.fromEntries(Object.keys(Blueprint.controls).map((kind) => [kind, ''])),
   Menu: '<nav><strong>~title~</strong><div>~links~</div></nav>',
   Callout: '<aside class="callout"><strong>~title~</strong><p>~detail~</p></aside>',
   Contact: '<div class="contact"><strong>~title~</strong><a class="cta" href="~url~">~detail~</a></div>',
@@ -1428,23 +1433,36 @@ function properties(b, p) {
   const values = { title: b.title, detail: b.body, extra: b.extra, note: b.note, url }
   if (collections[kind]?.secondary) values.secondary = safeUrl(b.secondary)
   if (templates[kind].includes('~links~')) values.links = menuLinks(p)
-  const id = anchor.test(b.anchor) && b.anchor !== 'top' ? ` id="${b.anchor}"` : ''
   const art = b.kind === 'Hero' && b.art === 'Bloom' ? ' bloom' : ''
-  const enter = b.enter === 'None' ? '' : ` data-enter="${b.enter}"`
-  const hover = b.hover === 'None' ? '' : ` data-hover="${b.hover}"`
-  const timing = enter
-    ? `;--arrival:in-${b.enter};--duration:${b.duration}ms;--delay:${b.delay}ms;--curve:${curves[b.curve]}`
-    : ''
-  const start = `<div${id}${enter}${hover} class="block ${b.width} ${b.tone}${art}" style="--gap:${b.gap}px;--align:${b.align.toLowerCase()}${timing}">`
-  return { start, kind, values }
+  const timing =
+    b.enter !== 'None'
+      ? `;--arrival:in-${b.enter};--duration:${b.duration}ms;--delay:${b.delay}ms;--curve:${curves[b.curve]}`
+      : ''
+  const attrs = {
+    ...(anchor.test(b.anchor) && b.anchor !== 'top' && { id: b.anchor }),
+    ...(b.enter !== 'None' && { 'data-enter': b.enter }),
+    ...(b.hover !== 'None' && { 'data-hover': b.hover }),
+    class: `block ${b.width} ${b.tone}${art}`,
+    style: `--gap:${b.gap}px;--align:${b.align.toLowerCase()}${timing}`,
+  }
+  const start =
+    '<div' +
+    Object.entries(attrs)
+      .map(([k, v]) => ` ${k}="${v}"`)
+      .join('') +
+    '>'
+  return { start, attrs, kind, values }
 }
-function blockHTML(b, p, logo = exportLogo) {
-  const { start, kind, values } = properties(b, p)
+function blockBody(b, p, logo, { kind, values } = properties(b, p)) {
+  if (Blueprint.type(b) || b.flow?.length) return Blueprint.markup(b)
   values.logo = logo
-  const body = templates[kind].replace(/~(\w+)~/g, (_, name) =>
+  return templates[kind].replace(/~(\w+)~/g, (_, name) =>
     name === 'links' ? values.links : escapeHTML(values[name]),
   )
-  return start + body + '</div>'
+}
+function blockHTML(b, p, logo = exportLogo) {
+  const props = properties(b, p)
+  return props.start + blockBody(b, p, logo, props) + '</div>'
 }
 
 const isMotion = (kind) => templates[kind].includes('class="mx ')
@@ -1478,7 +1496,7 @@ const stylePacks = [
 const packsFor = (p) => stylePacks.filter((pack) => p.blocks.some((b) => pack.matches(b.kind)))
 const missingStyles = (p) => packsFor(p).some((pack) => !pack.css)
 function siteCSS() {
-  return `body{margin:0;container-type:inline-size;background:${site.paper}}\n${styles}\n`
+  return `body{margin:0;container-type:inline-size;background:${site.paper}}\n${styles}\n${Blueprint.enabled() ? Blueprint.css : ''}`
 }
 // Only the two branded components need the site icon. Keep the 1000px source
 // in the gallery and editor. One 2x rendition fits self-contained WASM pages.
@@ -1558,6 +1576,7 @@ task missing_page(path: word) -> word {
 }
 `
     : ''
+  if (Blueprint.enabled()) return Blueprint.generateServer(smart, missing)
   const used = new Map()
   const sheets = new Set()
   const pages = site.pages.map((p, i) => {
@@ -1670,6 +1689,7 @@ motionPreference()
 function updateExportState() {
   const needLogo = !exportLogo && site.pages.some(usesLogo)
   const missing = site.pages.some(missingStyles)
+  $('#blueprints').classList.toggle('active', Blueprint.enabled())
   $('#export').disabled = missing || needLogo
   $('#preview').disabled = missingStyles(page()) || needLogo
   $('#missing').hidden = !missing && !needLogo
@@ -1699,6 +1719,7 @@ function paint() {
     const label = blocks()[i].title.trim().slice(0, 60)
     el.setAttribute('aria-label', 'Edit ' + blocks()[i].kind + ' ' + (i + 1) + (label ? ' · ' + label : ''))
     el.setAttribute('aria-keyshortcuts', 'Alt+ArrowUp Alt+ArrowDown Delete Enter')
+    if (Blueprint.isLive(blocks()[i])) el.dataset.live = 'true'
     // The block owns focus and drag gestures here. Controls are live in Preview.
     for (const child of el.children) child.inert = true
     el.onclick = (event) => {
@@ -1801,6 +1822,7 @@ function draw() {
     fields = $('#fields'),
     b = current()
   motionControls(b)
+  Blueprint.inspector(b)
   themePanel.replaceChildren()
   fields.replaceChildren()
   for (const name of ['accent', 'paper', 'ink'])
@@ -1827,7 +1849,7 @@ function draw() {
       })
     } else {
       if (type.length > 1) control(fields, b, 'title', b.kind === 'Image' ? 'Alt text' : 'Text', 'textarea')
-      if (templates[b.kind].includes('~detail~'))
+      if (templates[b.kind].includes('~detail~') || Blueprint.controls[b.kind]?.[3])
         control(
           fields,
           b,
@@ -1846,7 +1868,7 @@ function draw() {
       url.addEventListener('input', validateURL)
       validateURL()
     }
-    if (type.length > 3)
+    if (type.length > 3 && !b.flow?.length)
       linkControl(
         'url',
         b.kind === 'Image'
@@ -2047,7 +2069,9 @@ for (const [kind, [icon]] of Object.entries(types)) {
   const symbol = document.createElement('b')
   symbol.setAttribute('aria-hidden', 'true')
   symbol.textContent = icon
-  btn.dataset.family = collections[kind]?.family ?? (isMotion(kind) ? 'Motion' : 'Basics')
+  btn.dataset.family = Blueprint.controls[kind]
+    ? 'Kamishibai'
+    : (collections[kind]?.family ?? (isMotion(kind) ? 'Motion' : 'Basics'))
   btn.append(symbol, kind)
   btn.onclick = () => insert({ kind }, Math.min(selected + 1, blocks().length))
   draggable(btn, { kind })
@@ -2055,6 +2079,7 @@ for (const [kind, [icon]] of Object.entries(types)) {
 }
 // Keep each preset as ordinary blocks, including the staggered Motion sequence.
 const layouts = {
+  Kamishibai: [['LiveField', 'Mirror'], ['Stepper', 'Goal'], ['Button', 'Status'], ['Callout']],
   Events: [['Festival'], ['Lineup', 'Session'], ['Speaker', 'Itinerary'], ['Venue', 'Passes'], ['Booking']],
   Workflow: [
     ['Sprint'],
@@ -2126,6 +2151,7 @@ const layouts = {
 let family = 'All'
 function filterPalette() {
   const query = $('#find').value.trim().toLowerCase()
+  $('#kamiFamily').setAttribute('aria-pressed', family === 'Kamishibai')
   $('#sequence').hidden = !layouts[family] || !!query
   $('#sequence').textContent =
     family === 'Motion' ? '＋ Insert six-block sequence' : '＋ Insert ' + family + ' layout'
@@ -2176,6 +2202,7 @@ function makeLayout(name) {
       if (['Artist', 'Toolchain', 'Billing', 'Byline'].includes(b.kind)) b.tone = 'Tint'
     }
   })
+  if (name === 'Kamishibai') Blueprint.recipe(sequence)
   return sequence
 }
 $('#sequence').onclick = () => {
@@ -2200,17 +2227,19 @@ $('#sequence').onclick = () => {
     sequence.find((b) => b.kind === target).anchor = id
     sequence.find((b) => b.kind === source).url = '#' + id
   }
-  blocks().splice(selected, 0, ...sequence)
+  const first = selected
+  blocks().splice(first, 0, ...sequence)
+  if (family === 'Kamishibai') selected += sequence.findIndex((b) => b.kind === 'Button')
   draw()
-  canvas.children[selected].scrollIntoView({ block: 'nearest' })
-  play(Array.from(canvas.children).slice(selected, selected + sequence.length))
+  canvas.children[first].scrollIntoView({ block: 'nearest' })
+  play(Array.from(canvas.children).slice(first, first + sequence.length))
 }
 $('#up').onclick = () => insert({ index: selected }, selected - 1)
 $('#down').onclick = () => insert({ index: selected }, selected + 2)
 $('#clone').onclick = () => {
   if (blocks().length >= blockLimit) return alert('Limit of ' + blockLimit + ' blocks per page')
   remember()
-  const copy = { ...current(), anchor: '' }
+  const copy = { ...structuredClone(current()), anchor: '' }
   blocks().splice(++selected, 0, copy)
   draw()
 }
@@ -2311,6 +2340,7 @@ $('#mobile').onclick = () => device(true)
 $('#fit').onclick = () => device(false)
 $('#tablet').onclick = () => device(false, true)
 function showPage(p, hash = '') {
+  $('#previewLive').hidden = !Blueprint.livePage(p)
   const frame = $('#viewer iframe')
   $('#previewPath').textContent = p.path
   frame.onload = () => {
@@ -2319,6 +2349,7 @@ function showPage(p, hash = '') {
     doc.addEventListener('keydown', (event) => {
       if (event.key === 'Escape') $('#viewer').close()
     })
+    Blueprint.preview(doc, p)
     if (hash) doc.getElementById(hash)?.scrollIntoView()
     doc.addEventListener('click', (event) => {
       const link = event.target.closest('a')
@@ -2383,7 +2414,7 @@ $('#file').onchange = async (e) => {
   }
 }
 function showSource() {
-  $('#source').textContent = $('#export').disabled ? $('#missing').textContent : generate()
+  $('#source').textContent = $('#export').disabled ? $('#missing').textContent : generate(Blueprint.enabled())
 }
 $('#live').ontoggle = () => {
   if ($('#live').open) showSource()
@@ -2395,15 +2426,23 @@ function chooseTarget(wasm) {
   $('#copy').textContent = 'Copy code'
   $('#wasm').setAttribute('aria-pressed', wasm)
   $('#server').setAttribute('aria-pressed', !wasm)
-  $('#nativeInfo').hidden = wasm
   $('#projectExport').hidden = wasm
-  const pins = site.dependencies || []
+  const pins = Blueprint.pins()
   $('#bundleNote').textContent = pins.length
     ? 'Includes ' + pins.map((d) => d.name + '@' + d.version).join(', ')
     : 'Includes main.fk, hangar.toml and editable JSON'
+  const live = Blueprint.enabled()
+  const conflict = Blueprint.conflicts().length > 0
+  $('#nativeInfo').hidden = wasm || live
+  $('#liveInfo').hidden = wasm || !live
+  $('#plainHint').hidden = live
+  $('#server').textContent = live ? 'Kamishibai server' : 'Website · Server'
+  $('#wasm').disabled = Blueprint.livePage(page())
+  $('#bundle').disabled = conflict
+  $('#conflict').hidden = !conflict
   $('#wasmInfo').hidden = !wasm
   $('#download').textContent = wasm ? 'Download page.fk' : 'Download main.fk'
-  const code = wasm ? 'say ' + literal(renderPage(page())) : generate()
+  const code = wasm ? 'say ' + literal(renderPage(page())) : generate(live)
   $('#code').value = code
   $('#scriptSource').value = wasm ? '\n' + code : ''
   if (!wasm) return
@@ -2414,7 +2453,9 @@ function chooseTarget(wasm) {
       ? 'Over 64 KiB. Shorten this page to build online.'
       : (bytes / 1024).toFixed(1) + ' / 64 KiB'
 }
-$('#wasm').onclick = () => chooseTarget(true)
+$('#wasm').onclick = () => {
+  if (!Blueprint.livePage(page())) chooseTarget(true)
+}
 $('#server').onclick = () => chooseTarget(false)
 $('#export').onclick = () => {
   chooseTarget(false)
@@ -2430,5 +2471,6 @@ $('#copy').onclick = async () => {
     $('#copy').textContent = 'Press Ctrl/Cmd+C'
   }
 }
+Blueprint.setup()
 draw()
 play()

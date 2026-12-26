@@ -12,11 +12,11 @@ The Interactive, Insights, Forms and Social sections contain 13 recipes each. Th
 
 Choose **Site designer** in the gallery header or visit `/designer`. A supported gallery snippet also has a **Use in designer** link that focuses its palette block without changing the open site. Start with the two-page studio template or choose **New blank site**.
 
-1. Drag from the 124-block palette into the canvas. On touch screens hold briefly before dragging. You can also click a block to insert it after the selection. Reorder on the canvas, in **Layers**, or with **Up** and **Down**.
+1. Drag from the 132-block palette into the canvas. On touch screens hold briefly before dragging. You can also click a block to insert it after the selection. Reorder on the canvas, in **Layers**, or with **Up** and **Down**.
 2. Select a block to edit its text, alignment, surface and spacing. Half and third widths form rows that collapse into a single column on small screens. Adjust colors and typography under **Site styles**.
 3. Use **+** to add pages. A **Menu** block links all pages automatically. **Navbar** and **Button** accept a manual route, anchor, HTTPS, mailto or tel link. Renaming a page keeps its original path. Check manual links after deleting a page.
 4. Choose **Mobile**, **Tablet** or **Desktop**, then **Preview** to try internal links and FAQ disclosures. The preview displays external destinations without following them.
-5. Inspect **Live FREAK source** below the canvas or download `main.fk` from **Export FREAK**. In an empty directory with the downloaded file, FREAK 0.16.2 and Clang installed, run
+5. For a site without live interactions, inspect **Live FREAK source** below the canvas or download `main.fk` from **Export FREAK**. In an empty directory with the downloaded file, FREAK 0.16.2 and Clang installed, run
 
 ```sh
 freak build main.fk --c --O0
@@ -26,6 +26,25 @@ freak build main.fk --c --O0
 Open http://127.0.0.1:8128/. This standalone FREAK server uses the standard HTTP library and emits HTML and CSS. It needs no Shiori runtime, JavaScript or third-party packages. Its loopback listener is for local use. An HTTPS image remains a remote reference, so it requires network access.
 
 **Saving and privacy.** The designer uses browser JavaScript, saves one project per browser origin and keeps up to 50 undo steps in memory. Use **Save JSON** for a portable backup before replacing a site or switching devices. Import only trusted projects, since the browser loads their HTTPS images. Editing, previewing and downloading source do not send your project to a compiler. The optional online build below sends the current page. The editor supports up to 24 pages and 160 blocks per page. Use JSON backups for large projects that exceed browser storage.
+
+### Wire interactions with Kamishibai
+
+1. Choose **Kamishibai → Insert Kamishibai layout** to try a seat reservation. Open **Blueprints** or select a Button or LiveField and expand **Interactions**. The first action replaces a Button's link. Removing all actions restores it.
+2. Select a **Click** or **Enter** event source. Add up to 16 actions per trigger. Use the arrows to reorder actions. **Only if on** and **Only if off** stop the chain when the flag doesn't match. A failed service or database operation writes a short error to its destination and stops later steps. Earlier steps stay committed.
+3. Drag a value to a matching port, focus a port and select a value, or type a new name. Names start with a lowercase letter and accept lowercase letters, digits and underscores up to 32 characters. **Apply** saves all event edits together. **Add missing displays** inserts outputs for new values without readers. Escape cancels the draft.
+4. In **Interactions**, give blocks the same name and type to share a value on this page. Steppers, readouts and goals use numbers (0 to 999999). Toggles, checks and status blocks use flags. Live fields and mirrors use text. **Show block** can make any block follow a flag. Each tab starts fresh. Navigating away or reloading resets local state.
+5. **Preview** simulates events with the sample replies you enter. It never calls a blueprint service or database. Inspect **Live FREAK source** and use **Export FREAK → Download project ZIP** to run real actions. Follow the Hangar build instructions below. Open the compiled app at http://127.0.0.1:8128/.
+
+The ZIP includes `src/main.fk`, `shiori.json`, `BLUEPRINTS.md` and a Hangar manifest with matching Kamishibai, Akuma and Hyakki versions. Database actions also add Zou and `schema.sql`. Remove conflicting manual pins in **Packages**. The generated FREAK server uses Kamishibai's browser client over a same-origin WebSocket. Live pages require that server. Static pages can still use the WASM tab. The server sets each page's title and main content language. Its shared head only includes a description when every page uses the same one.
+
+#### Connections
+
+A connection name selects a server environment variable. Configure it only after inspecting the exported FREAK and all imported actions. Keep URLs, passwords and tokens out of the design. Examples for the two connection types follow.
+
+- **HTTP GET / POST** with `echo` reads `SHIORI_SERVICE_ECHO`. Set it to an approved HTTPS endpoint or a loopback URL such as `http://127.0.0.1:9000/echo`. POST sends a text value as UTF-8 `text/plain`. Both expect a 2xx text reply up to 4096 bytes. Install a recent `curl` on PATH. Requests have a timeout and do not follow redirects.
+- **Postgres append / latest** with `notes` reads `SHIORI_DATABASE_NOTES`. Apply `schema.sql` manually to a dedicated PostgreSQL database. Give Zou a least-privilege connection string and configure timeouts. Appends use a bound value. Latest reads the last entry in the shared `public.shiori_notes` table. All visitors to that database share those notes. Use only public data.
+
+The exported app is a local starter. External calls run synchronously. Add authentication, authorization, rate limits and deployment-specific host checks before public use. A hidden button provides no access control. Use verified TLS for remote databases and a trusted server gateway for service credentials.
 
 ### Navigate and check a project
 
@@ -50,13 +69,13 @@ freak build --c --O0
 ./src/main
 ```
 
-Keep the resulting `hangar.lock` with your project. Reopen `shiori.json` in the designer to edit the site. Edits to `src/main.fk` do not round-trip. Standalone `main.fk` and current-page WASM exports stay independent of packages.
+Keep the resulting `hangar.lock` with your project. Reopen `shiori.json` in the designer to edit the site. Edits to `src/main.fk` do not round-trip. Static sites still have package-free standalone and WASM exports. Live sites require the accompanying Hangar dependencies.
 
 ### Share collections
 
 In **Sections**, select the first and last blocks and save a named group. **Download pack** exports the browser library. **Import pack** adds a trusted collection to it. Inserting a section makes independent copies, updates colliding anchor IDs and local fragment links, and takes one undo step. The library stays separate from the active site and holds up to 50 sections and 4 MB.
 
-A pack is JSON with `format` set to `shiori.sections.v1` and a `sections` array. Each entry has a `name` and a nonempty `blocks` array using the same block records as a project. Imported blocks are rebuilt with the built-in schemas. A pack cannot install dependencies or register custom code.
+A pack is JSON with `format` set to `shiori.sections.v1` and a `sections` array. Each entry has a `name` and a nonempty `blocks` array using the same block records as a project. Imported blocks are rebuilt with the built-in schemas. A pack cannot install dependencies or register custom code. Review imported blueprints before enabling any server connections.
 
 Try the eight-block **Events**, **Workflow** and **Audio** layouts. Interactive passes, schedules, runbooks, disclosures and text areas use local HTML controls. Their state lasts for the displayed page. The audio player accepts an HTTPS URL, requests no preload and plays on demand. Replace the sample MDN recording and transcript with your own before publishing.
 
@@ -163,7 +182,7 @@ CHROMIUM=/usr/bin/chromium node tests/designer.cjs
 CHROMIUM=/usr/bin/chromium node tests/motion.cjs
 ```
 
-The designer test needs port 8128 free for the downloaded server. It covers drag and drop, touch emulation, editing, import, persistence and a three-page build. It checks the generated server against the preview with and without motion components. It runs `tests/collections.cjs`, `tests/freak.cjs` and `tests/studio.cjs` to compare all 88 collection blocks with their gallery markup and check layout insertion, local controls, linked pages and static exports. The studio suite also checks keyboard controls, page settings, section imports, mocked Hangar responses and ZIP checksums. The motion suite intercepts the build form locally to check its payload and byte limit without contacting the public service.
+The designer test needs port 8128 free for the downloaded server. It covers drag and drop, touch emulation, editing, import, persistence and a three-page build. It checks the generated server against the preview with and without motion components. It runs `tests/collections.cjs`, `tests/freak.cjs` and `tests/studio.cjs` to compare all 88 collection blocks with their gallery markup and check layout insertion, local controls, linked pages and static exports. The studio suite also checks keyboard controls, page settings, section imports, mocked Hangar responses and ZIP checksums. The designer also runs `tests/blueprint.cjs` to wire events and compile a live project against the vendored libraries, then exercise the server and a local HTTP service with curl. The motion suite intercepts the build form locally to check its payload and byte limit without contacting the public service.
 
 Leave CHROMIUM unset to use Playwright's own Chromium. The protocol test covers initial HTML, exact CSS and source bytes, health, 404, WebSocket events and tab isolation. The browser test covers filters, retained field values, snippets, native overlays, pagination, keyboard interaction, commands and viewport widths. These checks do not constitute a full accessibility or cross-browser audit.
 

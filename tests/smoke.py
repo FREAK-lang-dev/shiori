@@ -29,6 +29,7 @@ for route, filename, mime in [
     ("/FKlg2.png", "packages/irodori/FKlg2.png", "image/png"),
     ("/freak.css", "packages/irodori/freak.css", "text/css"),
     ("/studio.css", "packages/irodori/studio.css", "text/css"),
+    ("/blueprint.js", "blueprint.js", "text/javascript"),
     ("/studio.js", "studio.js", "text/javascript"),
     ("/motion.css", "motion.css", "text/css"),
     ("/designer.css", "designer.css", "text/css"),

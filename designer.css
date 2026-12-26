@@ -58,7 +58,7 @@ main {
   display: grid;
   grid-template-columns: 235px minmax(0, 1fr) 260px;
 }
-aside {
+main > aside {
   background: var(--panel);
   padding: 20px;
   position: sticky;
@@ -271,7 +271,7 @@ iframe {
   main {
     grid-template-columns: 178px minmax(0, 1fr) 205px;
   }
-  aside {
+  main > aside {
     padding: 10px;
   }
   .row {
@@ -296,7 +296,7 @@ iframe {
     display: flex;
     flex-direction: column;
   }
-  aside {
+  main > aside {
     height: auto;
     position: static;
   }
@@ -824,7 +824,7 @@ dialog {
   main {
     grid-template-columns: 262px minmax(0, 1fr) 278px;
   }
-  aside {
+  main > aside {
     padding: 16px;
   }
   #families {
@@ -1011,4 +1011,426 @@ dialog {
 }
 .sheet input:invalid:not(:user-invalid) {
   border-color: #3a3944;
+}
+
+/* Kamishibai controls and blueprint workspace */
+.live-tools {
+  display: flex;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+.live-tools button {
+  flex: 1;
+  padding-inline: 2px;
+  font-size: 12px;
+  min-height: 38px;
+}
+#blueprints,
+#editClick,
+#kamiFamily[aria-pressed='true'] {
+  background: #242044;
+  border-color: #7661ac;
+  color: #e4d7ff;
+}
+#blueprints svg {
+  vertical-align: middle;
+  width: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  margin-right: 4px;
+}
+#blueprints.active {
+  border-color: #ac96ff;
+}
+#palette button[data-family='Kamishibai'] b {
+  color: #b4a1ff;
+}
+#canvas .block[data-live] {
+  box-shadow: inset 4px 0 #8965db;
+}
+#logic {
+  padding: 10px 12px;
+  background: #201b2d;
+  border: 1px solid #443755;
+  border-radius: 10px;
+  margin: 0 0 10px;
+}
+#logic summary {
+  cursor: pointer;
+  font-weight: 650;
+  color: #dac6ff;
+}
+#logic p {
+  font-size: 12px;
+  margin-bottom: 0;
+}
+#editClick {
+  width: 100%;
+  margin-top: 10px;
+}
+#conflict,
+#pinWarning {
+  color: #ffb6b1;
+}
+#autoPins,
+#previewLive,
+#liveInfo {
+  color: #cdbfff;
+}
+#graph {
+  width: min(1220px, 96vw);
+  max-width: none;
+  height: min(850px, 93dvh);
+  max-height: 96dvh;
+  background: #16161f;
+  padding: 0;
+  border-color: #474655;
+  box-shadow: 0 20px 70px #08070d99;
+}
+#graph[open] {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+}
+.graph-top,
+.graph-bottom,
+.node-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.graph-top,
+.graph-bottom {
+  padding: 14px 22px;
+  background: #1b1b25;
+}
+.graph-top {
+  border-bottom: 1px solid #373745;
+}
+.graph-top > div {
+  margin-right: auto;
+}
+.graph-top h1 {
+  margin: 0;
+  font-size: 22px;
+  letter-spacing: -0.6px;
+}
+#graph small,
+.node small {
+  display: block;
+  font-size: 11px;
+  color: #c2b5fe;
+  font-weight: 650;
+  text-transform: uppercase;
+  letter-spacing: 1.4px;
+}
+.graph-grid {
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr) 242px;
+  position: relative;
+}
+.graph-grid > div {
+  min-width: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 18px;
+}
+.graph-grid > .graph-surface {
+  background:
+    radial-gradient(#343343 1px, transparent 1.1px) 0 0 / 18px 18px,
+    #101017;
+  border-inline: 1px solid #31313f;
+  padding: 28px 20% 28px 8%;
+}
+#cables {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  z-index: 2;
+}
+#graph [data-type='number'],
+#graph [data-port='number'] {
+  --port: #bfa5ff;
+}
+#graph [data-type='flag'],
+#graph [data-port='flag'] {
+  --port: #ffc18c;
+}
+#graph [data-type='text'],
+#graph [data-port='text'] {
+  --port: #7ae1ce;
+}
+#cables path {
+  fill: none;
+  stroke: var(--port);
+  stroke-width: 1.5;
+  opacity: 0.42;
+}
+#cables path.current {
+  stroke-width: 2.6;
+  opacity: 1;
+}
+#graph h2 {
+  margin: 18px 0 9px;
+  color: #d5c7fc;
+}
+#graph h2:first-child,
+.nodes label:first-child {
+  margin-top: 0;
+}
+#newTrigger {
+  width: 100%;
+  color: #dbceff;
+}
+#actions,
+#slots {
+  display: grid;
+  gap: 6px;
+}
+#actions button,
+#slots button {
+  text-align: left;
+  background: #222230;
+  font-weight: 550;
+  padding: 8px 10px;
+  overflow-wrap: anywhere;
+}
+#actions button::before,
+#slots button::before {
+  content: '';
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 9px;
+  background: var(--port);
+  border-radius: 50%;
+}
+#slots button {
+  cursor: grab;
+  border-left: 3px solid var(--port);
+  position: relative;
+}
+#slots button[aria-disabled='true'] {
+  opacity: 0.68;
+}
+#slots button small,
+#consumers small {
+  font-size: 10px;
+  letter-spacing: 0.6px;
+  margin-top: 4px;
+  color: var(--muted);
+}
+#consumers > div {
+  border-top: 1px solid #343443;
+  padding: 10px 0;
+  overflow-wrap: anywhere;
+}
+#wires,
+#graphHint {
+  width: min(100%, 390px);
+  margin: auto;
+}
+#graphHint {
+  margin-top: 16px;
+  font-size: 12px;
+}
+.node {
+  position: relative;
+  border: 1px solid color-mix(in srgb, var(--port, #b8c0da) 55%, #242437);
+  border-radius: 13px;
+  padding: 15px 20px;
+  background: #201f2c;
+  box-shadow: 0 7px 18px #09091566;
+}
+.node.event {
+  background: #322035;
+  border-color: #945878;
+}
+.node.event small {
+  color: var(--pink);
+}
+.node.redraw {
+  background: #1b3030;
+  border-color: #396d66;
+}
+.node.redraw small {
+  color: #9ce7dc;
+}
+.node:not(.event) {
+  margin-top: 33px;
+}
+.node:not(.event)::before {
+  content: '';
+  position: absolute;
+  left: 31px;
+  top: -34px;
+  height: 33px;
+  width: 2px;
+  background: #9082c6;
+}
+.node:not(.event)::after {
+  content: '';
+  position: absolute;
+  top: -6px;
+  left: 27px;
+  background: #13121c;
+  border: 2px solid #bca4ff;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+.node small {
+  margin-bottom: 6px;
+}
+.node-bar {
+  color: var(--port);
+}
+.node-bar strong {
+  margin-right: auto;
+}
+.node-bar button {
+  min-width: 30px;
+  padding: 4px;
+  background: #181821;
+  font-size: 15px;
+  color: #efedff;
+}
+.node label {
+  margin: 9px 0 0;
+}
+.node input[data-port] {
+  border-right: 4px solid var(--port);
+}
+.node input.current {
+  border-color: var(--port);
+}
+.node code {
+  display: block;
+  color: #b5eddb;
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  margin-top: 5px;
+}
+.graph-bottom {
+  gap: 12px;
+  justify-content: space-between;
+  border-top: 1px solid #373745;
+}
+.graph-bottom label {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  cursor: pointer;
+  color: inherit;
+}
+.graph-bottom input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--pink);
+}
+#graphFoot {
+  color: #c6bedf;
+  font-size: 12px;
+}
+@media (min-width: 761px) and (max-width: 980px) {
+  .live-tools button {
+    font-size: 11px;
+  }
+  #blueprints svg {
+    display: none;
+  }
+}
+@media (max-width: 980px) {
+  .graph-grid {
+    grid-template-columns: 185px minmax(0, 1fr) 172px;
+  }
+  .graph-grid > div {
+    padding: 10px;
+  }
+  .graph-grid > .graph-surface {
+    padding: 16px 10% 16px 5%;
+  }
+  .node {
+    padding: 12px;
+  }
+}
+@media (max-width: 760px) {
+  #graph {
+    width: 100vw;
+    height: 100dvh;
+    max-height: 100dvh;
+    border-radius: 0;
+    border: none;
+  }
+  .graph-top,
+  .graph-bottom {
+    padding: 12px;
+  }
+  .graph-top h1 {
+    font-size: 18px;
+  }
+  .graph-grid {
+    display: flex;
+    flex-direction: column;
+    overflow: auto;
+  }
+  .graph-grid > div {
+    overflow: visible;
+  }
+  .graph-grid > .graph-surface {
+    padding: 16px;
+  }
+  .graph-grid > .nodes {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: #1c1c26;
+    border-bottom: 1px solid var(--line);
+  }
+  .nodes > label {
+    margin: 0;
+    min-width: 0;
+  }
+  #graph .nodes h2 {
+    display: none;
+  }
+  #actions {
+    grid-column: 1/-1;
+    display: flex;
+    overflow: auto;
+  }
+  #actions button {
+    flex: none;
+    min-height: 38px;
+  }
+  #slots {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #cables {
+    display: none;
+  }
+  #graph input {
+    scroll-margin-top: 160px;
+  }
+  .node {
+    scroll-margin-top: 160px;
+  }
+  .node-bar button {
+    min-width: 36px;
+    height: 36px;
+  }
+  .graph-bottom label {
+    font-size: 12px;
+  }
+  .graph-bottom {
+    padding-bottom: calc(10px + env(safe-area-inset-bottom));
+  }
 }
