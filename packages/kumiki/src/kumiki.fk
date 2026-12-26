@@ -1751,3 +1751,345 @@ task freak_sitemap(k: Koma, title: word, detail: word, labels: List<word>, urls:
     el_ink(k, "small", detail)
     shut(k)
 }
+
+-- Events, workflow and audio blocks. Serve studio.css and use trusted HTTPS media.
+
+task studio_festival(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-festival")
+    el_ink(k, "small", detail)
+    el_ink(k, "h1", title)
+    el(k, "div")
+    el_ink(k, "b", extra)
+    el_ink(k, "span", note)
+    shut(k)
+    shut(k)
+}
+
+task studio_lineup(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-lineup")
+    el_ink(k, "strong", title)
+    el(k, "ol")
+    el_ink(k, "li", detail)
+    el_ink(k, "li", extra)
+    el_ink(k, "li", note)
+    shut(k)
+    shut(k)
+}
+
+task studio_session(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "details")
+    cls(k, "sx sx-session")
+    el(k, "summary")
+    el_ink(k, "small", detail)
+    el_ink(k, "strong", title)
+    el_ink(k, "span", extra)
+    shut(k)
+    el_ink(k, "p", note)
+    shut(k)
+}
+
+task studio_speaker(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-speaker")
+    el(k, "b")
+    attr(k, "aria-hidden", "true")
+    ink(k, detail)
+    shut(k)
+    el(k, "div")
+    el_ink(k, "strong", title)
+    el_ink(k, "small", extra)
+    el_ink(k, "p", note)
+    shut(k)
+    shut(k)
+}
+
+task studio_itinerary(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-itinerary")
+    el_ink(k, "strong", title)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    el_ink(k, "span", detail)
+    shut(k)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    el_ink(k, "span", extra)
+    shut(k)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    el_ink(k, "span", note)
+    shut(k)
+    shut(k)
+}
+
+task studio_venue(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-venue")
+    el_ink(k, "strong", title)
+    el(k, "details")
+    el_ink(k, "summary", detail)
+    el_ink(k, "p", extra)
+    shut(k)
+    el_ink(k, "small", note)
+    shut(k)
+}
+
+task studio_passes(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-passes")
+    el_ink(k, "small", title)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    el_ink(k, "span", note)
+    shut(k)
+    el_ink(k, "strong", detail)
+    el_ink(k, "strong", extra)
+    shut(k)
+}
+
+task studio_booking(k: Koma, title: word, detail: word, extra: word, url: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-booking")
+    el_ink(k, "strong", title)
+    el_ink(k, "p", extra)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, detail)
+    shut(k)
+    shut(k)
+}
+
+task studio_sprint(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-sprint")
+    el_ink(k, "small", detail)
+    el_ink(k, "strong", title)
+    el(k, "div")
+    el_ink(k, "b", extra)
+    el_ink(k, "span", note)
+    shut(k)
+    shut(k)
+}
+
+task studio_kanban(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-kanban")
+    el_ink(k, "small", title)
+    el(k, "div")
+    el_ink(k, "strong", detail)
+    el(k, "div")
+    el_ink(k, "span", extra)
+    el_ink(k, "b", note)
+    shut(k)
+    shut(k)
+    shut(k)
+}
+
+task studio_issue(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "details")
+    cls(k, "sx sx-issue")
+    el(k, "summary")
+    el_ink(k, "small", detail)
+    el_ink(k, "strong", title)
+    el_ink(k, "b", extra)
+    shut(k)
+    el_ink(k, "p", note)
+    shut(k)
+}
+
+task studio_decision(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-decision")
+    el_ink(k, "small", title)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    el_ink(k, "span", note)
+    shut(k)
+    el_ink(k, "strong", detail)
+    el_ink(k, "strong", extra)
+    shut(k)
+}
+
+task studio_runbook(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-runbook")
+    el_ink(k, "strong", title)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    el_ink(k, "span", detail)
+    shut(k)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    el_ink(k, "span", extra)
+    shut(k)
+    el(k, "label")
+    el(k, "input")
+    attr(k, "type", "checkbox")
+    shut(k)
+    el_ink(k, "span", note)
+    shut(k)
+    shut(k)
+}
+
+task studio_standup(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-standup")
+    el_ink(k, "strong", title)
+    el(k, "dl")
+    el_ink(k, "dt", "Done")
+    el_ink(k, "dd", detail)
+    el_ink(k, "dt", "Next")
+    el_ink(k, "dd", extra)
+    el_ink(k, "dt", "Blocked")
+    el_ink(k, "dd", note)
+    shut(k)
+    shut(k)
+}
+
+task studio_handoff(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-handoff")
+    el_ink(k, "small", title)
+    el_ink(k, "strong", detail)
+    el_ink(k, "span", extra)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, note)
+    shut(k)
+    shut(k)
+}
+
+task studio_retrospective(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-retrospective")
+    el_ink(k, "strong", title)
+    el(k, "details")
+    el_ink(k, "summary", detail)
+    el_ink(k, "p", extra)
+    shut(k)
+    el(k, "label")
+    ink(k, note)
+    el(k, "textarea")
+    attr(k, "rows", "3")
+    shut(k)
+    shut(k)
+    shut(k)
+}
+
+task studio_sleeve(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-sleeve")
+    el_ink(k, "small", detail)
+    el_ink(k, "strong", title)
+    el(k, "div")
+    el_ink(k, "b", extra)
+    el_ink(k, "span", note)
+    shut(k)
+    shut(k)
+}
+
+task studio_player(k: Koma, title: word, detail: word, extra: word, url: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-player")
+    el_ink(k, "strong", title)
+    el_ink(k, "small", detail)
+    el(k, "audio")
+    attr(k, "controls", "")
+    attr(k, "preload", "none")
+    attr(k, "aria-label", title)
+    attr(k, "src", url)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, extra)
+    shut(k)
+    shut(k)
+    shut(k)
+}
+
+task studio_tracklist(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-tracklist")
+    el_ink(k, "small", title)
+    el(k, "ul")
+    el_ink(k, "li", detail)
+    el_ink(k, "li", extra)
+    el_ink(k, "li", note)
+    shut(k)
+    shut(k)
+}
+
+task studio_episode(k: Koma, title: word, detail: word, extra: word, note: word, url: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-episode")
+    el_ink(k, "small", detail)
+    el_ink(k, "strong", title)
+    el_ink(k, "p", extra)
+    el(k, "a")
+    attr(k, "href", url)
+    ink(k, note)
+    shut(k)
+    shut(k)
+}
+
+task studio_transcript(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "details")
+    cls(k, "sx sx-transcript")
+    el_ink(k, "summary", title)
+    el_ink(k, "small", detail)
+    el_ink(k, "b", extra)
+    el_ink(k, "p", note)
+    shut(k)
+}
+
+task studio_credits(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-credits")
+    el_ink(k, "strong", title)
+    el(k, "dl")
+    el_ink(k, "dt", "Music")
+    el_ink(k, "dd", detail)
+    el_ink(k, "dt", "Mix")
+    el_ink(k, "dd", extra)
+    el_ink(k, "dt", "Master")
+    el_ink(k, "dd", note)
+    shut(k)
+    shut(k)
+}
+
+task studio_broadcast(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-broadcast")
+    el_ink(k, "small", title)
+    el_ink(k, "strong", extra)
+    el_ink(k, "span", detail)
+    el_ink(k, "p", note)
+    shut(k)
+}
+
+task studio_liner(k: Koma, title: word, detail: word, extra: word, note: word) -> void {
+    el(k, "div")
+    cls(k, "sx sx-liner")
+    el_ink(k, "small", title)
+    el_ink(k, "q", detail)
+    el(k, "details")
+    el_ink(k, "summary", extra)
+    el_ink(k, "p", note)
+    shut(k)
+    shut(k)
+}

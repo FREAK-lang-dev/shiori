@@ -14,6 +14,7 @@ irodori = "src/irodori.fk"
 irodori_css = "irodori::irodori_css"
 irodori_collections_css = "irodori::irodori_collections_css"
 irodori_freak_css = "irodori::irodori_freak_css"
+irodori_studio_css = "irodori::irodori_studio_css"
 irodori_version = "irodori::irodori_version"
 
 [assets]
@@ -22,6 +23,7 @@ stylesheet = "irodori.css"
 collections = "collections.css"
 freak_styles = "freak.css"
 freak_logo = "FKlg2.png"
+studio_styles = "studio.css"
 css_baker = "tools/gen_css.py"
 
 [tests]

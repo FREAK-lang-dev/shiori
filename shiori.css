@@ -179,3 +179,25 @@ footer h2 { margin:0 auto 0 0 }
   @keyframes shiori-like { 30% { transform:rotate(-5deg) scale(1.13) } 60% { transform:rotate(2deg) scale(.98) } }
   @keyframes shiori-load { to { background-position:0 0 } }
 }
+
+.g21 { --y:-4em } .g22 { --y:-5em } .g23 { --y:-3em }
+.mast .designer-link,.hero a[href="/designer"] {
+  background:#ffa8c4; color:#261525; font-weight:700; padding:10px 15px;
+  border-radius:9px; text-decoration:none; white-space:nowrap; margin:0;
+}
+.hero a[href="/designer"] { margin-top:18px; justify-self:start }
+.mast .designer-link:hover,.hero a[href="/designer"]:hover { background:#ffc9d9; color:#251527 }
+@media (max-width: 930px) {
+  .mast a[href^="/source"] { font-size:0; gap:0; margin:0 }
+}
+@media (max-width: 640px) {
+  .mast .designer-link { order:-1; margin-left:auto; padding:10px }
+  .mast .search { flex:1 0 60%; order:1 }
+}
+@media (max-width: 520px) {
+  .mast .km-button { order:-1 }
+  .mast .search { order:0; flex:1 0 45% }
+  .mast .home { order:1; margin-left:0 }
+  .mast a[href^="/source"] { order:2 }
+}
+.example a[href^="/designer?"] { display:inline-block; margin-right:20px; font-weight:700 }

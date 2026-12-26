@@ -44,6 +44,7 @@ task irodori_version() -> word {
 src += stylesheet("irodori_css", "irodori.css")
 src += "\n" + stylesheet("irodori_collections_css", "collections.css")
 src += "\n" + stylesheet("irodori_freak_css", "freak.css")
+src += "\n" + stylesheet("irodori_studio_css", "studio.css")
 
 target = root / "src" / "irodori.fk"
 if "--check" in sys.argv:

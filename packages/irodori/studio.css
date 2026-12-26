@@ -1,0 +1,58 @@
+/* Event, workflow and audio blocks use the host palette and their own container. */
+:is(.block,.demo):has(> .sx) { container-type:inline-size }
+.sx {
+  --edge:color-mix(in srgb,currentColor 22%,transparent);
+  --mist:color-mix(in srgb,currentColor 6%,transparent);
+  --glow:color-mix(in srgb,var(--accent,#fc8f79) 68%,#ff7b32);
+  box-sizing:border-box; display:grid; gap:.68rem; min-width:0; width:100%;
+  margin:0; padding:clamp(14px,5cqw,30px); border:1px solid var(--edge);
+  border-radius:18px; line-height:1.45; color:inherit; overflow-wrap:anywhere;
+}
+.sx * { min-width:0; box-sizing:border-box }
+.sx strong { display:block; font-size:clamp(1.16rem,6cqw,2rem); letter-spacing:-.04em; line-height:1.12 }
+.sx small { display:block; font:600 .78rem/1.5 monospace; letter-spacing:.07em; text-transform:uppercase }
+.sx p { margin:0; white-space:pre-wrap }
+.sx summary { font-weight:650; cursor:pointer }
+.sx summary > small { display:inline }
+.sx summary > strong { margin:.5em 0 }
+.sx :focus-visible { outline:2px solid currentColor; outline-offset:3px }
+.sx a { justify-self:start; display:inline-block; text-decoration:underline; text-underline-offset:4px; font-weight:650; color:inherit }
+.sx a::after { content:' ↗' }
+.sx label { display:flex; align-items:center; gap:10px; cursor:pointer; padding:10px; color:inherit; font:inherit; border-radius:8px; background:var(--mist); margin:0 }
+.sx label input { flex:none; width:18px; height:18px; margin:0; accent-color:var(--accent) }
+.sx :is(ul,ol,dl,dd) { margin:0; padding:0 }
+.sx li { padding:.64em 0; border-top:1px solid var(--edge); white-space:pre-wrap; list-style:none }
+.sx dl { display:grid; grid-template-columns:fit-content(45%) 1fr; gap:10px }
+.sx dt { font-weight:650 }
+.sx dd { text-align:end }
+.sx :is(b,span) { line-height:1.3 }
+.sx:is(.sx-festival,.sx-sleeve,.sx-sprint) > div,.sx-kanban > div > div { display:flex; gap:10px; flex-wrap:wrap; justify-content:space-between; align-items:center }
+.sx:is(.sx-festival,.sx-sleeve) { isolation:isolate; overflow:hidden; position:relative; border:none; background:#161725; color:#fff9e8; padding:clamp(16px,6cqw,64px) }
+.sx.sx-festival h1,.sx-sleeve strong { display:block; margin:.46em 0; font-size:clamp(2rem,11cqw,7rem); letter-spacing:-.065em; line-height:.97; text-shadow:0 2px 12px #100f2280 }
+.sx:is(.sx-festival,.sx-sleeve)::before { position:absolute; content:''; z-index:-1; width:87%; right:-22%; top:-24%; aspect-ratio:1; border-radius:50%; opacity:.75; background:repeating-radial-gradient(circle at 54% 37%,transparent 0 2%,var(--glow) 2.2% 3.2%,#775bff 3.5% 4.7%) }
+.sx.sx-sleeve::before { width:68%; right:-8%; top:-8%; background:radial-gradient(circle,#121221 2%,var(--glow) 2.4% 19%,transparent 20%),repeating-radial-gradient(circle,#383952 0 1%,#232131 1.2% 2%),#272939; border:1px solid #fff4 }
+.sx-lineup li { list-style:decimal-leading-zero inside }
+.sx-speaker { grid-template-columns:auto 1fr; align-items:start }
+.sx-speaker > b { display:grid; place-items:center; width:clamp(36px,17cqw,70px); aspect-ratio:1; background:var(--glow); color:#181521; border-radius:50% }
+.sx-speaker small { margin:.5em 0 }
+.sx-itinerary input:checked + span { font-weight:700 }
+.sx-runbook input:checked + span { text-decoration:line-through }
+.sx:is(.sx-passes,.sx-decision) strong { font-size:clamp(1.5rem,10cqw,3rem) }
+.sx:is(.sx-passes,.sx-decision):has(input:checked) strong:first-of-type,
+.sx:is(.sx-passes,.sx-decision):not(:has(input:checked)) strong:last-of-type { display:none }
+.sx-booking,.sx-sprint { background:var(--mist); border-inline-start:6px solid var(--glow) }
+.sx-sprint strong { font-size:clamp(1.7rem,8cqw,4rem) }
+.sx-kanban { background:var(--mist) }
+.sx-kanban > div { border:1px solid var(--edge); border-radius:10px; padding:14px; display:grid; gap:20px }
+.sx-kanban b,.sx-issue b { border:1px solid var(--edge); border-radius:20px; font-size:.8rem; padding:3px 8px; display:inline-block }
+.sx-retrospective label { display:grid; cursor:text }
+.sx-retrospective textarea { background:transparent; color:inherit; border:1px solid currentColor; padding:.4rem; width:100%; min-height:4rem; font:inherit }
+.sx-player audio { display:block; width:100%; min-width:0; max-width:100% }
+.sx-broadcast small::before,.sx-episode small::before { display:inline-block; content:''; width:.8em; height:.8em; margin-right:10px; border-radius:50%; background:var(--glow); box-shadow:0 0 0 4px var(--mist) }
+.sx-liner q { font:italic clamp(1.4rem,7cqw,2.4rem)/1.2 Georgia,serif }
+@media (prefers-reduced-motion:no-preference) {
+  .sx:is(.sx-festival,.sx-sleeve):hover::before { animation:sx-turn 14s linear infinite }
+  .sx details[open] p,details.sx[open] p { animation:sx-appear .3s ease-out }
+  @keyframes sx-turn { to { transform:rotate(1turn) } }
+  @keyframes sx-appear { from { opacity:0; transform:translateY(-5px) } }
+}

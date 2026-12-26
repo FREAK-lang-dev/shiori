@@ -51,4 +51,9 @@ Override any token on any element to recolour everything inside it:
 
 ## Editing
 
-After editing `irodori.css`, `collections.css` or `freak.css`, run `python3 tools/gen_css.py` to rebake `src/irodori.fk`. CI runs `python3 tools/gen_css.py --check` and the package test, which compares each baked stylesheet with its source byte for byte.
+After editing `irodori.css`, `collections.css`, `freak.css` or `studio.css`, run `python3 tools/gen_css.py` to rebake `src/irodori.fk`. CI runs `python3 tools/gen_css.py --check` and the package test, which compares each baked stylesheet with its source byte for byte.
+
+
+## Events, workflow and audio
+
+For the 24 `studio_*` blocks, serve `irodori_studio_css()` at `/studio.css` after the base stylesheet. Their disclosures, checkboxes and text areas use native browser controls. Supply trusted URLs for links and an HTTPS audio source for `studio_player`.

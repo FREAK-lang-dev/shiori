@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Added `irodori_studio_css()` and `studio.css` for responsive Events, Workflow and Audio components.
+
 Added `irodori_freak_css()` and `freak.css` for the responsive freaklang.dev components and their reduced-motion styles.
 
 Added `irodori_collections_css()` to serve responsive styles for Kumiki’s 32 page sections separately from the base stylesheet.

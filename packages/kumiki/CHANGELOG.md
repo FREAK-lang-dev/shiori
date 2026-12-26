@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+Added 24 `studio_*` tasks for Events, Workflow and Audio, including an itinerary, a runbook and an HTML audio player.
+
 Added 32 `freak_*` tasks adapted from freaklang.dev, including page navigation, a starfield, platform selection and a keyboard-accessible quiz.
 
 Added 32 `section_*` tasks for Portfolio, Journal, Developer and Shop pages. They use Irodori’s optional `collections.css` stylesheet.
