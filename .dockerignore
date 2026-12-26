@@ -18,3 +18,4 @@ packages/*/hangar.lock
 !designer.css
 !designer.js
 !studio.js
+!blueprint.js

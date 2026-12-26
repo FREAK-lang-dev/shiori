@@ -67,7 +67,7 @@ async function test(browser, dir) {
   await page.click('#addPage')
   assert.equal(await page.textContent('#path'), '/extras')
   for (const name of await page
-    .locator('#palette button')
+    .locator('#palette button:not([data-family=Kamishibai])')
     .evaluateAll((nodes) => nodes.map((el) => el.lastChild.textContent))) {
     await palette(name).click()
   }
@@ -216,6 +216,7 @@ async function main() {
     await require('./collections.cjs')(browser, process.argv[2] || 'http://127.0.0.1:8091')
     await require('./freak.cjs')(browser, process.argv[2] || 'http://127.0.0.1:8091')
     await require('./studio.cjs')(browser, process.argv[2] || 'http://127.0.0.1:8091', dir)
+    await require('./blueprint.cjs')(browser, process.argv[2] || 'http://127.0.0.1:8091', dir)
   } finally {
     await browser.close()
     fs.rmSync(dir, { recursive: true })
