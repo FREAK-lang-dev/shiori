@@ -417,17 +417,10 @@ input:invalid {
     position: static;
   }
 }
+/* Search and collection share a row until the panel is too narrow for both. */
+#find,
 #families {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 5px;
-}
-#families button {
-  font-size: 12px;
-  padding: 6px 2px;
-}
-#families button[aria-pressed='true'] {
-  background: #392633;
+  flex: 1 1 96px;
 }
 #count {
   font-size: 12px;
@@ -444,16 +437,6 @@ input:invalid {
 }
 #palette button[data-family='Shop'] b {
   color: #b4e59e;
-}
-@media (max-width: 760px) {
-  #families {
-    display: flex;
-    overflow-x: auto;
-  }
-  #families button {
-    flex: none;
-    padding-inline: 12px;
-  }
 }
 #sequence {
   width: 100%;
@@ -588,9 +571,6 @@ input:invalid {
   background: #28182f;
   border-color: #653670;
   color: #f8b4fe;
-}
-#families [data-freak] {
-  color: #f180fd;
 }
 #palette
   button:is(
@@ -827,13 +807,6 @@ dialog {
   aside {
     padding: 16px;
   }
-  #families {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  #families button {
-    font-size: 11.5px;
-    padding: 7px 0;
-  }
   #catalog .switcher button {
     font-size: 13px;
   }
@@ -932,9 +905,6 @@ dialog {
   }
   #catalog .switcher {
     margin-top: 10px;
-  }
-  #catalog #families button {
-    padding-block: 9px;
   }
   #freakSite {
     margin: 0 0 6px;

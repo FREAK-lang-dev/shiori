@@ -2143,12 +2143,11 @@ function filterPalette() {
 $('#find').oninput = filterPalette
 function selectFamily(name) {
   family = name
-  for (const btn of $('#families').children) btn.setAttribute('aria-pressed', btn.textContent === family)
+  $('#families').value = name
   $('#find').value = ''
   filterPalette()
 }
-for (const tab of $('#families').children)
-  tab.onclick = () => selectFamily(tab.textContent === family ? 'All' : tab.textContent)
+$('#families').onchange = (e) => selectFamily(e.target.value)
 filterPalette()
 function makeLayout(name) {
   const sequence = layouts[name].flatMap((row) =>
@@ -2290,9 +2289,7 @@ function freakSite() {
 $('#freakSite').onclick = () => {
   if (!confirm('Replace the current site with four FREAK pages? Save JSON first to keep a backup.')) return
   replaceSite(freakSite())
-  const tab = $('#families button[data-freak]')
   selectFamily('FREAK')
-  $('#families').scrollLeft = tab.offsetLeft - $('#families').offsetLeft
   $('#workspace').scrollTop = 0
   $('#workspace').scrollIntoView({ block: 'start' })
   play()

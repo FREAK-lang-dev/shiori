@@ -64,7 +64,7 @@ Try the eight-block **Events**, **Workflow** and **Audio** layouts. Interactive 
 
 Choose **New FREAK site** to load four linked pages with the site's dark palette and magenta accent. Confirming replaces the open project. Use **Save JSON** first for a backup or **Undo** to restore the previous project in the same session.
 
-To keep your own theme and pages, choose a collection beside the palette search. Drag in a single block or use **Insert layout** to add the collection's eight blocks together. On mobile, swipe the category row to reach more collections.
+To keep your own theme and pages, choose a collection beside the palette search. Drag in a single block or use **Insert layout** to add the collection's eight blocks together. The search looks inside the chosen collection. Pick **All blocks** to search everything.
 
 | Collection | Blocks |
 |---|---|

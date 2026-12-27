@@ -108,7 +108,7 @@ module.exports = async function testStudio(browser, base, dir) {
   // Repeated layouts keep their anchor links independent when copied as packs.
   page.once('dialog', (d) => d.accept())
   await page.click('#blank')
-  await page.getByRole('button', { name: 'Portfolio', exact: true }).click()
+  await page.selectOption('#families', 'Portfolio')
   await page.click('#sequence')
   await page.click('#sections')
   await page.fill('#sectionName', 'Portfolio row')
@@ -185,7 +185,7 @@ module.exports = async function testStudio(browser, base, dir) {
   for (const name of ['Events', 'Workflow', 'Audio']) {
     page.once('dialog', (d) => d.accept())
     await page.click('#blank')
-    await page.getByRole('button', { name, exact: true }).click()
+    await page.selectOption('#families', name)
     await page.click('#sequence')
     await page.click('#mobile')
     await page.click('#preview')

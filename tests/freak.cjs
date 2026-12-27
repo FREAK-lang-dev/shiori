@@ -61,7 +61,7 @@ module.exports = async function testFreak(browser, base) {
   const previewBlocks = []
   await replace('#blank')
   for (const name of names) {
-    await page.locator('#families').getByRole('button', { name, exact: true }).click()
+    await page.selectOption('#families', name)
     assert.equal(await page.locator('#palette button:visible').count(), 8)
     await page.click('#sequence')
     assert.equal(await rows.count(), 8)
@@ -79,6 +79,7 @@ module.exports = async function testFreak(browser, base) {
   await replace('#freakSite', false)
   assert.equal(await rows.count(), 0)
   await replace('#freakSite')
+  assert.equal(await page.inputValue('#families'), 'FREAK')
   await page.click('#undo')
   assert.equal(await rows.count(), 0)
   await page.click('#redo')

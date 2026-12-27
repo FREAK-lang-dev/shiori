@@ -31,7 +31,7 @@ module.exports = async function testCollections(browser, base) {
   const field = (name) => page.getByLabel(name, { exact: true })
   const frames = []
   for (const name of ['Portfolio', 'Journal', 'Developer', 'Shop']) {
-    await page.locator('#families').getByRole('button', { name, exact: true }).click()
+    await page.selectOption('#families', name)
     assert.equal(await page.locator('#palette button:visible').count(), 8)
     await page.click('#sequence')
     const blocks = page.locator('#canvas .sc')
