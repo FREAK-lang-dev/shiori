@@ -14,6 +14,17 @@
     14px/1.45 system-ui,
     sans-serif;
 }
+/* Thin scrollbars for the editor. The canvas keeps the browser defaults, so
+   blocks there scroll the way they do on the exported page. */
+:root {
+  scrollbar-color: #686677 transparent;
+}
+#canvas {
+  scrollbar-color: auto;
+}
+*:not(#canvas *) {
+  scrollbar-width: thin;
+}
 body,
 h1,
 h2,
