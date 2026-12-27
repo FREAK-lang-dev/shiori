@@ -1,6 +1,12 @@
 /* Shiori gallery chrome. Load after irodori.css: the component look and the
    colour tokens come from Irodori; this file only lays out the gallery
    (masthead, rail, tiles, studio, builder) and its preview overrides. */
+/* Thin scrollbars for the page, rail and code sheets. Demos keep their own. The
+   theme sits on .lab, so the page scrollbar has to look for it from :root. */
+:root { scrollbar-color:#686677 transparent }
+:root:has(.lab[data-theme=light]) { color-scheme:light; scrollbar-color:#8f8c9c transparent }
+.demo { scrollbar-color:auto }
+:root,.lab :not(.demo *) { scrollbar-width:thin }
 .lab {
   background:var(--bg); color:var(--text); min-height:100vh;
   font:15px/1.5 system-ui,sans-serif;

@@ -54,24 +54,24 @@
         <div id="layers" hidden></div>
         <div id="library">
           <div class="row">
-            <input id="find" aria-label="Find a block" placeholder="Find a block" type="search" />
+            <input id="find" aria-label="Find a block" placeholder="Find…" type="search" />
+            <select id="families" autocomplete="off" aria-label="Block collection">
+              <option value="All">All blocks</option>
+              <option>Motion</option>
+              <option>Portfolio</option>
+              <option>Journal</option>
+              <option>Developer</option>
+              <option>Shop</option>
+              <option>FREAK</option>
+              <option>Academy</option>
+              <option>Releases</option>
+              <option>Community</option>
+              <option>Events</option>
+              <option>Workflow</option>
+              <option>Audio</option>
+            </select>
           </div>
           <button id="freakSite">New FREAK site</button>
-          <div id="families" role="group" aria-label="Block collections">
-            <button aria-pressed="true">All</button>
-            <button id="kinetic" aria-pressed="false">Motion</button>
-            <button aria-pressed="false">Portfolio</button>
-            <button aria-pressed="false">Journal</button>
-            <button aria-pressed="false">Developer</button>
-            <button aria-pressed="false">Shop</button>
-            <button aria-pressed="false" data-freak>FREAK</button>
-            <button aria-pressed="false">Academy</button>
-            <button aria-pressed="false">Releases</button>
-            <button aria-pressed="false">Community</button>
-            <button aria-pressed="false">Events</button>
-            <button aria-pressed="false">Workflow</button>
-            <button aria-pressed="false">Audio</button>
-          </div>
           <p id="count" aria-live="polite">Drag onto the page or click to add.</p>
           <button id="sequence" hidden>＋ Insert six-block sequence</button>
           <div id="palette"></div>

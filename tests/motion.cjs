@@ -23,7 +23,7 @@ async function test(browser) {
   const count = () => page.locator('#palette button:visible').count()
   const entering = page.locator('#canvas [data-kind=Hero]')
   const anim = (locator) => locator.evaluate((el) => getComputedStyle(el).animationName)
-  await page.click('#kinetic')
+  await page.selectOption('#families', 'Motion')
   assert.equal(await count(), 16)
   await page.click('#sequence')
   const tiles = page.locator('#canvas .Third')
@@ -143,7 +143,7 @@ async function test(browser) {
   // A missing component sheet must not silently produce a broken export.
   await context.route('**/motion.css', (route) => route.abort())
   await page.reload()
-  await page.click('#kinetic')
+  await page.selectOption('#families', 'Motion')
   await palette('Orbit').click()
   assert.ok(await page.isDisabled('#export'))
   assert.ok(await page.isDisabled('#preview'))
